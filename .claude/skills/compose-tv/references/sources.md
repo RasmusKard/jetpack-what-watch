@@ -73,6 +73,7 @@ Google's skills are at https://github.com/android/skills, commit 7f7b217, Apache
 | S2 | https://github.com/android/skills/blob/7f7b21730a605d112ca9f79b6e40105ce7b670ee/tv/leanback-to-compose-tv-migration/SKILL.md | You must name Composable screen files after the screen |
 | S2 | repo:e9f50b0:app/src/main/java/com/example/tv/ui/home/HomeScreen.kt | HomeScreen(state = state, onItemClick = onItemClick, modifier = modifier) |
 | S2 | repo:e9f50b0:app/src/main/java/com/example/tv/ui/home/HomeScreen.kt | private fun CatalogRow(items: List<CatalogItem>, onItemClick: (ItemId) -> Unit) { |
+| S2 | repo:e9f50b0:app/src/main/java/com/example/tv/ui/home/HomeScreen.kt | internal fun HomeScreenPreview() { |
 | S3 | https://developer.android.com/develop/ui/compose/state | State hoisting in Compose is a pattern of moving state to a composable's caller to make a composable stateless. |
 | S3 | https://developer.android.com/develop/ui/compose/state-hoisting | Hoist state to the lowest common ancestor and avoid passing it to composables that don't need it. |
 | S4 | https://developer.android.com/develop/ui/compose/resources | Use the stringResource API to retrieve a string statically defined in XML resources. |
