@@ -37,7 +37,7 @@ Visual decisions belong to the `tv-design-rules` skill: sizes, spacing, the safe
 ## State and structure
 
 - **S1.** Each view model exposes one `StateFlow` of a sealed UI state type, built with `stateIn(viewModelScope, WhileUiSubscribed, <loading state>)`. The sealed type has one case per state the screen shows.
-- **S2.** Each screen file `<Name>Screen.kt` holds two public composables, plus any private ones. `<Name>Route` takes the callbacks, `modifier` and `viewModel: <Name>ViewModel = hiltViewModel()`, collects the state with `collectAsStateWithLifecycle()` and calls `<Name>Screen`. `<Name>Screen` takes the state, the callbacks and `modifier`. No composable below the Route receives the view model.
+- **S2.** Each screen file `<Name>Screen.kt` holds two public composables, plus any private ones and an `internal` `@Preview`. `<Name>Route` takes the callbacks, `modifier` and `viewModel: <Name>ViewModel = hiltViewModel()`, collects the state with `collectAsStateWithLifecycle()` and calls `<Name>Screen`. `<Name>Screen` takes the state, the callbacks and `modifier`. No composable below the Route receives the view model.
 - **S3.** Composables below the Route are stateless. They take state and event lambdas, and the caller owns the state. Hoist state to the lowest common ancestor of the composables that read it.
 - **S4.** User-visible text comes from `res/values/strings.xml` through `stringResource`.
 
