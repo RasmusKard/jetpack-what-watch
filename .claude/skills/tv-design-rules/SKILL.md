@@ -75,4 +75,3 @@ Follow these steps for every theme, component or screen review.
 - `references/critique-format.md`: the per-dimension critique format, copied from designer-skills.
 - `references/ten-foot-ui.md`: Google's summary of the 10-foot UI.
 - `references/tv-focus-gotchas.md`: TV focus notes from android-skills.
-- `LICENSES.md` lists the licence of each copied file.

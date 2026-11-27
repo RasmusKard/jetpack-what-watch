@@ -1,5 +1,4 @@
 > Copied from https://github.com/anthropics/skills, file `skills/frontend-design/SKILL.md`, commit e4bb5d960d87126ff3b3a8af1a104b7db67560ba.
-> Licence: Apache-2.0. The source file carries no copyright line.
 > Changed: removed the hero paragraph, the line-length rule, the CSS selector paragraph, "responsive down to mobile", the mention of hover transitions, and the note on whose accent colour #D97757 is. The rest is unchanged.
 
 # Frontend Design

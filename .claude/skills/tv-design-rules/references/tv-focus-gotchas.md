@@ -1,5 +1,4 @@
 > Copied from https://github.com/rcosteira79/android-skills, file `plugins/android-skills/skills/compose/references/focus-navigation.md`, commit fa39ae26f224fac45b32280f66ac839ae57b4c64.
-> Licence: MIT. Copyright (c) 2026 Ricardo Costeira.
 > Changed: copied only the section below, unchanged.
 
 ## TV and androidx.tv.material3

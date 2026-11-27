@@ -1,5 +1,4 @@
 > Copied from https://github.com/pbakaus/impeccable, file `skill/reference/critique-rubric.md`, commit 2fc5e1459efbbf06d92c7306517c286bf12490cf.
-> Licence: Apache-2.0. The source file carries no copyright line.
 > Changed: removed the paragraph that links the source's critique.md, the "Distracted Mobile User" persona, and everything from "Selecting Personas" to the end: a persona table for web page types and personas built from the source's PRODUCT.md. The persona count now says 4. Removed the words 'breadcrumbs' (2 times), 'without refreshing', 'tooltips' (2 times), '(VoiceOver/NVDA)', 'basic keyboard support', 'keyboard nav', 'paste from Excel', and these lines about web pages, browsers, hover and desktop keyboards:
 > - `Long-form articles: one reading path; gather related links into a single block at the end instead of scattering them mid-flow`
 > - `Documentation sidebars: ≤4 sibling choices visible per level before grouping kicks in`

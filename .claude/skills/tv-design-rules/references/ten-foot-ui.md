@@ -1,5 +1,4 @@
 > Copied from https://github.com/android/skills, file `tv/leanback-to-compose-tv-migration/SKILL.md`, commit 7f7b21730a605d112ca9f79b6e40105ce7b670ee.
-> Licence: Apache-2.0. Copyright Google LLC, the author named in the source file's metadata.
 > Changed: copied only the section below, unchanged.
 
 ## The 10-foot UI
