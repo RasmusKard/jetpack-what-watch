@@ -69,6 +69,10 @@ for unknown in sorted({r[0] for r in rows} - rule_ids):
     print(f"UNKNOWN ID   {unknown}")
     failures += 1
 for rule, source, quote in rows:
+    if not quote:
+        print(f"NO QUOTE     {rule}  {source}")
+        failures += 1
+        continue
     if re.fullmatch(r"Operator decision, \d{4}-\d{2}-\d{2}", source):
         print(f"{'DECISION':<12} {rule}")
         continue
