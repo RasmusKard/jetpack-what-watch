@@ -1,6 +1,3 @@
-> Copied from https://github.com/android/skills, file `tv/leanback-to-compose-tv-migration/SKILL.md`, commit 7f7b21730a605d112ca9f79b6e40105ce7b670ee.
-> Changed: copied only the section below, unchanged.
-
 ## The 10-foot UI
 
 A "10-foot UI" is a design paradigm for televisions that tailors an interface

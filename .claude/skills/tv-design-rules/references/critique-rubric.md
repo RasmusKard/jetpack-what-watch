@@ -1,23 +1,3 @@
-> Copied from https://github.com/pbakaus/impeccable, file `skill/reference/critique-rubric.md`, commit 2fc5e1459efbbf06d92c7306517c286bf12490cf.
-> Changed: removed the paragraph that links the source's critique.md, the "Distracted Mobile User" persona, and everything from "Selecting Personas" to the end: a persona table for web page types and personas built from the source's PRODUCT.md. The persona count now says 4. Removed the words 'breadcrumbs' (2 times), 'without refreshing', 'tooltips' (2 times), '(VoiceOver/NVDA)', 'basic keyboard support', 'keyboard nav', 'paste from Excel', and these lines about web pages, browsers, hover and desktop keyboards:
-> - `Long-form articles: one reading path; gather related links into a single block at the end instead of scattering them mid-flow`
-> - `Documentation sidebars: ≤4 sibling choices visible per level before grouping kicks in`
-> - `Portfolio and gallery indexes: one decision per screen (which piece to open), not filter, sort, and tag controls all at once`
-> - `Keyboard shortcuts for common actions`
-> - `Looks for keyboard shortcuts immediately`
-> - `Are there keyboard shortcuts for common actions?`
-> - `Do modals have keyboard dismiss (Esc)?`
-> - `No keyboard navigation for primary actions`
-> - `Tabs through the interface linearly`
-> - `Relies on ARIA labels and heading structure`
-> - `Cannot see hover states or visual-only indicators`
-> - `May use browser zoom up to 200%`
-> - `Do images have meaningful alt text?`
-> - `Click-only interactions with no keyboard alternative`
-> - `Tries to break workflows by navigating backwards, refreshing mid-flow, or opening in multiple tabs`
-> - `What happens on refresh mid-workflow? Is state preserved?`
-> - `Workflows that lose user data on refresh or navigation`
-
 # Critique rubric
 
 ### Cognitive Load Assessment

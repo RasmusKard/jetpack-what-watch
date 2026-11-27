@@ -70,8 +70,8 @@ Follow these steps for every theme, component or screen review.
 
 ## Reference files
 
-- `references/design-direction.md`: the design-direction method, copied from Anthropic's `frontend-design` skill without its web passages.
-- `references/critique-rubric.md`: cognitive load, Nielsen's heuristics and personas, copied from Impeccable without its phone, web and desktop-keyboard parts.
-- `references/critique-format.md`: the per-dimension critique format, copied from designer-skills.
+- `references/design-direction.md`: the design-direction method.
+- `references/critique-rubric.md`: cognitive load, Nielsen's heuristics and personas.
+- `references/critique-format.md`: the per-dimension critique format.
 - `references/ten-foot-ui.md`: Google's summary of the 10-foot UI.
-- `references/tv-focus-gotchas.md`: TV focus notes from android-skills.
+- `references/tv-focus-gotchas.md`: TV focus notes.

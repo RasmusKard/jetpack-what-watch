@@ -1,6 +1,3 @@
-> Copied from https://github.com/owl-listener/designer-skills, files `visual-critique/skills/critique-color/SKILL.md` and `visual-critique/commands/critique-screen.md`, commit 9a6930cf84a822eb458624bd11c61aac5bbdf224.
-> Changed: copied only the output format sections named below. The text of each section is unchanged.
-
 From `visual-critique/skills/critique-color/SKILL.md`:
 
 ## Output Format

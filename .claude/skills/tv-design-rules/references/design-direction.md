@@ -1,6 +1,3 @@
-> Copied from https://github.com/anthropics/skills, file `skills/frontend-design/SKILL.md`, commit e4bb5d960d87126ff3b3a8af1a104b7db67560ba.
-> Changed: removed the hero paragraph, the line-length rule, the CSS selector paragraph, "responsive down to mobile", the mention of hover transitions, and the note on whose accent colour #D97757 is. The rest is unchanged.
-
 # Frontend Design
 
 Approach this as the design lead at a design studio known for giving every client a distinct visual identity that is not mistaken for anyone else's. This client has already rejected proposals that felt cliché or templated, and is paying for a distinctive point of view: make deliberate, opinionated choices about palette, typography, and layout that are specific to this brief, and take aesthetic risk if justified.
