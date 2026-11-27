@@ -1,0 +1,6 @@
+# Detekt overrides on top of the default config.
+# Composable functions use PascalCase by convention, which conflicts
+# with detekt's default camelCase function naming rule.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
