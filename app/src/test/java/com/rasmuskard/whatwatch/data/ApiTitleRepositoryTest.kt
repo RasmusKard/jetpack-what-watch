@@ -1,0 +1,179 @@
+package com.rasmuskard.whatwatch.data
+
+import kotlinx.coroutines.test.runTest
+import okhttp3.HttpUrl
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+class ApiTitleRepositoryTest {
+  @get:Rule val server = MockWebServer()
+
+  private val repository by lazy {
+    ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), server.url("/"))
+  }
+
+  @Test
+  fun `parses recorded production rows`() = runTest {
+    server.enqueue(MockResponse().setBody(recordedRows()))
+    server.enqueue(MockResponse().setBody("[]"))
+
+    val titles = repository.randomTitles().titles().sortedBy { it.id.value }
+
+    assertEquals(
+        listOf(
+            Title(
+                id = TitleId("tt0041116"),
+                name = "Amazon Quest",
+                type = TitleType.Movie,
+                year = 1949,
+                runtimeMinutes = 75,
+                rating = 6.0,
+                votes = 52,
+                genres = listOf("Action", "Adventure", "Drama"),
+                plot =
+                    "Thomas Dekker is a diamond cutter attempting to reclaim his right to a " +
+                        "portion of a rubber empire in the early part of the twentieth century. " +
+                        "Tom travels to Brazil to uncover the fate of his father and along the " +
+                        "way meets Teresa, a local girl who offers to be his guide in the " +
+                        "jungle. Eventually, they encounter three armed men who take them to " +
+                        "Lobato, a bandit who knew his father. Once convinced that Tom is his " +
+                        "friend's son, Lobato tells him a lengthy story which culminates with " +
+                        "his meeting Tom's father, who rescued him from drowning. With the help " +
+                        "of \"flashbacks\" from an obscure South American feature, Tom learns " +
+                        "what really became of his father.",
+                posterUrl = "https://image.tmdb.org/t/p/w500/pYBoeSm1JSzp4PJ3mnsTsbcIGKZ.jpg",
+                plexUrl = null,
+            ),
+            Title(
+                id = TitleId("tt1743283"),
+                name = "Severnyy sfinks",
+                type = TitleType.TvSeries,
+                year = 2003,
+                runtimeMinutes = null,
+                rating = 7.7,
+                votes = 11,
+                genres = listOf("History"),
+                plot = null,
+                posterUrl = null,
+                plexUrl = null,
+            ),
+        ),
+        titles,
+    )
+  }
+
+  @Test
+  fun `first request asks for 20 rows above a random value`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+
+    val titles = repository.randomTitles().titles()
+
+    val url = takeRequestUrl()
+    assertEquals("/title_full", url.encodedPath)
+    assertEquals("rnd", url.queryParameter("order"))
+    assertEquals("20", url.queryParameter("limit"))
+    val rnd = url.param("rnd")
+    assertTrue(rnd, rnd.startsWith("gt."))
+    assertTrue(rnd, rnd.removePrefix("gt.").toDouble().let { it >= 0 && it < 1 })
+    assertEquals(1, server.requestCount)
+    assertEquals(20, titles.size)
+  }
+
+  @Test
+  fun `a short first batch wraps around below the same value`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 5)))
+    server.enqueue(MockResponse().setBody(rows(ids = 5 until 20)))
+
+    val titles = repository.randomTitles().titles()
+
+    val first = takeRequestUrl()
+    val second = takeRequestUrl()
+    val r = first.param("rnd").removePrefix("gt.")
+    assertEquals("lte.$r", second.queryParameter("rnd"))
+    assertEquals("rnd", second.queryParameter("order"))
+    assertEquals("15", second.queryParameter("limit"))
+    assertEquals((0 until 20).map { "tt$it" }.toSet(), titles.map { it.id.value }.toSet())
+  }
+
+  @Test
+  fun `one missing row is fetched with limit 2 and the extra row dropped`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 19)))
+    server.enqueue(MockResponse().setBody(rows(ids = 19 until 21)))
+
+    val titles = repository.randomTitles().titles()
+
+    server.takeRequest()
+    assertEquals("2", takeRequestUrl().queryParameter("limit"))
+    assertEquals(20, titles.size)
+    assertTrue(titles.map { it.id.value }.containsAll((0 until 19).map { "tt$it" }))
+  }
+
+  @Test
+  fun `429 gives RateLimited`() =
+      assertFailure(ApiError.RateLimited, MockResponse().setResponseCode(429))
+
+  @Test
+  fun `a failed wrap-around request fails the whole batch`() =
+      assertFailure(
+          ApiError.RateLimited,
+          MockResponse().setBody(rows(ids = 0 until 5)),
+          MockResponse().setResponseCode(429),
+      )
+
+  @Test
+  fun `500 gives Unexpected`() =
+      assertFailure(ApiError.Unexpected, MockResponse().setResponseCode(500))
+
+  @Test
+  fun `a dropped connection gives Unreachable`() =
+      assertFailure(
+          ApiError.Unreachable,
+          *Array(3) { MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST) },
+      )
+
+  @Test
+  fun `a body that is not a title array gives Unexpected`() =
+      assertFailure(ApiError.Unexpected, MockResponse().setBody("""{"message":"not rows"}"""))
+
+  @Test
+  fun `a row with an invalid tconst gives Unexpected`() =
+      assertFailure(ApiError.Unexpected, MockResponse().setBody("[${row(tconst = "nm0000001")}]"))
+
+  @Test
+  fun `a row with an unknown titleType gives Unexpected`() =
+      assertFailure(
+          ApiError.Unexpected,
+          MockResponse().setBody("[${row(tconst = "tt1", titleType = "videoGame")}]"),
+      )
+
+  private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
+    responses.forEach(server::enqueue)
+
+    assertEquals(ApiResult.Failure(expected), repository.randomTitles())
+  }
+
+  private fun recordedRows() =
+      checkNotNull(javaClass.getResource("/data/title_full.json")).readText()
+
+  private fun takeRequestUrl() = checkNotNull(server.takeRequest().requestUrl)
+
+  private fun HttpUrl.param(name: String) = checkNotNull(queryParameter(name))
+
+  private fun rows(ids: IntRange) = ids.joinToString(",", "[", "]") { row(tconst = "tt$it") }
+
+  private fun row(tconst: String, titleType: String = "movie") =
+      """{"tconst":"$tconst","primaryTitle":"A title","titleType":"$titleType",""" +
+          """"startYear":2000,""" +
+          """"runtimeMinutes":90,"averageRating":7.5,"numVotes":100,"genres":[],"rnd":0.5,""" +
+          """"plot":null,"posterUrl":null,"plexUrl":null}"""
+
+  private fun ApiResult<List<Title>>.titles(): List<Title> {
+    assertTrue("Expected Success, got $this", this is ApiResult.Success)
+    return (this as ApiResult.Success).value
+  }
+}

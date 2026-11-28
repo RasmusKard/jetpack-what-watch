@@ -24,6 +24,8 @@ android {
     versionName = "1.0"
 
     testInstrumentationRunner = "com.rasmuskard.whatwatch.HiltTestRunner"
+
+    buildConfigField("String", "API_BASE_URL", "\"https://api.rkard.ee\"")
   }
 
   buildTypes {
@@ -37,6 +39,7 @@ android {
     }
   }
   buildFeatures {
+    buildConfig = true
     compose = true
   }
   packaging {
@@ -44,7 +47,10 @@ android {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
   }
-  testOptions { unitTests.isIncludeAndroidResources = true }
+  testOptions {
+    unitTests.isIncludeAndroidResources = true
+    unitTests.all { it.systemProperty("liveApi", providers.gradleProperty("liveApi").isPresent) }
+  }
 }
 
 detekt {
@@ -65,6 +71,8 @@ dependencies {
   implementation(libs.navigation3.runtime)
   implementation(libs.navigation3.ui)
   implementation(libs.kotlinx.serialization.core)
+  implementation(libs.kotlinx.serialization.json)
+  implementation(libs.okhttp)
   implementation(libs.hilt.android)
   implementation(libs.hilt.lifecycle.viewmodel.compose)
   ksp(libs.hilt.compiler)
@@ -77,6 +85,7 @@ dependencies {
   testImplementation(libs.robolectric)
   testImplementation(libs.compose.ui.test.junit4)
   testImplementation(libs.coil.test)
+  testImplementation(libs.okhttp.mockwebserver)
 
   androidTestImplementation(platform(libs.compose.bom))
   androidTestImplementation(libs.androidx.test.runner)
