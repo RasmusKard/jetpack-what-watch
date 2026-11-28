@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -28,7 +27,7 @@ fun AppButton(
 
 /**
  * The control a filter shows at rest: one focus stop that holds the filter's current value as
- * [content], laid out in a row. It adds no padding.
+ * [content], laid out in a row inside a button's padding.
  */
 @Composable
 internal fun FilterValue(
@@ -36,22 +35,15 @@ internal fun FilterValue(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-  FocusButton(
-      onClick,
-      modifier,
-      shape = MaterialTheme.shapes.small,
-      contentPadding = PaddingValues(),
-      content = content,
-  )
+  FocusButton(onClick, modifier, shape = MaterialTheme.shapes.small, content = content)
 }
 
 @Composable
 private fun FocusButton(
     onClick: () -> Unit,
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = CircleShape,
-    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -76,7 +68,6 @@ private fun FocusButton(
               focusedBorder = Border.None,
               disabledBorder = Border.None,
           ),
-      contentPadding = contentPadding,
       content = content,
   )
 }
