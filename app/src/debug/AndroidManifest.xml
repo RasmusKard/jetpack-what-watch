@@ -20,6 +20,12 @@
         <activity
             android:name=".ui.specimen.GenrePickerSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.VotesSliderSpecimenActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.specimen.RangeControlSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

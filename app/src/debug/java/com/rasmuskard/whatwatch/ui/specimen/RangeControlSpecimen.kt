@@ -1,0 +1,47 @@
+package com.rasmuskard.whatwatch.ui.specimen
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
+import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.component.RangeAxis
+import com.rasmuskard.whatwatch.ui.component.RangeControl
+import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
+import com.rasmuskard.whatwatch.ui.theme.Spacing
+
+private val RatingAxis = RangeAxis(values = 0..100, valueText = { "${it / 10}.${it % 10}" })
+private val YearAxis = RangeAxis(values = 1894..2026, valueText = Int::toString)
+
+@Composable
+fun RangeControlSpecimen(modifier: Modifier = Modifier) {
+  val ratingFocus = remember { FocusRequester() }
+  LaunchedEffect(Unit) { ratingFocus.requestFocus() }
+  var rating by remember { mutableStateOf(value = 50..100) }
+  var years by remember { mutableStateOf(value = 1965..2026) }
+  ScreenFrame(modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+      RangeControl(
+          label = stringResource(R.string.specimen_rating),
+          axis = RatingAxis,
+          range = rating,
+          onRangeChange = { rating = it },
+          modifier = Modifier.focusRequester(ratingFocus),
+      )
+      RangeControl(
+          label = stringResource(R.string.specimen_year),
+          axis = YearAxis,
+          range = years,
+          onRangeChange = { years = it },
+      )
+    }
+  }
+}
