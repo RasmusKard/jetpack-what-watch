@@ -21,4 +21,5 @@
     <string name="error_unreachable">Unreachable: the title server cannot be reached. Check the TV\'s internet connection, then reopen the app.</string>
     <string name="error_rate_limited">RateLimited: the title server is getting too many requests. Wait a minute, then reopen the app.</string>
     <string name="error_unexpected">Unexpected: the title server sent an answer the app cannot read. Reopen the app to try again.</string>
+    <string name="poster_from_tmdb">Poster from TMDB</string>
 </resources>

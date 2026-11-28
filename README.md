@@ -11,7 +11,7 @@ The app is in early development: its one screen shows the app name.
 | UI | [Compose for TV](https://developer.android.com/design/ui/tv) (`androidx.tv:tv-material`), dark theme with colours [generated from seed colours](#change-the-colour-scheme), set in [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) |
 | Navigation | [Navigation 3](https://developer.android.com/guide/navigation/navigation-3) with typed routes |
 | Dependency injection | [Hilt](https://developer.android.com/training/dependency-injection/hilt-android) |
-| Image loading | [Coil](https://coil-kt.github.io/coil/), not used by any screen yet |
+| Image loading | [Coil](https://coil-kt.github.io/coil/), for posters |
 | Unit tests | [Compose UI tests](https://developer.android.com/develop/ui/compose/testing) on [Robolectric](https://developer.android.com/training/testing/local-tests/robolectric) |
 | Instrumented test | [Hilt testing](https://developer.android.com/training/dependency-injection/hilt-testing) |
 | Code style | [Spotless](https://github.com/diffplug/spotless) with [ktfmt](https://github.com/facebook/ktfmt), [detekt](https://detekt.dev/) with the [Compose rules](https://mrmans0n.github.io/compose-rules/) |
@@ -53,6 +53,12 @@ The title text specimen shows how a rolled title's name, facts, genres, plot and
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.TitleTextSpecimenActivity
 ```
 
+The poster specimen shows a loaded poster, a poster with no URL and a poster whose image fails to load. The loaded sample is NASA's public-domain photo [AS11-40-5903](https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11_original.jpg), bundled in the debug build, so the screen needs no network. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.PosterSpecimenActivity
+```
+
 ## Review the UI press by press
 
 `scripts/review/presses.py` presses remote keys on the `tv-api36` emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
@@ -84,6 +90,10 @@ npm --prefix scripts/theme run generate
 ## Fonts
 
 The app bundles [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) in `app/src/main/res/font`, under the SIL Open Font License 1.1. The licence text ships in the app at `app/src/main/assets/licenses/OFL-atkinsonhyperlegiblenext.txt`.
+
+## TMDB attribution
+
+Posters come from [TMDB](https://www.themoviedb.org/). The `Poster` component draws the TMDB logo under every poster, so no screen can leave it out, and a screen reader names it "Poster from TMDB". Section 3 of the [TMDB API terms of use](https://www.themoviedb.org/api-terms-of-use) asks for both the TMDB logo and the notice "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." The app does not show that notice: the owner decided the logo is enough. `app/src/main/res/drawable/tmdb_logo.xml` is the "Alt short" logo from TMDB's [logos and attribution page](https://www.themoviedb.org/about/logos-attribution), converted from SVG to a vector drawable without changes.
 
 ## Run the checks
 

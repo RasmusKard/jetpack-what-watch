@@ -11,6 +11,9 @@
         <activity
             android:name=".ui.specimen.TitleTextSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.PosterSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

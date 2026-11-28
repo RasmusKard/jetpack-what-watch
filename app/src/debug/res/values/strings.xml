@@ -20,4 +20,8 @@
     <string name="specimen_horror">Horror</string>
     <string name="specimen_romance">Romance</string>
     <string name="specimen_thriller">Thriller</string>
+    <string name="specimen_poster_loaded">Loaded</string>
+    <string name="specimen_poster_missing">No poster URL</string>
+    <string name="specimen_poster_failed">Failed load</string>
+    <string name="specimen_poster_description">Sample poster, %1$s</string>
 </resources>
