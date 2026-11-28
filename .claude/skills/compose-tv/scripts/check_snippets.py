@@ -40,19 +40,19 @@ test_class = (re.findall(r"class (\w+)", "".join(test_chunks)) or ["SkillSnippet
 test_file = repo / f"app/src/test/java/{package_dir}/{test_class}.kt"
 print(f"{len(main_chunks)} main snippets, {len(test_chunks)} test snippets")
 
+scratch = [(main_file, main_chunks, app_imports), (test_file, test_chunks, [])]
+scratch = [entry for entry in scratch if entry[1]]
+cmd = ["./gradlew", "--console=plain", "--continue", ":app:compileDebugKotlin", "spotlessCheck", "detekt"]
+if test_chunks:
+    cmd += [":app:testDebugUnitTest", "--tests", f"{package}.*"]
+
 try:
-    for path, chunks, extra in ((main_file, main_chunks, app_imports), (test_file, test_chunks, [])):
-        if chunks:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(scratch_source(chunks, extra, package))
-    cmd = [
-        "./gradlew", "--console=plain", "--continue",
-        ":app:compileDebugKotlin", "spotlessCheck", "detekt",
-        ":app:testDebugUnitTest", "--tests", f"{package}.*",
-    ]
+    for path, chunks, extra in scratch:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(scratch_source(chunks, extra, package))
     result = subprocess.run(cmd, cwd=repo)
 finally:
-    for path in (main_file, test_file):
+    for path, _, _ in scratch:
         path.unlink(missing_ok=True)
         for parent in path.parents:
             if parent == repo or any(parent.iterdir()):
