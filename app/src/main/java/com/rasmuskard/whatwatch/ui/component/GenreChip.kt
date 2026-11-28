@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.GenreChoice
 
 /**
  * A centre press calls [onChoiceChange] with [GenreChoice.next] of [choice]. A screen reader hears

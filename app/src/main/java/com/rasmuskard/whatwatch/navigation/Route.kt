@@ -5,5 +5,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface Route : NavKey {
-  @Serializable data object Home : Route
+  @Serializable data object Filters : Route
 }

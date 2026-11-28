@@ -24,7 +24,6 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.height
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
+import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -281,11 +281,7 @@ class RangeControlSpecimenTest {
   }
 
   private fun press(key: Key, times: Int = 1) {
-    repeat(times) {
-      val dialogs = composeTestRule.onAllNodes(isDialog()).fetchSemanticsNodes()
-      val root = if (dialogs.isEmpty()) composeTestRule.onRoot() else dialog()
-      root.performKeyInput { pressKey(key) }
-    }
+    repeat(times) { composeTestRule.pressRemote(key) }
   }
 
   private fun dialog() = composeTestRule.onNode(isDialog())

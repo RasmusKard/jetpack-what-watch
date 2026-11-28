@@ -13,42 +13,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.AllGenres
+import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
-import com.rasmuskard.whatwatch.ui.component.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
-
-internal val SampleGenres =
-    listOf(
-        "Action",
-        "Adventure",
-        "Animation",
-        "Biography",
-        "Comedy",
-        "Crime",
-        "Documentary",
-        "Drama",
-        "Family",
-        "Fantasy",
-        "Film-Noir",
-        "Game-Show",
-        "History",
-        "Horror",
-        "Music",
-        "Musical",
-        "Mystery",
-        "News",
-        "Reality-TV",
-        "Romance",
-        "Sci-Fi",
-        "Short",
-        "Sport",
-        "Talk-Show",
-        "Thriller",
-        "War",
-        "Western",
-    )
 
 @Composable
 fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
@@ -59,7 +29,7 @@ fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(stringResource(R.string.specimen_button_above), onClick = {})
       GenrePicker(
-          SampleGenres,
+          AllGenres,
           choices,
           onChoiceChange = { genre, choice -> choices = choices + (genre to choice) },
           modifier = Modifier.focusRequester(focusRequester),

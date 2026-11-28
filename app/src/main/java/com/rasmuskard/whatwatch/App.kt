@@ -8,13 +8,13 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.rasmuskard.whatwatch.navigation.Route
-import com.rasmuskard.whatwatch.ui.home.HomeRoute
+import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 
 @Composable
 fun App(modifier: Modifier = Modifier) {
   AppTheme {
-    val backStack = rememberNavBackStack(Route.Home)
+    val backStack = rememberNavBackStack(Route.Filters)
     NavDisplay(
         backStack = backStack,
         modifier = modifier,
@@ -24,7 +24,7 @@ fun App(modifier: Modifier = Modifier) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-        entryProvider = entryProvider { entry<Route.Home> { HomeRoute() } },
+        entryProvider = entryProvider { entry<Route.Filters> { FiltersRoute() } },
     )
   }
 }

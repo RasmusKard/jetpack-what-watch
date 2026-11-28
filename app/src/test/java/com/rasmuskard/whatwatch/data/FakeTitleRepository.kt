@@ -10,7 +10,7 @@ class FakeTitleRepository : TitleRepository {
     this.result.complete(result)
   }
 
-  override suspend fun randomTitles(): ApiResult<List<Title>> = result.await()
+  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = result.await()
 }
 
 fun fakeTitle(index: Int, name: String = "Title $index") =
