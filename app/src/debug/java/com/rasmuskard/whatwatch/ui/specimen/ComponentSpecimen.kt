@@ -17,6 +17,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.AppButton
+import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
@@ -25,6 +26,7 @@ fun ComponentSpecimen(modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       SpecimenSection(stringResource(R.string.specimen_button)) { ButtonSamples() }
+      SpecimenSection(stringResource(R.string.specimen_chip)) { ChipSamples() }
     }
   }
 }
@@ -57,5 +59,19 @@ private fun ButtonSamples() {
           style = MaterialTheme.typography.bodyMedium,
       )
     }
+  }
+}
+
+@Composable
+private fun ChipSamples() {
+  var movies by remember { mutableStateOf(true) }
+  var tvShows by remember { mutableStateOf(false) }
+  Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    ToggleChip(stringResource(R.string.specimen_movies), movies, onClick = { movies = !movies })
+    ToggleChip(
+        stringResource(R.string.specimen_tv_shows),
+        tvShows,
+        onClick = { tvShows = !tvShows },
+    )
   }
 }

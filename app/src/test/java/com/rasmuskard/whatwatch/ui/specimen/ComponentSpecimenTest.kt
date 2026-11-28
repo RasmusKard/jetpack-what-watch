@@ -5,6 +5,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -50,9 +52,35 @@ class ComponentSpecimenTest {
   }
 
   @Test
-  fun `lays out the section label and every button inside the safe area`() {
+  fun `turns Movies off in at most 2 presses`() {
+    composeTestRule.onNodeWithText("Movies").assertIsSelected()
+
+    composeTestRule.onRoot().performKeyInput {
+      pressKey(Key.DirectionDown)
+      pressKey(Key.DirectionCenter)
+    }
+
+    composeTestRule.onNodeWithText("Movies").assertIsFocused().assertIsNotSelected()
+  }
+
+  @Test
+  fun `turns TV shows on in at most 3 presses`() {
+    composeTestRule.onNodeWithText("TV shows").assertIsNotSelected()
+
+    composeTestRule.onRoot().performKeyInput {
+      pressKey(Key.DirectionDown)
+      pressKey(Key.DirectionRight)
+      pressKey(Key.DirectionCenter)
+    }
+
+    composeTestRule.onNodeWithText("TV shows").assertIsFocused().assertIsSelected()
+    composeTestRule.onNodeWithText("Movies").assertIsSelected()
+  }
+
+  @Test
+  fun `lays out the section labels, every button and every chip inside the safe area`() {
     val outsideSafeArea =
-        listOf("Button", "Roll", "Reset", "Open in Plex").filter {
+        listOf("Button", "Roll", "Reset", "Open in Plex", "Chip", "Movies", "TV shows").filter {
           composeTestRule.onNodeWithText(it).isOutsideSafeArea()
         }
     assertEquals(emptyList<String>(), outsideSafeArea)
