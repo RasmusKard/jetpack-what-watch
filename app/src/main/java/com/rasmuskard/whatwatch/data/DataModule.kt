@@ -1,0 +1,24 @@
+package com.rasmuskard.whatwatch.data
+
+import com.rasmuskard.whatwatch.BuildConfig
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DataModule {
+  @Provides @Singleton fun okHttpClient(): OkHttpClient = OkHttpClient()
+
+  @Provides @Singleton fun json(): Json = Json { ignoreUnknownKeys = true }
+
+  @Provides fun apiBaseUrl(): HttpUrl = BuildConfig.API_BASE_URL.toHttpUrl()
+
+  @Provides fun titleRepository(repository: ApiTitleRepository): TitleRepository = repository
+}
