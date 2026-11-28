@@ -6,4 +6,7 @@
     <string name="specimen_reset">Reset</string>
     <string name="specimen_open_in_plex">Open in Plex</string>
     <string name="specimen_last_pressed">Last pressed: %1$s</string>
+    <string name="specimen_chip">Chip</string>
+    <string name="specimen_movies">Movies</string>
+    <string name="specimen_tv_shows">TV shows</string>
 </resources>
