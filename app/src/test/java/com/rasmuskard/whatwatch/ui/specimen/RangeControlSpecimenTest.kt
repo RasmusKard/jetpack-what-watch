@@ -157,18 +157,28 @@ class RangeControlSpecimenTest {
   @Test
   fun `visits every value in order while up is held, faster the longer it is held`() {
     val received = holdUp(0..100)
-    val stepsBySecond =
+    val stepsByHalfSecond =
         List(3) {
-          composeTestRule.mainClock.advanceTimeBy(1_000)
+          composeTestRule.mainClock.advanceTimeBy(500)
           received.size
         }
     composeTestRule.onNode(isDialog()).performKeyInput { keyUp(Key.DirectionUp) }
     composeTestRule.mainClock.advanceTimeBy(1_000)
 
-    assertEquals((1..stepsBySecond.last()).map { it..100 }, received)
-    val perSecond = stepsBySecond.zipWithNext { a, b -> b - a }
-    assertTrue("steps per second $stepsBySecond", stepsBySecond[0] < perSecond[0])
-    assertTrue("steps per second $stepsBySecond", perSecond[0] < perSecond[1])
+    assertEquals((1..stepsByHalfSecond.last()).map { it..100 }, received)
+    val perHalfSecond = stepsByHalfSecond.zipWithNext { a, b -> b - a }
+    assertTrue("steps by half second $stepsByHalfSecond", stepsByHalfSecond[0] < perHalfSecond[0])
+    assertTrue("steps by half second $stepsByHalfSecond", perHalfSecond[0] < perHalfSecond[1])
+  }
+
+  @Test
+  fun `a quarter-second press steps exactly once`() {
+    val received = holdUp(0..100)
+    composeTestRule.mainClock.advanceTimeBy(250)
+    composeTestRule.onNode(isDialog()).performKeyInput { keyUp(Key.DirectionUp) }
+    composeTestRule.mainClock.advanceTimeBy(1_000)
+
+    assertEquals(listOf(1..100), received)
   }
 
   @Test
