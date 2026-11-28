@@ -18,9 +18,10 @@
     <string name="title_type_tv_movie">TV movie</string>
     <string name="title_type_tv_mini_series">TV mini-series</string>
     <string name="title_type_tv_special">TV special</string>
-    <string name="error_unreachable">Unreachable: the title server cannot be reached. Check the TV\'s internet connection, then reopen the app.</string>
-    <string name="error_rate_limited">RateLimited: the title server is getting too many requests. Wait a minute, then reopen the app.</string>
-    <string name="error_unexpected">Unexpected: the title server sent an answer the app cannot read. Reopen the app to try again.</string>
+    <string name="problem_unreachable">The title server cannot be reached. Check the TV\'s internet connection.</string>
+    <string name="problem_rate_limited">The title server is getting too many requests. Wait a minute.</string>
+    <string name="problem_unexpected">The title server sent an answer the app cannot read.</string>
+    <string name="error_reopen">%1$s: %2$s Reopen the app to try again.</string>
     <string name="poster_from_tmdb">Poster from TMDB</string>
     <string name="match_count_counting">Counting titles…</string>
     <plurals name="match_count_titles">
@@ -28,7 +29,5 @@
         <item quantity="other">%1$,d titles match</item>
     </plurals>
     <string name="match_count_none">No titles match. Loosen a filter to roll.</string>
-    <string name="match_count_unreachable">Match count unknown: the title server cannot be reached.</string>
-    <string name="match_count_rate_limited">Match count unknown: the title server is getting too many requests.</string>
-    <string name="match_count_unexpected">Match count unknown: the title server sent an answer the app cannot read.</string>
+    <string name="match_count_unknown">Match count unknown. %1$s</string>
 </resources>

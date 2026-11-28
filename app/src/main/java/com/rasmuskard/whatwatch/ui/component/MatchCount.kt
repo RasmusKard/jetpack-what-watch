@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.component
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -13,6 +12,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.ApiError
+import com.rasmuskard.whatwatch.ui.problem
 
 /** How many titles match the filters, or why that is not known. */
 sealed interface MatchCount {
@@ -48,14 +48,6 @@ private fun MatchCount.text(): String =
           } else {
             pluralStringResource(R.plurals.match_count_titles, titles, titles)
           }
-      is MatchCount.Failed -> stringResource(error.unknownCount)
+      is MatchCount.Failed ->
+          stringResource(R.string.match_count_unknown, stringResource(error.problem))
     }
-
-private val ApiError.unknownCount: Int
-  @StringRes
-  get() =
-      when (this) {
-        ApiError.Unreachable -> R.string.match_count_unreachable
-        ApiError.RateLimited -> R.string.match_count_rate_limited
-        ApiError.Unexpected -> R.string.match_count_unexpected
-      }

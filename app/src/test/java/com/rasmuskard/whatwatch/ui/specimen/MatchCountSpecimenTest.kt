@@ -83,9 +83,9 @@ class MatchCountSpecimenTest {
             "65,387 titles match",
             "1 title matches",
             "No titles match. Loosen a filter to roll.",
-            "Match count unknown: the title server cannot be reached.",
-            "Match count unknown: the title server is getting too many requests.",
-            "Match count unknown: the title server sent an answer the app cannot read.",
+            "Match count unknown. The title server cannot be reached. Check the TV's internet connection.",
+            "Match count unknown. The title server is getting too many requests. Wait a minute.",
+            "Match count unknown. The title server sent an answer the app cannot read.",
         )
   }
 }
