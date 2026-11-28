@@ -156,12 +156,7 @@ class RangeControlSpecimenTest {
 
   @Test
   fun `visits every value in order while up is held, faster the longer it is held`() {
-    val received = showRange(0..100)
-    press(Key.DirectionCenter)
-    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
-    composeTestRule.mainClock.autoAdvance = false
-
-    composeTestRule.onNode(isDialog()).performKeyInput { keyDown(Key.DirectionUp) }
+    val received = holdUp(0..100)
     val stepsBySecond =
         List(3) {
           composeTestRule.mainClock.advanceTimeBy(1_000)
@@ -178,12 +173,7 @@ class RangeControlSpecimenTest {
 
   @Test
   fun `a held up stops when focus moves to the other wheel`() {
-    val received = showRange(0..100)
-    press(Key.DirectionCenter)
-    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
-    composeTestRule.mainClock.autoAdvance = false
-
-    composeTestRule.onNode(isDialog()).performKeyInput { keyDown(Key.DirectionUp) }
+    val received = holdUp(0..100)
     composeTestRule.mainClock.advanceTimeBy(1_000)
     composeTestRule.onNode(isDialog()).performKeyInput {
       pressKey(Key.DirectionRight)
@@ -197,12 +187,7 @@ class RangeControlSpecimenTest {
 
   @Test
   fun `a held up stops the minimum at the maximum`() {
-    val received = showRange(0..10)
-    press(Key.DirectionCenter)
-    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
-    composeTestRule.mainClock.autoAdvance = false
-
-    composeTestRule.onNode(isDialog()).performKeyInput { keyDown(Key.DirectionUp) }
+    val received = holdUp(0..10)
     composeTestRule.mainClock.advanceTimeBy(5_000)
 
     assertEquals((1..10).map { it..10 }, received)
@@ -262,6 +247,15 @@ class RangeControlSpecimenTest {
 
   private fun showSpecimen() {
     composeTestRule.setContent { AppTheme { RangeControlSpecimen() } }
+  }
+
+  private fun holdUp(start: IntRange): List<IntRange> {
+    val received = showRange(start)
+    press(Key.DirectionCenter)
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
+    composeTestRule.mainClock.autoAdvance = false
+    composeTestRule.onNode(isDialog()).performKeyInput { keyDown(Key.DirectionUp) }
+    return received
   }
 
   private fun showRange(start: IntRange): List<IntRange> {
