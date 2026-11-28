@@ -1,8 +1,9 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import android.view.KeyEvent as AndroidKeyEvent
+import android.view.View
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,7 +17,9 @@ import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -25,7 +28,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -34,12 +36,12 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.VotesSlider
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,33 +54,57 @@ class VotesSliderSpecimenTest {
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
   @Test
-  fun `raises the votes minimum from 5 000 to 25 000 in at most 6 presses`() {
+  fun `raises the votes minimum from 5 000 to 25 000 in at most 4 presses`() {
     showSpecimen()
     composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
 
-    press(Key.DirectionCenter)
-    repeat(4) { press(Key.DirectionRight) }
-    press(Key.DirectionCenter)
+    pressTimes(Key.DirectionRight, 4)
 
     composeTestRule.onNodeWithText("25,000 votes or more").assertIsFocused()
-    assertFalse(isAdjusting())
+    assertEquals(25_000f, trackValue().current)
   }
 
   @Test
-  fun `steps through every value from 0 to 200 000 and stops at both ends`() {
+  fun `steps through every value across the range and receives nothing past either end`() {
     val received = mutableListOf<Int>()
     composeTestRule.setContent {
-      AppTheme { Harness(votes = 5_000, onVotesChange = { received += it }) }
+      AppTheme {
+        Row {
+          AppButton("Before", onClick = {})
+          Harness(votes = 5_000, onVotesChange = { received += it })
+          AppButton("After", onClick = {})
+        }
+      }
     }
-    press(Key.DirectionCenter)
 
-    repeat(3) { press(Key.DirectionLeft) }
+    pressTimes(Key.DirectionLeft, 4)
     composeTestRule.onNodeWithText("Any number of votes").assertIsFocused()
     assertEquals(listOf(0), received)
 
-    repeat(42) { press(Key.DirectionRight) }
+    for (expected in 5_000..200_000 step 5_000) {
+      press(Key.DirectionRight)
+      assertEquals(expected.toFloat(), trackValue().current)
+    }
+    pressTimes(Key.DirectionRight, 3)
+
     composeTestRule.onNodeWithText("200,000 votes or more").assertIsFocused()
     assertEquals((0..200_000 step 5_000).toList(), received)
+  }
+
+  @Test
+  fun `steps once for every key down of a held key`() {
+    lateinit var view: View
+    composeTestRule.setContent {
+      view = LocalView.current
+      AppTheme { VotesSliderSpecimen() }
+    }
+
+    repeat(3) {
+      composeTestRule.runOnUiThread { view.dispatchKeyEvent(rightKeyDown(repeatCount = it)) }
+      composeTestRule.waitForIdle()
+    }
+
+    composeTestRule.onNodeWithText("20,000 votes or more").assertIsFocused()
   }
 
   @Test
@@ -123,46 +149,47 @@ class VotesSliderSpecimenTest {
   }
 
   @Test
-  fun `moves focus to the buttons with the arrows while not adjusting, changing no value`() {
+  fun `exposes the track value to a screen reader before and after a change`() {
     showSpecimen()
+    assertEquals(ProgressBarRangeInfo(5_000f, 0f..200_000f, 39), trackValue())
 
-    press(Key.DirectionLeft)
-    composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
     press(Key.DirectionRight)
-    composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
+
+    assertEquals(ProgressBarRangeInfo(10_000f, 0f..200_000f, 39), trackValue())
+  }
+
+  @Test
+  fun `moves focus to the buttons with up and down, changing no value`() {
+    showSpecimen()
 
     press(Key.DirectionUp)
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
     press(Key.DirectionDown)
+    composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
     press(Key.DirectionDown)
     composeTestRule.onNodeWithText("Reset").assertIsFocused()
-    composeTestRule.onNodeWithText("5,000 votes or more").assertIsNotFocused()
+
+    assertEquals(5_000f, trackValue().current)
   }
 
   @Test
-  fun `ends adjusting with back, keeps the value and leaves the specimen showing`() {
+  fun `changes nothing on centre`() {
     showSpecimen()
 
-    press(Key.DirectionCenter)
-    press(Key.DirectionRight)
-    press(Key.Back)
+    pressTimes(Key.DirectionCenter, 2)
 
-    assertFalse(isAdjusting())
-    composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
-    press(Key.DirectionDown)
-    composeTestRule.onNodeWithText("Reset").assertIsFocused()
-    composeTestRule.onNodeWithText("10,000 votes or more").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Roll").assertIsDisplayed()
+    composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
+    assertEquals(5_000f, trackValue().current)
   }
 
   @Test
-  fun `keeps back from the screen behind while adjusting`() {
+  fun `leaves back to the screen behind`() {
     val reachedScreen = mutableListOf<Key>()
     composeTestRule.setContent {
       AppTheme {
         Box(
             Modifier.onKeyEvent {
-              if (it.key == Key.Back) reachedScreen += it.key
+              reachedScreen += it.key
               false
             },
         ) {
@@ -172,91 +199,46 @@ class VotesSliderSpecimenTest {
     }
 
     press(Key.Back)
-    assertEquals(listOf(Key.Back, Key.Back), reachedScreen)
-    reachedScreen.clear()
 
-    press(Key.DirectionCenter)
-    press(Key.Back)
-    assertEquals(emptyList<Key>(), reachedScreen)
-
-    press(Key.Back)
     assertEquals(listOf(Key.Back, Key.Back), reachedScreen)
   }
 
   @Test
-  fun `ends adjusting with the system back callback and keeps the value`() {
-    lateinit var dispatcher: OnBackPressedDispatcher
+  fun `keeps the same bounds at the first, a middle and the last value`() {
+    composeTestRule.setContent { AppTheme { Harness(votes = 0) } }
+    val first = composeTestRule.onNode(slider).getUnclippedBoundsInRoot()
+
+    pressTimes(Key.DirectionRight, 20)
+    composeTestRule.onNodeWithText("100,000 votes or more").assertIsFocused()
+    val middle = composeTestRule.onNode(slider).getUnclippedBoundsInRoot()
+    pressTimes(Key.DirectionRight, 20)
+    composeTestRule.onNodeWithText("200,000 votes or more").assertIsFocused()
+    val last = composeTestRule.onNode(slider).getUnclippedBoundsInRoot()
+
+    assertEquals(first, middle)
+    assertEquals(first, last)
+  }
+
+  @Test
+  fun `is inside the safe area at text scale 1_0`() {
+    assertInsideSafeArea(fontScale = 1.0f)
+  }
+
+  @Test
+  fun `is inside the safe area at text scale 1_2`() {
+    assertInsideSafeArea(fontScale = 1.2f)
+  }
+
+  private fun assertInsideSafeArea(fontScale: Float) {
     composeTestRule.setContent {
-      dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
-      AppTheme { VotesSliderSpecimen() }
-    }
-    press(Key.DirectionCenter)
-    press(Key.DirectionRight)
-    assertTrue(isAdjusting())
-
-    composeTestRule.runOnUiThread { dispatcher.onBackPressed() }
-    composeTestRule.waitForIdle()
-
-    assertFalse(isAdjusting())
-    composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
-  }
-
-  @Test
-  fun `ends adjusting when focus leaves the slider`() {
-    showSpecimen()
-
-    press(Key.DirectionCenter)
-    press(Key.DirectionDown)
-
-    assertFalse(isAdjusting())
-    composeTestRule.onNodeWithText("Reset").assertIsFocused()
-  }
-
-  @Test
-  fun `shows a track with the value only while adjusting`() {
-    showSpecimen()
-    assertFalse(isAdjusting())
-
-    press(Key.DirectionCenter)
-    press(Key.DirectionRight)
-
-    composeTestRule
-        .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-        .assert(
-            SemanticsMatcher("is at 10 000 of 0..200 000") {
-              val info = it.config[SemanticsProperties.ProgressBarRangeInfo]
-              info.current == 10_000f && info.range == 0f..200_000f
-            },
-        )
-  }
-
-  @Test
-  fun `is inside the safe area and keeps its bounds at rest and while adjusting`() {
-    showSpecimen()
-    val atRest = composeTestRule.onNode(slider).getUnclippedBoundsInRoot()
-
-    press(Key.DirectionCenter)
-    val adjusting = composeTestRule.onNode(slider).getUnclippedBoundsInRoot()
-    repeat(40) { press(Key.DirectionRight) }
-    val atEnd = composeTestRule.onNode(slider).getUnclippedBoundsInRoot()
-
-    assertEquals(atRest, adjusting)
-    assertEquals(atRest, atEnd)
-    assertFalse(composeTestRule.onNode(slider).isOutsideSafeArea())
-    assertFalse(composeTestRule.onNodeWithText("Roll").isOutsideSafeArea())
-    assertFalse(composeTestRule.onNodeWithText("Reset").isOutsideSafeArea())
-  }
-
-  @Test
-  fun `stays inside the safe area at font scale 1_2`() {
-    composeTestRule.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
         AppTheme { VotesSliderSpecimen() }
       }
     }
-    press(Key.DirectionCenter)
 
     assertFalse(composeTestRule.onNode(slider).isOutsideSafeArea())
+    assertFalse(composeTestRule.onNodeWithText("Roll").isOutsideSafeArea())
+    assertFalse(composeTestRule.onNodeWithText("Reset").isOutsideSafeArea())
   }
 
   private fun showSpecimen() {
@@ -267,11 +249,22 @@ class VotesSliderSpecimenTest {
     composeTestRule.onRoot().performKeyInput { pressKey(key) }
   }
 
-  private fun isAdjusting() =
+  private fun rightKeyDown(repeatCount: Int) =
+      AndroidKeyEvent(
+          0,
+          0,
+          AndroidKeyEvent.ACTION_DOWN,
+          AndroidKeyEvent.KEYCODE_DPAD_RIGHT,
+          repeatCount,
+      )
+
+  private fun pressTimes(key: Key, times: Int) = repeat(times) { press(key) }
+
+  private fun trackValue() =
       composeTestRule
-          .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
-          .fetchSemanticsNodes()
-          .isNotEmpty()
+          .onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+          .fetchSemanticsNode()
+          .config[SemanticsProperties.ProgressBarRangeInfo]
 
   private fun assertRejected(votes: Int, range: IntRange = 0..200_000, step: Int = 5_000) {
     assertThrows(IllegalArgumentException::class.java) {

@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.component
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -8,15 +7,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.key.Key
@@ -45,8 +39,10 @@ private val ThumbSize = 16.dp
 /**
  * The lowest vote count a title may have, as a slider over [range] in steps of [step].
  *
- * At rest it is one focus stop that reads the value. Centre starts adjusting: left lowers and right
- * raises by one [step], held keys repeat, and centre or back ends it. The control keeps its size.
+ * One focus stop that always shows the value and a track with the thumb at it. While it has focus,
+ * left lowers and right raises the value by one [step] at once, and a held key keeps stepping. At
+ * either end the press does nothing and focus stays. Up and down move focus as usual, and centre
+ * and back are not handled. The control keeps its size whatever the value.
  *
  * [votes] must lie in [range] on a step, and [range] must be a whole number of [step]s long.
  *
@@ -66,48 +62,33 @@ fun VotesSlider(
   require(votes in range && (votes - range.first) % step == 0) {
     "votes $votes must be in $range on a step of $step"
   }
-  var adjusting by remember { mutableStateOf(false) }
-  BackHandler(enabled = adjusting) { adjusting = false }
   FilterValue(
-      onClick = { adjusting = !adjusting },
+      onClick = {},
       modifier =
-          modifier
-              .onFocusChanged { if (!it.hasFocus) adjusting = false }
-              .onPreviewKeyEvent { event ->
-                adjusting &&
-                    handleAdjustKey(
-                        event,
-                        onMove = { direction ->
-                          val next = (votes + direction * step).coerceIn(range)
-                          if (next != votes) onVotesChange(next)
-                        },
-                        onEnd = { adjusting = false },
-                    )
-              },
+          modifier.onPreviewKeyEvent { event ->
+            val direction = event.direction()
+            if (direction != 0 && event.type == KeyEventType.KeyDown) {
+              val next = (votes + direction * step).coerceIn(range)
+              if (next != votes) onVotesChange(next)
+            }
+            direction != 0
+          },
   ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
       WidestVotesText(votes, range)
-      Track(votes, range, step, adjusting)
+      Track(votes, range, step)
     }
   }
 }
 
-private fun handleAdjustKey(event: KeyEvent, onMove: (Int) -> Unit, onEnd: () -> Unit): Boolean =
-    when (event.key) {
-      Key.DirectionLeft,
-      Key.DirectionRight -> {
-        if (event.type == KeyEventType.KeyDown)
-            onMove(if (event.key == Key.DirectionLeft) -1 else 1)
-        true
-      }
-      Key.Back -> {
-        if (event.type == KeyEventType.KeyUp) onEnd()
-        true
-      }
-      else -> false
+private fun KeyEvent.direction() =
+    when (key) {
+      Key.DirectionLeft -> -1
+      Key.DirectionRight -> 1
+      else -> 0
     }
 
 @Composable
@@ -137,38 +118,28 @@ private fun votesText(votes: Int) =
     else pluralStringResource(R.plurals.votes_or_more, votes, votes)
 
 @Composable
-private fun Track(votes: Int, range: IntRange, step: Int, adjusting: Boolean) {
+private fun Track(votes: Int, range: IntRange, step: Int) {
   val color = LocalContentColor.current
   Box(
       Modifier.width(TrackWidth)
           .height(ThumbSize)
-          .then(
-              if (adjusting) {
-                Modifier.progressSemantics(
-                        votes.toFloat(),
-                        range.first.toFloat()..range.last.toFloat(),
-                        steps = (range.last - range.first) / step - 1,
-                    )
-                    .drawBehind {
-                      val radius = ThumbSize.toPx() / 2
-                      val y = size.height / 2
-                      val fraction = (votes - range.first).toFloat() / (range.last - range.first)
-                      drawLine(
-                          color,
-                          Offset(radius, y),
-                          Offset(size.width - radius, y),
-                          TrackThickness.toPx(),
-                          StrokeCap.Round,
-                      )
-                      drawCircle(
-                          color,
-                          radius,
-                          Offset(radius + (size.width - 2 * radius) * fraction, y),
-                      )
-                    }
-              } else {
-                Modifier
-              },
-          ),
+          .progressSemantics(
+              votes.toFloat(),
+              range.first.toFloat()..range.last.toFloat(),
+              steps = (range.last - range.first) / step - 1,
+          )
+          .drawBehind {
+            val radius = ThumbSize.toPx() / 2
+            val y = size.height / 2
+            val fraction = (votes - range.first).toFloat() / (range.last - range.first)
+            drawLine(
+                color,
+                Offset(radius, y),
+                Offset(size.width - radius, y),
+                TrackThickness.toPx(),
+                StrokeCap.Round,
+            )
+            drawCircle(color, radius, Offset(radius + (size.width - 2 * radius) * fraction, y))
+          },
   )
 }
