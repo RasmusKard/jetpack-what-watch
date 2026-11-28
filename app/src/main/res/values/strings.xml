@@ -21,4 +21,6 @@
     <string name="error_unreachable">Unreachable: the title server cannot be reached. Check the TV\'s internet connection, then reopen the app.</string>
     <string name="error_rate_limited">RateLimited: the title server is getting too many requests. Wait a minute, then reopen the app.</string>
     <string name="error_unexpected">Unexpected: the title server sent an answer the app cannot read. Reopen the app to try again.</string>
+    <string name="tmdb_logo" translatable="false">TMDB</string>
+    <string name="tmdb_notice">This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</string>
 </resources>

@@ -38,6 +38,8 @@ The screen has three surface levels, each lighter than the one below:
 | A panel on the screen | `surface` |
 | A control or inset on a panel | `surfaceVariant` |
 
+An image that has not loaded shows `surfaceVariant` in its place.
+
 | Role | Use it for |
 |---|---|
 | `onBackground`, `onSurface` | Main text. |
@@ -83,3 +85,5 @@ Body text reaches a contrast of 4.5 to 1 in these pairs, and `AppColorSchemeTest
 | `medium` | Cards and list rows. tv-material's `Surface` uses it by default. |
 | `large` | Panels on the screen. |
 | `extraLarge` | Dialogs and other overlays. |
+
+A poster has the `medium` corners of a card.
