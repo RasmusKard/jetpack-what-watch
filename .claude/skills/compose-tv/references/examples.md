@@ -2,6 +2,8 @@
 
 Each example applies the rules named in its heading. The examples compile against this repo's version catalog. Imports from the app's own packages are left out: `R` and `WhileUiSubscribed` (in `ui`).
 
+After changing this file, run `python3 -I .claude/skills/compose-tv/scripts/check_snippets.py . .claude/skills/compose-tv/references/examples.md com.rasmuskard.whatwatch` from the repo root. It compiles, format-checks, lints and tests every snippet. If it fails on a missing file under `app/build/generated/ksp`, another Gradle build of this checkout ran at the same time, such as an IDE or the Kotlin language server: stop that build, or run the script in a fresh clone.
+
 ## View model with one sealed UI state (S1)
 
 `TitleSource` stands in for a repository.
@@ -74,7 +76,7 @@ fun TitlesRoute(
 fun TitlesScreen(state: TitlesUiState, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
   Surface(modifier = modifier.fillMaxSize()) {
     when (state) {
-      TitlesUiState.Loading -> Text(stringResource(R.string.loading))
+      TitlesUiState.Loading -> Text(stringResource(R.string.loading_titles))
       is TitlesUiState.Success -> TitleList(state.titles, onOpen)
     }
   }
