@@ -8,7 +8,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.rasmuskard.whatwatch.navigation.Route
-import com.rasmuskard.whatwatch.ui.home.HomeScreen
+import com.rasmuskard.whatwatch.ui.home.HomeRoute
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 
 @Composable
@@ -24,7 +24,7 @@ fun App(modifier: Modifier = Modifier) {
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-        entryProvider = entryProvider { entry<Route.Home> { HomeScreen() } },
+        entryProvider = entryProvider { entry<Route.Home> { HomeRoute() } },
     )
   }
 }
