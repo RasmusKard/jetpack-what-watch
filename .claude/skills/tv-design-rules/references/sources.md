@@ -41,6 +41,7 @@ One row per rule and source. The quote is a sentence from the source that states
 | FO6 | https://github.com/rcosteira79/android-skills/blob/fa39ae26f224fac45b32280f66ac839ae57b4c64/plugins/android-skills/skills/compose/references/focus-navigation.md | No hover on TV** — `hover ≠ focus`. |
 | FO6 | https://developer.android.com/docs/quality-guidelines/tv-app-quality | The app functionality is navigable using five-way D-pad controls |
 | FO6 | https://developer.android.com/docs/quality-guidelines/tv-app-quality | The app supports touch and click to enable compatibility with pointer remotes and touchscreen displays. |
+| FO7 | Operator decision, 2026-11-28 | Every interactive component has a test that states its press budget, the most presses a named task may take, written as a Robolectric screen test in the style of the `compose-tv` skill's rules T1 to T3. |
 | TY1 | https://web.archive.org/web/20161112181946/https://developer.android.com/design/tv/style.html | The minimum recommended font size for TV is 12sp. |
 | TY1 | https://dl.google.com/android/maven2/androidx/tv/tv-material/1.1.0/tv-material-1.1.0-sources.jar!androidx/tv/material3/tokens/TypeScaleTokens.kt | val LabelSmallSize = 11.sp |
 | TY1 | https://dl.google.com/android/maven2/androidx/tv/tv-material/1.1.0/tv-material-1.1.0-sources.jar!androidx/tv/material3/tokens/TypographyTokens.kt | fontSize = TypeScaleTokens.LabelSmallSize, |
@@ -77,8 +78,7 @@ One row per rule and source. The quote is a sentence from the source that states
 | DD5 | https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md | A CTA says exactly what happens when it is used |
 | DD5 | https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md | An action keeps the same name through the whole flow |
 | DD5 | https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md | Explain what went wrong and how to fix it |
-| RV1 | Operator decision, 2026-11-27 | Reviews run on the `tv-api36` emulator, and the theme specimen is opened with `adb shell am start`, so it needs no navigation and no component. |
-| RV1 | https://developer.android.com/tools/adb | adb exec-out screencap -p > screen.png |
+| RV1 | Operator decision, 2026-11-28 | Reviews take their screenshots on the `tv-api36` emulator with `scripts/review/presses.py`, which presses the remote keys the review names and opens the theme specimen by default. |
 | RV2 | https://developer.android.com/design/ui/tv/guides/styles/layouts | position the elements with a 5% margin of 48dp on the left and right sides, and 27dp on the top and bottom of a layout |
 | RV2 | https://developer.android.com/training/tv/playback/compose/layouts | 1080p xhdpi |
 | RV2 | https://developer.android.com/training/multiscreen/screendensities | 96x96 (2.0x) for extra-high density (xhdpi) |

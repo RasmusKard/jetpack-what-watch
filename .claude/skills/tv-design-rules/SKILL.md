@@ -20,6 +20,7 @@ Read this file in full before you design or review UI. How code applies the rule
 - **FO3.** The parts of a component that show its state contrast at least 3 to 1 with the colours next to them, by WCAG 2.2 success criterion 1.4.11.
 - **FO5.** Design default, focused and pressed states, and disabled and selected where they apply. A disabled element differs in background colour and opacity.
 - **FO6.** Design no hover states and no touch-target sizes. The app is driven by a D-pad.
+- **FO7.** Every interactive component has a test that states its press budget: the most remote presses a named task may take, such as "votes from 5 000 to 100 000 in at most 12 presses". Write it as a Robolectric screen test by the `compose-tv` skill's rules T1 to T3. The test's name states the task and the budget, it presses no more keys than the budget, and it asserts what the viewer sees at the end.
 
 ## Type
 
@@ -44,7 +45,7 @@ Read this file in full before you design or review UI. How code applies the rule
 
 Follow these steps for every theme, component or screen review.
 
-- **RV1.** Take a screenshot on the `tv-api36` emulator with `adb exec-out screencap -p > screen.png`. For a theme or component review, open the theme specimen first with `adb shell am start -n <applicationId>/<specimen activity>`.
+- **RV1.** Take screenshots on the `tv-api36` emulator by running `python3 -I scripts/review/presses.py` from the repo root, naming the remote presses that reach the states you review. It opens the theme specimen unless `--activity` names another screen, saves a screenshot and the layout tree before the first press and after each one, and names the focused element at each step.
 - **RV2.** Check the safe area on the 1920 by 1080 px screenshot: no text or control within 96 px of the left and right edges or 54 px of the top and bottom.
 - **RV3.** Check each focusable component in its unfocused, focused, pressed and disabled states, against FO2, FO3 and FO5.
 - **RV4.** List every text and background colour pair the screen uses, with its contrast ratio from `scripts/contrast.py`. Take the colours from the theme's hex values, not from screenshot pixels, which anti-aliasing changes.
