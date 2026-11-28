@@ -1,6 +1,6 @@
 import { registerHooks } from 'node:module';
 
-export const seeds = { primary: '#6750A4' };
+export const seeds = { primary: '#F0C25A', neutral: '#1B2333', tertiary: '#F08A6C' };
 
 export const colorKtPath = new URL(
   '../../app/src/main/java/com/rasmuskard/whatwatch/ui/theme/Color.kt',
