@@ -63,11 +63,9 @@ const materialNames = {
 };
 
 /**
- * Returns a lookup from Material 3 role name to `#RRGGBB` for `seeds`, an object of hex colours.
- * `primary` is required and is the source colour of a "Tonal Spot" scheme at standard contrast, as
- * in the Theme Builder. Each of `secondary`, `tertiary` and `neutral` that is given replaces that
- * palette with one of the seed's own hue and chroma; `neutral` sets both neutral palettes. The
- * lookup throws for a name that is not a role.
+ * Returns a lookup from Material 3 role name to `#RRGGBB` for `seeds`, an object of hex colours
+ * described in the README's "Change the colour scheme". The lookup throws for a name that is not a
+ * role.
  */
 export function materialRoles(seeds, isDark) {
   const palette = (hex) => hex && TonalPalette.fromInt(argbFromHex(hex));
