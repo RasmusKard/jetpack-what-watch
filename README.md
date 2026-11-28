@@ -8,7 +8,7 @@ The app is in early development: its one screen shows the app name.
 
 | Area | Choice |
 |---|---|
-| UI | [Compose for TV](https://developer.android.com/design/ui/tv) (`androidx.tv:tv-material`), dark theme with colours [generated from seed colours](#change-the-colour-scheme), set in [Archivo](https://github.com/Omnibus-Type/Archivo) |
+| UI | [Compose for TV](https://developer.android.com/design/ui/tv) (`androidx.tv:tv-material`), dark theme with colours [generated from seed colours](#change-the-colour-scheme), set in [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) |
 | Navigation | [Navigation 3](https://developer.android.com/guide/navigation/navigation-3) with typed routes |
 | Dependency injection | [Hilt](https://developer.android.com/training/dependency-injection/hilt-android) |
 | Image loading | [Coil](https://coil-kt.github.io/coil/), not used by any screen yet |
@@ -61,7 +61,7 @@ npm --prefix scripts/theme run generate
 
 ## Fonts
 
-The app bundles [Archivo](https://github.com/Omnibus-Type/Archivo) in `app/src/main/res/font`, under the SIL Open Font License 1.1. The licence text ships in the app at `app/src/main/assets/licenses/OFL-archivo.txt`.
+The app bundles [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) in `app/src/main/res/font`, under the SIL Open Font License 1.1. The licence text ships in the app at `app/src/main/assets/licenses/OFL-atkinsonhyperlegiblenext.txt`.
 
 ## Run the checks
 

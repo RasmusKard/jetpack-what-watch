@@ -11,42 +11,34 @@ import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Typography
 import com.rasmuskard.whatwatch.R
 
-private val Archivo =
-    archivo(width = 100f, FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold)
-private val ArchivoCondensed = archivo(width = 75f, FontWeight.SemiBold, FontWeight.Bold)
+private val AtkinsonHyperlegibleNext =
+    FontFamily(
+        listOf(FontWeight.Normal, FontWeight.SemiBold, FontWeight.Bold).map {
+          Font(
+              R.font.atkinson_hyperlegible_next,
+              it,
+              variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)),
+          )
+        },
+    )
 
 internal val AppTypography: Typography =
     Typography(
-        displayLarge = style(ArchivoCondensed, FontWeight.Bold, 64.sp, 72.sp),
-        displayMedium = style(ArchivoCondensed, FontWeight.Bold, 52.sp, 60.sp),
-        displaySmall = style(ArchivoCondensed, FontWeight.Bold, 40.sp, 44.sp),
-        headlineLarge = style(ArchivoCondensed, FontWeight.SemiBold, 32.sp, 36.sp),
-        headlineMedium = style(ArchivoCondensed, FontWeight.SemiBold, 28.sp, 32.sp),
-        headlineSmall = style(ArchivoCondensed, FontWeight.SemiBold, 24.sp, 28.sp),
-        titleLarge = style(Archivo, FontWeight.SemiBold, 20.sp, 28.sp),
-        titleMedium = style(Archivo, FontWeight.SemiBold, 16.sp, 24.sp),
-        titleSmall = style(Archivo, FontWeight.SemiBold, 14.sp, 20.sp),
-        bodyLarge = style(Archivo, FontWeight.Normal, 16.sp, 24.sp),
-        bodyMedium = style(Archivo, FontWeight.Normal, 14.sp, 20.sp),
-        bodySmall = style(Archivo, FontWeight.Normal, 12.sp, 16.sp),
-        labelLarge = style(Archivo, FontWeight.SemiBold, 14.sp, 20.sp),
-        labelMedium = style(Archivo, FontWeight.SemiBold, 12.sp, 16.sp),
-        labelSmall = style(Archivo, FontWeight.Medium, 12.sp, 16.sp),
-    )
-
-private fun archivo(width: Float, vararg weights: FontWeight) =
-    FontFamily(
-        weights.map {
-          Font(
-              R.font.archivo,
-              it,
-              variationSettings =
-                  FontVariation.Settings(
-                      FontVariation.weight(it.weight),
-                      FontVariation.width(width),
-                  ),
-          )
-        },
+        displayLarge = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 48.sp, 64.sp),
+        displayMedium = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 40.sp, 52.sp),
+        displaySmall = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 32.sp, 44.sp),
+        headlineLarge = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 30.sp, 40.sp),
+        headlineMedium = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 26.sp, 36.sp),
+        headlineSmall = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 22.sp, 32.sp),
+        titleLarge = style(AtkinsonHyperlegibleNext, FontWeight.SemiBold, 20.sp, 28.sp),
+        titleMedium = style(AtkinsonHyperlegibleNext, FontWeight.SemiBold, 18.sp, 24.sp),
+        titleSmall = style(AtkinsonHyperlegibleNext, FontWeight.SemiBold, 16.sp, 24.sp),
+        bodyLarge = style(AtkinsonHyperlegibleNext, FontWeight.Normal, 18.sp, 28.sp),
+        bodyMedium = style(AtkinsonHyperlegibleNext, FontWeight.Normal, 16.sp, 24.sp),
+        bodySmall = style(AtkinsonHyperlegibleNext, FontWeight.Normal, 14.sp, 20.sp),
+        labelLarge = style(AtkinsonHyperlegibleNext, FontWeight.SemiBold, 16.sp, 24.sp),
+        labelMedium = style(AtkinsonHyperlegibleNext, FontWeight.SemiBold, 14.sp, 20.sp),
+        labelSmall = style(AtkinsonHyperlegibleNext, FontWeight.SemiBold, 12.sp, 16.sp),
     )
 
 private fun style(family: FontFamily, weight: FontWeight, size: TextUnit, lineHeight: TextUnit) =
