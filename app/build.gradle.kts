@@ -8,7 +8,7 @@ plugins {
 }
 
 android {
-  namespace = "com.example.tv"
+  namespace = "com.rasmuskard.whatwatch"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
 
   compileOptions {
@@ -17,13 +17,13 @@ android {
   }
 
   defaultConfig {
-    applicationId = "com.example.tv"
+    applicationId = "com.rasmuskard.whatwatch"
     minSdk = 24
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
 
-    testInstrumentationRunner = "com.example.tv.HiltTestRunner"
+    testInstrumentationRunner = "com.rasmuskard.whatwatch.HiltTestRunner"
   }
 
   buildTypes {
