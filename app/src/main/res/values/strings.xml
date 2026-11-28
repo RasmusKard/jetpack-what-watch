@@ -30,4 +30,9 @@
     </plurals>
     <string name="match_count_none">No titles match. Loosen a filter to roll.</string>
     <string name="match_count_unknown">Match count unknown. %1$s</string>
+    <string name="votes_any">Any number of votes</string>
+    <plurals name="votes_or_more">
+        <item quantity="one">%1$,d vote or more</item>
+        <item quantity="other">%1$,d votes or more</item>
+    </plurals>
 </resources>

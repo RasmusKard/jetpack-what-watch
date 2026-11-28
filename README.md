@@ -63,6 +63,10 @@ The match count specimen shows the line that says how many titles match the filt
 
 ```bash
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.MatchCountSpecimenActivity
+The votes slider specimen shows one slider from 0 to 200 000 votes in steps of 5 000, between two buttons. Centre starts adjusting, left and right change the value, and centre or back ends it. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.VotesSliderSpecimenActivity
 ```
 
 ## Review the UI press by press
