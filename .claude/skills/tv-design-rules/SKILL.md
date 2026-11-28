@@ -49,7 +49,6 @@ Follow these steps for every theme, component or screen review.
 - **RV3.** Check each focusable component in its unfocused, focused, pressed and disabled states, against FO2, FO3 and FO5.
 - **RV4.** List every text and background colour pair the screen uses, with its contrast ratio from `scripts/contrast.py`. Take the colours from the theme's hex values, not from screenshot pixels, which anti-aliasing changes.
 - **RV6.** Write the findings per dimension: layout, focus, type, colour and wording. For each, give an observation, the problem and the fix, rated `pass`, `minor issue` or `major issue`. End with one fix list ordered by priority.
-- **RV7.** Finish on the operator's Nvidia Shield. An emulator cannot show how colours look on a real panel.
 
 ## Read before you work on these
 
