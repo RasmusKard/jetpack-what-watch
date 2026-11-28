@@ -47,13 +47,17 @@ private val RatingAxis = RangeAxis(values = 0..100, valueText = { "${it / 10}.${
 private val FocusGrowthRoom = Spacing.sm
 
 @Composable
-fun FiltersRoute(modifier: Modifier = Modifier, viewModel: FiltersViewModel = hiltViewModel()) {
+fun FiltersRoute(
+    onRoll: (Filters) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: FiltersViewModel = hiltViewModel(),
+) {
   val filters by viewModel.filters.collectAsStateWithLifecycle()
   FiltersScreen(
       filters = filters,
       newestYear = remember { Year.now().value },
       onFiltersChange = viewModel::update,
-      onReset = viewModel::reset,
+      onRoll = { onRoll(filters) },
       modifier = modifier,
   )
 }
@@ -63,7 +67,7 @@ fun FiltersScreen(
     filters: Filters,
     newestYear: Int,
     onFiltersChange: (Filters) -> Unit,
-    onReset: () -> Unit,
+    onRoll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
   val firstFocus = remember { FocusRequester() }
@@ -98,7 +102,11 @@ fun FiltersScreen(
             },
         )
       }
-      AppButton(stringResource(R.string.filters_reset), onClick = onReset)
+      AppButton(stringResource(R.string.filters_roll), onClick = onRoll)
+      AppButton(
+          stringResource(R.string.filters_reset),
+          onClick = { onFiltersChange(Filters.Default) },
+      )
     }
   }
 }
@@ -188,6 +196,11 @@ private fun BoundsControl(
 @Composable
 internal fun FiltersScreenPreview() {
   AppTheme {
-    FiltersScreen(Filters.Default, newestYear = 2026, onFiltersChange = {}, onReset = {})
+    FiltersScreen(
+        Filters.Default,
+        newestYear = 2026,
+        onFiltersChange = {},
+        onRoll = {},
+    )
   }
 }

@@ -1,19 +1,39 @@
 package com.rasmuskard.whatwatch.data
 
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.channels.Channel
 
-/** Suspends every [randomTitles] call until the test passes a result to [respond]. */
+/**
+ * Answers each [randomTitles] call with the next result passed to [respond], and each [plexUrl]
+ * call with the next result passed to [respondPlex], suspending until one is there.
+ */
 class FakeTitleRepository : TitleRepository {
-  private val result = CompletableDeferred<ApiResult<List<Title>>>()
+  private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
+  private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
+
+  val batchRequests = mutableListOf<Filters>()
+
+  val plexRequests = mutableListOf<TitleId>()
 
   fun respond(result: ApiResult<List<Title>>) {
-    this.result.complete(result)
+    batches.trySend(result)
   }
 
-  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = result.await()
+  fun respondPlex(result: ApiResult<String?>) {
+    plexUrls.trySend(result)
+  }
+
+  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> {
+    batchRequests += filters
+    return batches.receive()
+  }
+
+  override suspend fun plexUrl(id: TitleId): ApiResult<String?> {
+    plexRequests += id
+    return plexUrls.receive()
+  }
 }
 
-fun fakeTitle(index: Int, name: String = "Title $index") =
+fun fakeTitle(index: Int, name: String = "Title $index", plexUrl: String? = null) =
     Title(
         id = TitleId("tt$index"),
         name = name,
@@ -25,5 +45,5 @@ fun fakeTitle(index: Int, name: String = "Title $index") =
         genres = listOf("Drama"),
         plot = null,
         posterUrl = null,
-        plexUrl = null,
+        plexUrl = plexUrl,
     )
