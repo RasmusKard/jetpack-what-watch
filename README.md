@@ -59,6 +59,12 @@ The poster specimen shows a loaded poster, a poster with no URL and a poster who
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.PosterSpecimenActivity
 ```
 
+The match count specimen shows the line that says how many titles match the filters in each of its states: counting, many, one, none, and the three ways the count can fail. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.MatchCountSpecimenActivity
+```
+
 ## Review the UI press by press
 
 `scripts/review/presses.py` presses remote keys on the `tv-api36` emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:

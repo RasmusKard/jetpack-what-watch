@@ -22,4 +22,13 @@
     <string name="error_rate_limited">RateLimited: the title server is getting too many requests. Wait a minute, then reopen the app.</string>
     <string name="error_unexpected">Unexpected: the title server sent an answer the app cannot read. Reopen the app to try again.</string>
     <string name="poster_from_tmdb">Poster from TMDB</string>
+    <string name="match_count_counting">Counting titles…</string>
+    <plurals name="match_count_titles">
+        <item quantity="one">%1$,d title matches</item>
+        <item quantity="other">%1$,d titles match</item>
+    </plurals>
+    <string name="match_count_none">No titles match. Loosen a filter to roll.</string>
+    <string name="match_count_unreachable">Match count unknown: the title server cannot be reached.</string>
+    <string name="match_count_rate_limited">Match count unknown: the title server is getting too many requests.</string>
+    <string name="match_count_unexpected">Match count unknown: the title server sent an answer the app cannot read.</string>
 </resources>
