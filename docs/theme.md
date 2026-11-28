@@ -45,6 +45,7 @@ The screen has three surface levels, each lighter than the one below:
 | `primary` | The one accent, which means "the remote is here": every component shows it on the focused control. |
 | `secondary` | A selected item that does not have focus. |
 | `tertiary` | A rare second accent, such as a badge or a highlight. |
+| `tertiaryContainer` | An excluded item that does not have focus, such as a genre left out of the roll. |
 | `on*`, `*Container`, `on*Container` | Text on an accent, a container in the accent's family, and text on that container. |
 | `inverseSurface`, `inverseOnSurface`, `inversePrimary` | A light surface with dark text. tv-material's components use it for the focused state. |
 | `error`, `onError`, `errorContainer`, `onErrorContainer` | Failures. |

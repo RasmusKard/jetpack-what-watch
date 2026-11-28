@@ -13,4 +13,11 @@
     <string name="specimen_usual_name">Usual name</string>
     <string name="specimen_long_name">Long name</string>
     <string name="specimen_missing_fields">Missing fields</string>
+    <string name="specimen_genre_chip">Genre chip</string>
+    <string name="specimen_action">Action</string>
+    <string name="specimen_comedy">Comedy</string>
+    <string name="specimen_drama">Drama</string>
+    <string name="specimen_horror">Horror</string>
+    <string name="specimen_romance">Romance</string>
+    <string name="specimen_thriller">Thriller</string>
 </resources>
