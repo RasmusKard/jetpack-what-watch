@@ -41,7 +41,7 @@ adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.ThemeSpecimenActivit
 
 ## Change the colour scheme
 
-`app/src/main/java/com/rasmuskard/whatwatch/ui/theme/Color.kt` is generated: do not edit it by hand. Every colour in it is derived from one seed colour by Google's [`material-color-utilities`](https://github.com/material-foundation/material-color-utilities), with the same settings as the [Material Theme Builder](https://material-foundation.github.io/material-theme-builder/) defaults. To change the scheme, set `seed` in [`scripts/theme/scheme.mjs`](scripts/theme/scheme.mjs), then run this with Node.js 22.15 or later:
+`app/src/main/java/com/rasmuskard/whatwatch/ui/theme/Color.kt` is generated. Every colour in it is derived from one seed colour by Google's [`material-color-utilities`](https://github.com/material-foundation/material-color-utilities), with the same settings as the [Material Theme Builder](https://material-foundation.github.io/material-theme-builder/) defaults. To change the scheme, set `seed` in [`scripts/theme/scheme.mjs`](scripts/theme/scheme.mjs), then run this with Node.js 22.15 or later:
 
 ```bash
 npm --prefix scripts/theme ci
