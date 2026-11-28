@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -34,11 +33,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -73,9 +69,7 @@ fun VotesSlider(
   }
   var adjusting by remember { mutableStateOf(false) }
   BackHandler(enabled = adjusting) { adjusting = false }
-  val colors = MaterialTheme.colorScheme
-  val shape = MaterialTheme.shapes.small
-  Surface(
+  FilterValue(
       onClick = { adjusting = !adjusting },
       modifier =
           modifier
@@ -91,23 +85,6 @@ fun VotesSlider(
                         onEnd = { adjusting = false },
                     )
               },
-      shape = ClickableSurfaceDefaults.shape(shape),
-      colors =
-          ClickableSurfaceDefaults.colors(
-              containerColor = colors.surfaceVariant,
-              contentColor = colors.onSurface,
-              focusedContainerColor = colors.primary,
-              focusedContentColor = colors.onPrimary,
-              pressedContainerColor = colors.primary,
-              pressedContentColor = colors.onPrimary,
-          ),
-      scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-      border =
-          ClickableSurfaceDefaults.border(
-              border = Border(BorderStroke(1.dp, colors.border)),
-              focusedBorder = Border.None,
-              pressedBorder = Border.None,
-          ),
   ) {
     Row(
         Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
