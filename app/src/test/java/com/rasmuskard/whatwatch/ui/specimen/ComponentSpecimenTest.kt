@@ -5,13 +5,11 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
@@ -54,13 +52,8 @@ class ComponentSpecimenTest {
   @Test
   fun `lays out the section label and every button inside the safe area`() {
     val outsideSafeArea =
-        listOf("Button", "Roll", "Reset", "Open in Plex").filter { text ->
-          val bounds =
-              composeTestRule.onNodeWithText(text).assertIsDisplayed().getUnclippedBoundsInRoot()
-          bounds.left < 48.dp ||
-              bounds.top < 27.dp ||
-              bounds.right > 912.dp ||
-              bounds.bottom > 513.dp
+        listOf("Button", "Roll", "Reset", "Open in Plex").filter {
+          composeTestRule.onNodeWithText(it).isOutsideSafeArea()
         }
     assertEquals(emptyList<String>(), outsideSafeArea)
   }
