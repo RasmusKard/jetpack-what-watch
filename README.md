@@ -31,6 +31,14 @@ adb shell monkey -p com.rasmuskard.whatwatch -c android.intent.category.LEANBACK
 
 The app appears on the TV home screen as what.watch.
 
+## See the theme
+
+Debug builds contain a theme specimen: one screen with every colour role, text style, shape and spacing step of the current theme by name, and a line at the edge of the TV safe area. It reads the theme at run time, so a changed token shows after the next install. After `./gradlew installDebug`, open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.ThemeSpecimenActivity
+```
+
 ## Run the checks
 
 CI runs the same command:
