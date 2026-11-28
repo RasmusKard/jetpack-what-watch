@@ -22,7 +22,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(recordedRows()))
     server.enqueue(MockResponse().setBody("[]"))
 
-    val titles = repository.randomTitles().titles().sortedBy { it.id.value }
+    val titles = repository.randomTitles(unfiltered).titles().sortedBy { it.id.value }
 
     assertEquals(
         listOf(
@@ -71,7 +71,7 @@ class ApiTitleRepositoryTest {
   fun `first request asks for 20 rows above a random value`() = runTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
 
-    val titles = repository.randomTitles().titles()
+    val titles = repository.randomTitles(unfiltered).titles()
 
     val url = takeRequestUrl()
     assertEquals("/title_full", url.encodedPath)
@@ -89,7 +89,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 5)))
     server.enqueue(MockResponse().setBody(rows(ids = 5 until 20)))
 
-    val titles = repository.randomTitles().titles()
+    val titles = repository.randomTitles(unfiltered).titles()
 
     val first = takeRequestUrl()
     val second = takeRequestUrl()
@@ -105,12 +105,82 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 19)))
     server.enqueue(MockResponse().setBody(rows(ids = 19 until 21)))
 
-    val titles = repository.randomTitles().titles()
+    val titles = repository.randomTitles(unfiltered).titles()
 
     server.takeRequest()
     assertEquals("2", takeRequestUrl().queryParameter("limit"))
     assertEquals(20, titles.size)
     assertTrue(titles.map { it.id.value }.containsAll((0 until 19).map { "tt$it" }))
+  }
+
+  @Test
+  fun `unbounded filters add nothing to the query`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+
+    repository.randomTitles(unfiltered)
+
+    assertEquals(setOf("rnd", "order", "limit"), takeRequestUrl().queryParameterNames)
+  }
+
+  @Test
+  fun `both batch requests carry every filter`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 5)))
+    server.enqueue(MockResponse().setBody(rows(ids = 5 until 20)))
+
+    repository.randomTitles(
+        Filters(
+            kinds = TitleKinds.Movies,
+            ratingTenths = Bounds(min = 50, max = 85),
+            years = Bounds(min = 1965, max = 1999),
+            minVotes = 5_000,
+            genres =
+                mapOf(
+                    "Drama" to GenreChoice.Included,
+                    "Horror" to GenreChoice.Excluded,
+                    "Sci-Fi" to GenreChoice.Included,
+                    "War" to GenreChoice.Off,
+                ),
+        ),
+    )
+
+    repeat(2) {
+      val query = checkNotNull(takeRequestUrl().encodedQuery)
+      assertEquals(
+          listOf(
+                  "titleType=not.in.%28tvSeries%2CtvMiniSeries%29",
+                  "averageRating=gte.5.0",
+                  "averageRating=lte.8.5",
+                  "startYear=gte.1965",
+                  "startYear=lte.1999",
+                  "numVotes=gte.5000",
+                  "genres=ov.%7BDrama%2CSci-Fi%7D",
+                  "genres=not.ov.%7BHorror%7D",
+              )
+              .sorted(),
+          query
+              .split("&")
+              .filterNot { it.substringBefore("=") in setOf("rnd", "order", "limit") }
+              .sorted(),
+      )
+    }
+  }
+
+  @Test
+  fun `shows ask for TV series and mini-series, open bounds only their set end`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+
+    repository.randomTitles(
+        unfiltered.copy(
+            kinds = TitleKinds.Shows,
+            ratingTenths = Bounds(min = null, max = 72),
+            years = Bounds(min = 2001, max = null),
+        ),
+    )
+
+    val url = takeRequestUrl()
+    assertEquals(listOf("in.(tvSeries,tvMiniSeries)"), url.queryParameterValues("titleType"))
+    assertEquals(listOf("lte.7.2"), url.queryParameterValues("averageRating"))
+    assertEquals(listOf("gte.2001"), url.queryParameterValues("startYear"))
   }
 
   @Test
@@ -154,8 +224,11 @@ class ApiTitleRepositoryTest {
   private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
     responses.forEach(server::enqueue)
 
-    assertEquals(ApiResult.Failure(expected), repository.randomTitles())
+    assertEquals(ApiResult.Failure(expected), repository.randomTitles(unfiltered))
   }
+
+  private val unfiltered =
+      Filters(TitleKinds.Both, Bounds(null, null), Bounds(null, null), 0, emptyMap())
 
   private fun recordedRows() =
       checkNotNull(javaClass.getResource("/data/title_full.json")).readText()

@@ -1,12 +1,10 @@
 <resources>
     <string name="app_name">what.watch</string>
     <string name="loading_titles">Loading titles…</string>
-    <string name="title_line">%1$s (%2$d), %3$s. Rated %4$.1f from %5$s. %6$s.</string>
     <plurals name="votes">
         <item quantity="one">%1$,d vote</item>
         <item quantity="other">%1$,d votes</item>
     </plurals>
-    <string name="no_genres">No genres</string>
     <string name="title_facts">%1$d %2$s, %3$d min. Rated %4$.1f from %5$s.</string>
     <string name="title_facts_no_runtime">%1$d %2$s. Rated %3$.1f from %4$s.</string>
     <string name="title_imdb_id">IMDb %1$s</string>
@@ -47,4 +45,12 @@
     <string name="range_no_maximum">No maximum</string>
     <string name="range_minimum">Minimum %1$s</string>
     <string name="range_maximum">Maximum %1$s</string>
+    <string name="filters_type">Type</string>
+    <string name="filters_movies">Movies</string>
+    <string name="filters_tv_shows">TV shows</string>
+    <string name="filters_rating">Rating</string>
+    <string name="filters_year">Year</string>
+    <string name="filters_votes">Votes</string>
+    <string name="filters_genres">Genres</string>
+    <string name="filters_reset">Reset filters</string>
 </resources>

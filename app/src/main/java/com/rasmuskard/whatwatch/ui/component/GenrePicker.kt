@@ -32,6 +32,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val NAMES_PER_SIDE = 3

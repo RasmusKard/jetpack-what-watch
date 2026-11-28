@@ -16,10 +16,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
-import com.rasmuskard.whatwatch.ui.component.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing

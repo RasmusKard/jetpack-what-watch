@@ -1,4 +1,4 @@
-package com.rasmuskard.whatwatch.ui.component
+package com.rasmuskard.whatwatch.data
 
 enum class GenreChoice {
   Off,

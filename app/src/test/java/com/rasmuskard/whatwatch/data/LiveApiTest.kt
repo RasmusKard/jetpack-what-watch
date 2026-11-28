@@ -1,12 +1,16 @@
 package com.rasmuskard.whatwatch.data
 
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 
 class LiveApiTest {
+  private val repository =
+      ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), DataModule.apiBaseUrl())
+
   @Before
   fun requireLiveApiFlag() {
     assumeTrue("Runs only with -PliveApi", System.getProperty("liveApi").toBoolean())
@@ -14,11 +18,39 @@ class LiveApiTest {
 
   @Test
   fun `production returns random titles`() = runTest {
-    val repository =
-        ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), DataModule.apiBaseUrl())
-
-    val result = repository.randomTitles()
+    val result = repository.randomTitles(Filters.Default)
 
     assertTrue("Got $result", result is ApiResult.Success && result.value.isNotEmpty())
+  }
+
+  @Test
+  fun `production returns only titles that match every filter`() = runTest {
+    val result =
+        repository.randomTitles(
+            Filters(
+                kinds = TitleKinds.Shows,
+                ratingTenths = Bounds(min = 70, max = 95),
+                years = Bounds(min = 1990, max = 2020),
+                minVotes = 10_000,
+                genres =
+                    mapOf(
+                        "Drama" to GenreChoice.Included,
+                        "Sci-Fi" to GenreChoice.Included,
+                        "Comedy" to GenreChoice.Excluded,
+                    ),
+            ),
+        )
+
+    assertTrue("Got $result", result is ApiResult.Success && result.value.isNotEmpty())
+    val mismatches =
+        (result as ApiResult.Success).value.filterNot {
+          it.type in setOf(TitleType.TvSeries, TitleType.TvMiniSeries) &&
+              it.rating in 7.0..9.5 &&
+              it.year in 1990..2020 &&
+              it.votes >= 10_000 &&
+              it.genres.any { genre -> genre in setOf("Drama", "Sci-Fi") } &&
+              "Comedy" !in it.genres
+        }
+    assertEquals(emptyList<Title>(), mismatches)
   }
 }

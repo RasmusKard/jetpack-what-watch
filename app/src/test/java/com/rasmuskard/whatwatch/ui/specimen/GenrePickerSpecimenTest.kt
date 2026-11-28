@@ -24,16 +24,15 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.data.AllGenres
+import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
-import com.rasmuskard.whatwatch.ui.component.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
+import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -189,11 +188,11 @@ class GenrePickerSpecimenTest {
     showSpecimen()
     press(Key.DirectionCenter)
 
-    val bounds = SampleGenres.map { chip(it).getUnclippedBoundsInRoot() }
+    val bounds = AllGenres.map { chip(it).getUnclippedBoundsInRoot() }
     val columns = bounds.take(GENRE_COLUMNS).map { it.left }
 
     assertEquals(1, bounds.map { it.width }.distinct().size)
-    assertEquals(SampleGenres.indices.map { columns[it % GENRE_COLUMNS] }, bounds.map { it.left })
+    assertEquals(AllGenres.indices.map { columns[it % GENRE_COLUMNS] }, bounds.map { it.left })
   }
 
   @Test
@@ -267,7 +266,7 @@ class GenrePickerSpecimenTest {
     if (summary.isOutsideSafeArea()) outside += "summary"
 
     press(Key.DirectionCenter)
-    (SampleGenres + listOf("Genres", "Done"))
+    (AllGenres + listOf("Genres", "Done"))
         .filter { composeTestRule.onNodeWithText(it).isOutsideSafeArea() }
         .let { outside += it }
 
@@ -280,19 +279,13 @@ class GenrePickerSpecimenTest {
 
   private fun showPicker(choices: Map<String, GenreChoice>) {
     composeTestRule.setContent {
-      AppTheme { GenrePicker(SampleGenres, choices, onChoiceChange = { _, _ -> }) }
+      AppTheme { GenrePicker(AllGenres, choices, onChoiceChange = { _, _ -> }) }
     }
   }
 
   private fun press(key: Key) = press(listOf(key))
 
-  private fun press(keys: List<Key>) {
-    keys.forEach { key ->
-      val dialogOpen = composeTestRule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()
-      val target = if (dialogOpen) composeTestRule.onNode(isDialog()) else composeTestRule.onRoot()
-      target.performKeyInput { pressKey(key) }
-    }
-  }
+  private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
 
   private fun pressBack() {
     val dialog = ShadowDialog.getLatestDialog()
