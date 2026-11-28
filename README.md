@@ -63,6 +63,10 @@ The match count specimen shows the line that says how many titles match the filt
 
 ```bash
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.MatchCountSpecimenActivity
+The range control specimen shows a rating range and a year range, one above the other. A centre press opens the wheels for the focused range. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.RangeControlSpecimenActivity
 ```
 
 ## Review the UI press by press
