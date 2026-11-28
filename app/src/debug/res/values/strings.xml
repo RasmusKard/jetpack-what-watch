@@ -9,4 +9,8 @@
     <string name="specimen_chip">Chip</string>
     <string name="specimen_movies">Movies</string>
     <string name="specimen_tv_shows">TV shows</string>
+    <string name="specimen_short_name">Short name</string>
+    <string name="specimen_usual_name">Usual name</string>
+    <string name="specimen_long_name">Long name</string>
+    <string name="specimen_missing_fields">Missing fields</string>
 </resources>

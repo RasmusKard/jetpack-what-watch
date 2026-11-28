@@ -7,6 +7,9 @@
         <item quantity="other">%1$,d votes</item>
     </plurals>
     <string name="no_genres">No genres</string>
+    <string name="title_facts">%1$d %2$s, %3$d min. Rated %4$.1f from %5$s.</string>
+    <string name="title_facts_no_runtime">%1$d %2$s. Rated %3$.1f from %4$s.</string>
+    <string name="title_imdb_id">IMDb %1$s</string>
     <string name="title_type_movie">movie</string>
     <string name="title_type_tv_series">TV series</string>
     <string name="title_type_tv_movie">TV movie</string>
