@@ -1,0 +1,4 @@
+<resources>
+    <string name="specimen_size_sp">%1$s sp</string>
+    <string name="specimen_token_dp">%1$s %2$s dp</string>
+</resources>
