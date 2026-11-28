@@ -49,16 +49,16 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
       Spacer(Modifier.height(Spacing.xxs))
       Text(title.genres.joinToString(", "), style = typography.bodySmall, color = secondary)
     }
-    Spacer(Modifier.height(Spacing.lg))
     title.plot?.let {
+      Spacer(Modifier.height(Spacing.lg))
       Text(
           it,
           style = typography.bodyLarge,
           maxLines = PLOT_MAX_LINES,
           overflow = TextOverflow.Ellipsis,
       )
-      Spacer(Modifier.height(Spacing.sm))
     }
+    Spacer(Modifier.height(Spacing.sm))
     Text(
         stringResource(R.string.title_imdb_id, title.id.value),
         style = typography.bodySmall,
