@@ -25,10 +25,6 @@ fun AppButton(
   FocusButton(onClick, modifier.focusProperties { canFocus = enabled }, enabled) { Text(text) }
 }
 
-/**
- * The control a filter shows at rest: one focus stop that holds the filter's current value as
- * [content], laid out in a row inside a button's padding.
- */
 @Composable
 internal fun FilterValue(
     onClick: () -> Unit,
