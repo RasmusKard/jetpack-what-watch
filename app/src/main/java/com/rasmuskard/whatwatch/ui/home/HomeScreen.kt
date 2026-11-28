@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.home
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,10 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.ui.StatusMessage
 import com.rasmuskard.whatwatch.ui.component.label
+import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -36,7 +35,14 @@ fun HomeScreen(state: HomeUiState, modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
     when (state) {
       HomeUiState.Loading -> StatusMessage(stringResource(R.string.loading_titles))
-      is HomeUiState.Error -> StatusMessage(stringResource(state.error.message))
+      is HomeUiState.Error ->
+          StatusMessage(
+              stringResource(
+                  R.string.error_reopen,
+                  state.error.name,
+                  stringResource(state.error.problem),
+              ),
+          )
       is HomeUiState.Titles ->
           Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
             state.titles.chunked(((state.titles.size + 1) / 2).coerceAtLeast(1)).forEach { half ->
@@ -65,15 +71,6 @@ private fun TitleLine(title: Title) {
       overflow = TextOverflow.Ellipsis,
   )
 }
-
-private val ApiError.message: Int
-  @StringRes
-  get() =
-      when (this) {
-        ApiError.Unreachable -> R.string.error_unreachable
-        ApiError.RateLimited -> R.string.error_rate_limited
-        ApiError.Unexpected -> R.string.error_unexpected
-      }
 
 @Preview(device = Devices.TV_1080p)
 @Composable
