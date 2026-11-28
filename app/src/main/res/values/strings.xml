@@ -30,4 +30,13 @@
     </plurals>
     <string name="match_count_none">No titles match. Loosen a filter to roll.</string>
     <string name="match_count_unknown">Match count unknown. %1$s</string>
+    <string name="genre_picker_heading">Genres</string>
+    <string name="genre_picker_any">Any genre</string>
+    <string name="genre_picker_more">%1$s +%2$d</string>
+    <string name="genre_picker_separator">" · "</string>
+    <string name="genre_picker_included">%1$s included</string>
+    <string name="genre_picker_excluded">%1$s excluded</string>
+    <string name="genre_picker_both">%1$s, %2$s</string>
+    <string name="genre_picker_description">Genres: %1$s</string>
+    <string name="genre_picker_done">Done</string>
 </resources>

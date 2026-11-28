@@ -17,6 +17,9 @@
         <activity
             android:name=".ui.specimen.MatchCountSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.GenrePickerSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>
