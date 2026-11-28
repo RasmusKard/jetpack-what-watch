@@ -19,8 +19,8 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.Title
-import com.rasmuskard.whatwatch.data.TitleType
 import com.rasmuskard.whatwatch.ui.StatusMessage
+import com.rasmuskard.whatwatch.ui.component.label
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -65,17 +65,6 @@ private fun TitleLine(title: Title) {
       overflow = TextOverflow.Ellipsis,
   )
 }
-
-private val TitleType.label: Int
-  @StringRes
-  get() =
-      when (this) {
-        TitleType.Movie -> R.string.title_type_movie
-        TitleType.TvSeries -> R.string.title_type_tv_series
-        TitleType.TvMovie -> R.string.title_type_tv_movie
-        TitleType.TvMiniSeries -> R.string.title_type_tv_mini_series
-        TitleType.TvSpecial -> R.string.title_type_tv_special
-      }
 
 private val ApiError.message: Int
   @StringRes

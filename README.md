@@ -47,6 +47,12 @@ A second debug screen, the component specimen, shows each component in each of i
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.ComponentSpecimenActivity
 ```
 
+The title text specimen shows how a rolled title's name, facts, genres, plot and IMDb id read: a title with a short, a usual and a long name, and one with no runtime, plot or genres. The buttons along the top switch between them. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.TitleTextSpecimenActivity
+```
+
 ## Review the UI press by press
 
 `scripts/review/presses.py` presses remote keys on the `tv-api36` emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:

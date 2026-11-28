@@ -8,6 +8,9 @@
         <activity
             android:name=".ui.specimen.ComponentSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.TitleTextSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>
