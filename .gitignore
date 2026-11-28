@@ -10,3 +10,5 @@
 .cxx
 /.claude/*
 !/.claude/skills/
+
+/scripts/theme/node_modules

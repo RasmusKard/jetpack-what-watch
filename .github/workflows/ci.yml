@@ -19,3 +19,5 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew spotlessCheck detekt lint test assembleRelease --continue
+      - run: npm --prefix scripts/theme ci
+      - run: npm --prefix scripts/theme test
