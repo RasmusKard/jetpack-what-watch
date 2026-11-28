@@ -4,7 +4,7 @@ import androidx.annotation.StringRes
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.ApiError
 
-/** What went wrong and what the viewer can do about it, as full sentences. */
+/** What went wrong, and what the viewer can do where something helps, as full sentences. */
 internal val ApiError.problem: Int
   @StringRes
   get() =
