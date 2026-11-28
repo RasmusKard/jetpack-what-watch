@@ -127,6 +127,7 @@ class VotesSliderSpecimenTest {
     showSpecimen()
 
     press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
     press(Key.DirectionRight)
     composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
 
