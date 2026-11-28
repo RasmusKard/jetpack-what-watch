@@ -5,6 +5,9 @@
         <activity
             android:name=".ui.specimen.ThemeSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.ComponentSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

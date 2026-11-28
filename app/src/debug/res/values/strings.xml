@@ -1,4 +1,9 @@
 <resources>
     <string name="specimen_size_sp">%1$s sp</string>
     <string name="specimen_token_dp">%1$s %2$s dp</string>
+    <string name="specimen_button">Button</string>
+    <string name="specimen_roll">Roll</string>
+    <string name="specimen_reset">Reset</string>
+    <string name="specimen_open_in_plex">Open in Plex</string>
+    <string name="specimen_last_pressed">Last pressed: %1$s</string>
 </resources>
