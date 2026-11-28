@@ -8,7 +8,7 @@ The app is in early development: its one screen shows the app name.
 
 | Area | Choice |
 |---|---|
-| UI | [Compose for TV](https://developer.android.com/design/ui/tv) (`androidx.tv:tv-material`), dark theme |
+| UI | [Compose for TV](https://developer.android.com/design/ui/tv) (`androidx.tv:tv-material`), dark theme [generated from a seed colour](#change-the-colour-scheme) |
 | Navigation | [Navigation 3](https://developer.android.com/guide/navigation/navigation-3) with typed routes |
 | Dependency injection | [Hilt](https://developer.android.com/training/dependency-injection/hilt-android) |
 | Image loading | [Coil](https://coil-kt.github.io/coil/), not used by any screen yet |
@@ -39,12 +39,23 @@ Debug builds contain a theme specimen: one screen with every colour role, text s
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.ThemeSpecimenActivity
 ```
 
+## Change the colour scheme
+
+`app/src/main/java/com/rasmuskard/whatwatch/ui/theme/Color.kt` is generated. Every colour in it is derived from one seed colour by Google's [`material-color-utilities`](https://github.com/material-foundation/material-color-utilities), with the same settings as the [Material Theme Builder](https://material-foundation.github.io/material-theme-builder/) defaults. To change the scheme, set `seed` in [`scripts/theme/scheme.mjs`](scripts/theme/scheme.mjs), then run this with Node.js 22.15 or later:
+
+```bash
+npm --prefix scripts/theme ci
+npm --prefix scripts/theme run generate
+```
+
 ## Run the checks
 
-CI runs the same command:
+CI runs the same commands:
 
 ```bash
 ./gradlew spotlessCheck detekt lint test assembleRelease
+npm --prefix scripts/theme ci
+npm --prefix scripts/theme test
 ```
 
 | Task | Checks |
@@ -54,6 +65,7 @@ CI runs the same command:
 | `lint` | Android lint |
 | `test` | Robolectric UI tests |
 | `assembleRelease` | The R8-shrunk release build |
+| `npm test` | `Color.kt` matches its generator, and the generator matches a Theme Builder export |
 
 The instrumented test needs a running TV emulator or device:
 
