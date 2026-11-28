@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { colorKt, colorKtPath, materialRoles } from './scheme.mjs';
+import { colorKt, colorKtPath, materialRoles, seed } from './scheme.mjs';
 
-const pick = (roles, names) => Object.fromEntries(names.map((name) => [name, roles[name]]));
+const pick = (color, names) => Object.fromEntries(names.map((name) => [name, color(name)]));
 
 test('matches a Material Theme Builder export for seed #B33B15', () => {
   const names = ['primary', 'onPrimary', 'surface', 'surfaceContainer'];
@@ -23,4 +23,8 @@ test('matches a Material Theme Builder export for seed #B33B15', () => {
 
 test('Color.kt is the generated file; change it with `npm run generate`', () => {
   assert.equal(readFileSync(colorKtPath, 'utf8'), colorKt());
+});
+
+test('rejects a name that is not a colour role', () => {
+  assert.throws(() => materialRoles(seed, true)('outlin'), /Not a Material colour role/);
 });
