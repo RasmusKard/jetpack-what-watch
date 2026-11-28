@@ -22,7 +22,7 @@ internal val AppColorScheme: ColorScheme =
         onTertiaryContainer = Color(color = 0xFFFFD9E3),
         background = Color(color = 0xFF141218),
         onBackground = Color(color = 0xFFE6E0E9),
-        surface = Color(color = 0xFF141218),
+        surface = Color(color = 0xFF211F24),
         onSurface = Color(color = 0xFFE6E0E9),
         surfaceVariant = Color(color = 0xFF49454E),
         onSurfaceVariant = Color(color = 0xFFCAC4CF),
