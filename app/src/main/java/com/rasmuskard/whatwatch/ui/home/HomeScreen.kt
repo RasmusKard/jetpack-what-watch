@@ -1,7 +1,9 @@
 package com.rasmuskard.whatwatch.ui.home
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -21,6 +23,7 @@ import com.rasmuskard.whatwatch.data.TitleType
 import com.rasmuskard.whatwatch.ui.StatusMessage
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
+import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 @Composable
 fun HomeRoute(modifier: Modifier = Modifier, viewModel: HomeViewModel = hiltViewModel()) {
@@ -34,7 +37,12 @@ fun HomeScreen(state: HomeUiState, modifier: Modifier = Modifier) {
     when (state) {
       HomeUiState.Loading -> StatusMessage(stringResource(R.string.loading_titles))
       is HomeUiState.Error -> StatusMessage(stringResource(state.error.message))
-      is HomeUiState.Titles -> Column { state.titles.forEach { TitleLine(it) } }
+      is HomeUiState.Titles ->
+          Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+            state.titles.chunked(((state.titles.size + 1) / 2).coerceAtLeast(1)).forEach { half ->
+              Column(Modifier.weight(1f)) { half.forEach { TitleLine(it) } }
+            }
+          }
     }
   }
 }
