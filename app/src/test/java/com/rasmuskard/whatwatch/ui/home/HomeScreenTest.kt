@@ -1,9 +1,13 @@
 package com.rasmuskard.whatwatch.ui.home
 
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -68,6 +72,15 @@ class HomeScreenTest {
     show(HomeUiState.Error(ApiError.Unreachable))
 
     composeTestRule.onNodeWithText("Unreachable", substring = true).assertIsDisplayed()
+  }
+
+  @Test
+  fun `announces the error message politely to screen readers`() {
+    show(HomeUiState.Error(ApiError.Unreachable))
+
+    composeTestRule
+        .onNodeWithText("Unreachable", substring = true)
+        .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
   }
 
   @Test
