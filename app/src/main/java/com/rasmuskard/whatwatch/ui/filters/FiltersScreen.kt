@@ -100,6 +100,7 @@ fun FiltersScreen(
             onChoiceChange = { genre, choice ->
               onFiltersChange(filters.copy(genres = filters.genres + (genre to choice)))
             },
+            onClear = { onFiltersChange(filters.copy(genres = emptyMap())) },
         )
       }
       AppButton(stringResource(R.string.filters_roll), onClick = onRoll)

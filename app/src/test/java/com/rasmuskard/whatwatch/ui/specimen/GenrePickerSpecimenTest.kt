@@ -147,7 +147,7 @@ class GenrePickerSpecimenTest {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
-    press(List(6) { Key.DirectionDown })
+    press(List(6) { Key.DirectionDown } + Key.DirectionRight)
     composeTestRule.onNodeWithText("Done").assertIsFocused()
     press(Key.DirectionCenter)
 
@@ -225,7 +225,7 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `up from the first line stays in the modal and down from the last line reaches Done`() {
+  fun `up from the first line stays in the modal, and down from the last line reaches Clear, then Done`() {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionUp))
@@ -233,6 +233,8 @@ class GenrePickerSpecimenTest {
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
 
     press(List(6) { Key.DirectionDown })
+    composeTestRule.onNodeWithText("Clear").assertIsFocused()
+    press(Key.DirectionRight)
     composeTestRule.onNodeWithText("Done").assertIsFocused()
   }
 
@@ -266,7 +268,7 @@ class GenrePickerSpecimenTest {
     if (summary.isOutsideSafeArea()) outside += "summary"
 
     press(Key.DirectionCenter)
-    (AllGenres + listOf("Genres", "Done"))
+    (AllGenres + listOf("Genres", "Done", "Clear"))
         .filter { composeTestRule.onNodeWithText(it).isOutsideSafeArea() }
         .let { outside += it }
 
@@ -279,7 +281,7 @@ class GenrePickerSpecimenTest {
 
   private fun showPicker(choices: Map<String, GenreChoice>) {
     composeTestRule.setContent {
-      AppTheme { GenrePicker(AllGenres, choices, onChoiceChange = { _, _ -> }) }
+      AppTheme { GenrePicker(AllGenres, choices, onChoiceChange = { _, _ -> }, onClear = {}) }
     }
   }
 
