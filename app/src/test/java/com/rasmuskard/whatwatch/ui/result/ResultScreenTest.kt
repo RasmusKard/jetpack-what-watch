@@ -7,7 +7,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
@@ -56,17 +55,29 @@ class ResultScreenTest {
   }
 
   @Test
-  fun `Roll again has focus while Plex is looked up and when it has no link`() {
+  fun `shows no Plex button and keeps focus on Roll again while Plex is looked up and when it has no link`() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
     showScreen()
 
-    composeTestRule.onNodeWithText("Open in Plex").assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
 
     repository.respondPlex(ApiResult.Success(null))
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
+  fun `shows Open in Plex once a lookup finds the link`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
+    showScreen()
+
+    repository.respondPlex(ApiResult.Success(plexUrl))
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
   }
 

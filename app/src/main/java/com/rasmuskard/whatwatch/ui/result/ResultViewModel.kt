@@ -17,18 +17,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-sealed interface PlexLink {
-  data object LookingUp : PlexLink
-
-  data object None : PlexLink
-
-  data class Url(val url: String) : PlexLink
-}
-
 sealed interface ResultUiState {
   data object Loading : ResultUiState
 
-  data class Showing(val title: Title, val plex: PlexLink) : ResultUiState
+  /** [plexUrl] is null while no Plex link for [title] is known. */
+  data class Showing(val title: Title, val plexUrl: String?) : ResultUiState
 
   data object NoMatch : ResultUiState
 
@@ -76,14 +69,10 @@ constructor(
   }
 
   private suspend fun show(title: Title) {
-    val stored = title.plexUrl
-    if (stored != null) {
-      state.value = ResultUiState.Showing(title, PlexLink.Url(stored))
-      return
-    }
-    state.value = ResultUiState.Showing(title, PlexLink.LookingUp)
-    val found = (repository.plexUrl(title.id) as? ApiResult.Success)?.value
-    state.value = ResultUiState.Showing(title, found?.let(PlexLink::Url) ?: PlexLink.None)
+    state.value = ResultUiState.Showing(title, title.plexUrl)
+    if (title.plexUrl != null) return
+    val found = (repository.plexUrl(title.id) as? ApiResult.Success)?.value ?: return
+    state.value = ResultUiState.Showing(title, found)
   }
 
   @AssistedFactory
