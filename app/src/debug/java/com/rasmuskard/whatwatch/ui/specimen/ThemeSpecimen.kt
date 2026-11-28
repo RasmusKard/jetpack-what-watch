@@ -30,7 +30,7 @@ private val SmallGap = 6.dp
 private val SwatchSize = 16.dp
 private val ShapeWidth = 56.dp
 private val ShapeHeight = 40.dp
-private const val SWATCH_COLUMNS = 3
+private const val COLUMNS = 2
 
 @Composable
 fun ThemeSpecimen(modifier: Modifier = Modifier) {
@@ -40,41 +40,58 @@ fun ThemeSpecimen(modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().border(1.dp, MaterialTheme.colorScheme.border).padding(Gap),
         horizontalArrangement = Arrangement.spacedBy(Gap),
     ) {
-      Column { MaterialTheme.typography.textStyles().forEach { TypeSample(it) } }
       Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
-        ColorSwatches(MaterialTheme.colorScheme.colorRoles())
+        Column {
+          typeSampleRows(MaterialTheme.typography.textStyles()).forEach { TypeSampleRow(it) }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
           MaterialTheme.shapes.cornerShapes(DpSize(ShapeWidth, ShapeHeight)).forEach {
             ShapeSample(it)
           }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(SmallGap)) {
-          spacingSteps().forEach { SpacingSample(it) }
-        }
+      }
+      Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+        InColumns(MaterialTheme.colorScheme.colorRoles()) { ColorSwatch(it) }
+        InColumns(spacingSteps()) { SpacingSample(it) }
       }
     }
   }
 }
 
+private fun typeSampleRows(
+    styles: List<ThemeToken<TextStyle>>,
+): Collection<List<ThemeToken<TextStyle>>> =
+    styles
+        .groupBy { token ->
+          val kind = token.name.takeWhile(Char::isLowerCase)
+          if (kind == "display" || kind == "headline") token.name else kind
+        }
+        .values
+
 @Composable
-private fun TypeSample(token: ThemeToken<TextStyle>) {
-  Row(horizontalArrangement = Arrangement.spacedBy(SmallGap)) {
+private fun TypeSampleRow(tokens: List<ThemeToken<TextStyle>>) {
+  Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+    tokens.forEach { TypeSample(it, Modifier.alignByBaseline()) }
+  }
+}
+
+@Composable
+private fun TypeSample(token: ThemeToken<TextStyle>, modifier: Modifier = Modifier) {
+  Row(modifier, horizontalArrangement = Arrangement.spacedBy(SmallGap)) {
     Text(token.name, Modifier.alignByBaseline(), style = token.value)
     Text(
         stringResource(R.string.specimen_size_sp, token.value.fontSize.value.formatted()),
         Modifier.alignByBaseline(),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.labelSmall,
     )
   }
 }
 
 @Composable
-private fun ColorSwatches(roles: List<ThemeToken<Color>>) {
+private fun <T> InColumns(tokens: List<T>, item: @Composable (T) -> Unit) {
   Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-    roles.chunked((roles.size + SWATCH_COLUMNS - 1) / SWATCH_COLUMNS).forEach { column ->
-      Column(verticalArrangement = Arrangement.spacedBy(SmallGap)) {
-        column.forEach { ColorSwatch(it) }
-      }
+    tokens.chunked((tokens.size + COLUMNS - 1) / COLUMNS).forEach { column ->
+      Column(verticalArrangement = Arrangement.spacedBy(SmallGap)) { column.forEach { item(it) } }
     }
   }
 }
@@ -90,7 +107,7 @@ private fun ColorSwatch(token: ThemeToken<Color>) {
             .background(token.value)
             .border(1.dp, MaterialTheme.colorScheme.border),
     )
-    Text(token.name, style = MaterialTheme.typography.bodySmall)
+    Text(token.name, style = MaterialTheme.typography.labelSmall)
   }
 }
 
@@ -101,7 +118,7 @@ private fun ShapeSample(token: ThemeToken<CornerBasedShape>) {
         Modifier.size(ShapeWidth, ShapeHeight)
             .background(MaterialTheme.colorScheme.primary, token.value),
     )
-    Text(token.name, style = MaterialTheme.typography.bodySmall)
+    Text(token.name, style = MaterialTheme.typography.labelSmall)
   }
 }
 
@@ -114,7 +131,7 @@ private fun SpacingSample(token: ThemeToken<Dp>) {
     Box(Modifier.size(token.value, SmallGap).background(MaterialTheme.colorScheme.primary))
     Text(
         stringResource(R.string.specimen_token_dp, token.name, token.value.value.formatted()),
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.labelSmall,
     )
   }
 }
