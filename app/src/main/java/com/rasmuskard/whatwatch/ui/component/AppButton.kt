@@ -11,7 +11,7 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
-/** A pill-shaped action. A disabled button cannot take focus, so the remote skips it. */
+/** A disabled button cannot take focus, so the remote skips it. */
 @Composable
 fun AppButton(
     text: String,
