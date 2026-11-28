@@ -33,11 +33,19 @@ class TitleTextSpecimenTest {
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
   @Test
-  fun `shows each sample's name, facts, genres, plot and IMDb id, leaving out what is missing`() {
+  fun `shows each sample's name, facts, genres and plot, leaving out what is missing`() {
     show()
 
     val shown = eachSample { readTexts().drop(SAMPLES.size) }
     assertEquals(SAMPLES.map { it.lines }, shown)
+  }
+
+  @Test
+  fun `reads each sample's facts to a screen reader as one sentence, then its genres`() {
+    show()
+
+    val spoken = eachSample { readSpoken() }
+    assertEquals(SAMPLES.map { it.spoken }, spoken)
   }
 
   @Test
@@ -70,9 +78,10 @@ class TitleTextSpecimenTest {
   private fun assertEverySampleFits(fontScale: Float) {
     show(fontScale)
 
-    val misfits = eachSample { sample ->
-      (SAMPLES.map { it.button } + sample.lines).filter {
-        val node = composeTestRule.onNodeWithText(it, useUnmergedTree = true)
+    val misfits = eachSample {
+      val texts = composeTestRule.onAllNodes(HAS_TEXT, useUnmergedTree = true)
+      readTexts().filterIndexed { index, _ ->
+        val node = texts[index]
         node.isOutsideSafeArea() || node.isCutByItsBox()
       }
     }
@@ -96,13 +105,19 @@ class TitleTextSpecimenTest {
   }
 
   private fun readTexts(): List<String> =
+      composeTestRule.onAllNodes(HAS_TEXT, useUnmergedTree = true).fetchSemanticsNodes().map { node
+        ->
+        node.config[SemanticsProperties.Text].joinToString { it.text }.replace('\u00A0', ' ')
+      }
+
+  private fun readSpoken(): List<String> =
       composeTestRule
           .onAllNodes(
-              SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+              SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
               useUnmergedTree = true,
           )
           .fetchSemanticsNodes()
-          .map { node -> node.config[SemanticsProperties.Text].joinToString { it.text } }
+          .map { it.config[SemanticsProperties.ContentDescription].joinToString() }
 
   private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
     val results = mutableListOf<TextLayoutResult>()
@@ -119,17 +134,17 @@ class TitleTextSpecimenTest {
     return layout.size.height < layout.multiParagraph.height
   }
 
-  private class Sample(val button: String, val lines: List<String>)
+  private class Sample(val lines: List<String>, val spoken: List<String>)
 
   private companion object {
+    val HAS_TEXT = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
     val SAMPLES =
         listOf(
             Sample(
-                "Short name",
                 listOf(
                     "Amazon Quest",
-                    "1949 movie, 75 min. Rated 6.0 from 52 votes.",
-                    "Action, Adventure, Drama",
+                    "★ 6.0 · 1949 · Movie · 1h 15m · 52 votes",
+                    "Action · Adventure · Drama",
                     "Thomas Dekker is a diamond cutter attempting to reclaim his right to a portion " +
                         "of a rubber empire in the early part of the twentieth century. Tom travels " +
                         "to Brazil to uncover the fate of his father and along the way meets " +
@@ -139,39 +154,36 @@ class TitleTextSpecimenTest {
                         "a lengthy story which culminates with his meeting Tom's father, who " +
                         "rescued him from drowning. With the help of \"flashbacks\" from an obscure South " +
                         "American feature, Tom learns what really became of his father.",
-                    "IMDb tt0041116",
                 ),
+                listOf("1949 Movie, 75 min. Rated 6.0 from 52 votes.", "Action, Adventure, Drama"),
             ),
             Sample(
-                "Usual name",
                 listOf(
                     "The Shawshank Redemption",
-                    "1994 movie, 142 min. Rated 9.3 from 3,100,000 votes.",
+                    "★ 9.3 · 1994 · Movie · 2h 22m · 3.1M votes",
                     "Drama",
                     "A banker sentenced to life for a murder he says he did not commit befriends " +
                         "a fellow prisoner over two decades.",
-                    "IMDb tt0111161",
                 ),
+                listOf("1994 Movie, 142 min. Rated 9.3 from 3,100,000 votes.", "Drama"),
             ),
             Sample(
-                "Long name",
                 listOf(
                     "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",
-                    "1964 movie, 95 min. Rated 8.4 from 550,000 votes.",
-                    "Comedy, War",
+                    "★ 8.4 · 1964 · Movie · 1h 35m · 550K votes",
+                    "Comedy · War",
                     "A general who has lost his mind orders a nuclear strike on the Soviet Union, " +
                         "and the President, his advisers and a British officer try to call the " +
                         "bombers back before the world ends.",
-                    "IMDb tt0057012",
                 ),
+                listOf("1964 Movie, 95 min. Rated 8.4 from 550,000 votes.", "Comedy, War"),
             ),
             Sample(
-                "Missing fields",
                 listOf(
                     "Severnyy sfinks",
-                    "2003 TV series. Rated 7.7 from 11 votes.",
-                    "IMDb tt1743283",
+                    "★ 7.7 · 2003 · TV series · 11 votes",
                 ),
+                listOf("2003 TV series. Rated 7.7 from 11 votes."),
             ),
         )
   }
