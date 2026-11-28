@@ -14,7 +14,6 @@ import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.ui.problem
 
-/** How many titles match the filters, or why that is not known. */
 sealed interface MatchCount {
   data object Counting : MatchCount
 
@@ -24,8 +23,8 @@ sealed interface MatchCount {
 }
 
 /**
- * Says in one line how many titles match the filters, or that the count is still running or
- * unknown. It cannot be focused. A screen reader announces each change politely.
+ * One line, cut with an ellipsis when it does not fit. It cannot be focused. A screen reader
+ * announces each change politely.
  */
 @Composable
 fun MatchCountText(count: MatchCount, modifier: Modifier = Modifier) {
