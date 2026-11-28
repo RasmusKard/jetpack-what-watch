@@ -89,5 +89,3 @@ One row per rule and source. The quote is a sentence from the source that states
 | RV5 | https://developer.android.com/training/tv/accessibility | adb shell settings put system font_scale 1.2f |
 | RV6 | https://github.com/owl-listener/designer-skills/blob/9a6930cf84a822eb458624bd11c61aac5bbdf224/visual-critique/skills/critique-color/SKILL.md | Rate each dimension: `pass` / `minor issue` / `major issue`. |
 | RV6 | Operator decision, 2026-11-27 | Write findings in the per-dimension format (observation, problem, fix, rated pass, minor or major). |
-| RV7 | Operator decision, 2026-11-27 | Finish on the operator's Nvidia Shield, because an emulator cannot show the panel's colour. |
-| RV7 | https://developer.android.com/design/ui/tv/guides/foundations/color-on-tv | The same color may vary between TV models, computer monitors, and mobile devices. |
