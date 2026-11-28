@@ -17,6 +17,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
@@ -62,11 +64,11 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `excludes Western, the last genre, in at most 7 presses`() {
+  fun `excludes Western, the last genre, in at most 8 presses`() {
     showSpecimen()
 
-    press(Key.DirectionCenter)
-    press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+    press(listOf(Key.DirectionCenter, Key.DirectionRight))
+    press(List(5) { Key.DirectionDown })
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
 
     chip("Western").assertIsFocused().assertChoice("Excluded")
@@ -146,7 +148,7 @@ class GenrePickerSpecimenTest {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
-    press(List(5) { Key.DirectionDown })
+    press(List(6) { Key.DirectionDown })
     composeTestRule.onNodeWithText("Done").assertIsFocused()
     press(Key.DirectionCenter)
 
@@ -173,13 +175,54 @@ class GenrePickerSpecimenTest {
     press(listOf(Key.DirectionCenter, Key.DirectionLeft))
     chip("Action").assertIsFocused()
     press(List(6) { Key.DirectionRight })
-    chip("Crime").assertIsFocused()
+    chip("Comedy").assertIsFocused()
 
     press(List(6) { Key.DirectionLeft })
     press(listOf(Key.DirectionDown, Key.DirectionLeft))
-    chip("Documentary").assertIsFocused()
+    chip("Crime").assertIsFocused()
     press(List(6) { Key.DirectionRight })
-    chip("Game-Show").assertIsFocused()
+    chip("Fantasy").assertIsFocused()
+  }
+
+  @Test
+  fun `lines the genre chips up in columns of one width`() {
+    showSpecimen()
+    press(Key.DirectionCenter)
+
+    val bounds = SampleGenres.map { chip(it).getUnclippedBoundsInRoot() }
+    val columns = bounds.take(GENRE_COLUMNS).map { it.left }
+
+    assertEquals(1, bounds.map { it.width }.distinct().size)
+    assertEquals(SampleGenres.indices.map { columns[it % GENRE_COLUMNS] }, bounds.map { it.left })
+  }
+
+  @Test
+  fun `down moves to the chip below in the same column and up moves back`() {
+    showSpecimen()
+
+    press(listOf(Key.DirectionCenter, Key.DirectionDown))
+    chip("Crime").assertIsFocused()
+    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionDown))
+    chip("Horror").assertIsFocused()
+
+    press(Key.DirectionUp)
+    chip("Family").assertIsFocused()
+    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft, Key.DirectionUp))
+    chip("Action").assertIsFocused()
+  }
+
+  @Test
+  fun `down from a column with no chip in the last line reaches Done, and up comes back`() {
+    showSpecimen()
+
+    press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionRight))
+    press(List(4) { Key.DirectionDown })
+    chip("Sport").assertIsFocused()
+    press(Key.DirectionDown)
+    composeTestRule.onNodeWithText("Done").assertIsFocused()
+
+    press(Key.DirectionUp)
+    chip("Sport").assertIsFocused()
   }
 
   @Test
@@ -190,7 +233,7 @@ class GenrePickerSpecimenTest {
     composeTestRule.onNodeWithText("Action").assertIsFocused()
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
 
-    press(List(5) { Key.DirectionDown })
+    press(List(6) { Key.DirectionDown })
     composeTestRule.onNodeWithText("Done").assertIsFocused()
   }
 
@@ -277,6 +320,8 @@ class GenrePickerSpecimenTest {
     assertEquals(texts.toList(), shown)
   }
 }
+
+private const val GENRE_COLUMNS = 5
 
 private fun SemanticsNodeInteraction.assertDescription(spoken: String): SemanticsNodeInteraction =
     assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(spoken)))
