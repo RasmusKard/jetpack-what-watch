@@ -241,7 +241,6 @@ class GenrePickerSpecimenTest {
     }
   }
 
-  /** Sends each key to the dialog while one is open, otherwise to the screen. */
   private fun press(key: Key) = press(listOf(key))
 
   private fun press(keys: List<Key>) {
@@ -252,7 +251,6 @@ class GenrePickerSpecimenTest {
     }
   }
 
-  /** The remote's back button, through the dialog window as the platform delivers it. */
   private fun pressBack() {
     val dialog = ShadowDialog.getLatestDialog()
     dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))

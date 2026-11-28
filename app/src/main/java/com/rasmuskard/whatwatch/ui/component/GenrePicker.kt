@@ -97,7 +97,6 @@ private fun GenreSummary(
   }
 }
 
-/** One side of the selection: its look's mark, then up to three names and a count of the rest. */
 @Composable
 private fun SummaryTag(look: ChipLook, names: List<String>) {
   if (names.isEmpty()) return

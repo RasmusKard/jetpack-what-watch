@@ -87,7 +87,6 @@ private data class StopAtLineEndsElement(val chips: ChipBounds) :
   }
 }
 
-/** A focus group that swallows left and right on the chip at that end of its line. */
 private class StopAtLineEndsNode(var chips: ChipBounds) : DelegatingNode(), KeyInputModifierNode {
   private val group = delegate(FocusTargetModifierNode(Focusability.Never))
 

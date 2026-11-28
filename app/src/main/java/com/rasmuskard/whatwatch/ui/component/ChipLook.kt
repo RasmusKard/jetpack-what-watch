@@ -41,7 +41,6 @@ internal fun ChipLook.colors(): ChipLookColors {
   }
 }
 
-/** The look's mark in the current content colour. */
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 internal fun ChipMark(look: ChipLook, modifier: Modifier = Modifier) {
@@ -65,7 +64,6 @@ internal fun MarkedChip(
   val focus = MaterialTheme.colorScheme.primary
   val onFocus = MaterialTheme.colorScheme.onPrimary
   val border = Border(BorderStroke(1.dp, outline), shape = shape)
-  // FilterChip picks its colours by `selected`; a look's colours hold whether selected or not.
   FilterChip(
       selected = look != ChipLook.Off,
       onClick = onClick,
