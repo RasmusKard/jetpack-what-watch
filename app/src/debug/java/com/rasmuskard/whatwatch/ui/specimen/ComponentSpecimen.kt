@@ -1,10 +1,8 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,15 +10,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.AppButton
+import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
@@ -73,7 +70,7 @@ private fun ButtonSamples() {
 private fun ChipSamples() {
   var movies by remember { mutableStateOf(true) }
   var tvShows by remember { mutableStateOf(false) }
-  ChipRow {
+  ChipGroup {
     ToggleChip(stringResource(R.string.specimen_movies), movies, onClick = { movies = !movies })
     ToggleChip(
         stringResource(R.string.specimen_tv_shows),
@@ -94,29 +91,10 @@ private fun GenreChipSamples() {
           R.string.specimen_romance to GenreChoice.Included,
           R.string.specimen_thriller to GenreChoice.Excluded,
       )
-  ChipRow {
+  ChipGroup {
     genres.forEach { (name, initialChoice) ->
       var choice by remember { mutableStateOf(initialChoice) }
       GenreChip(stringResource(name), choice, onChoiceChange = { choice = it })
     }
   }
-}
-
-@Composable
-private fun ChipRow(content: @Composable RowScope.() -> Unit) {
-  Row(
-      Modifier.focusProperties {
-            onExit = {
-              if (
-                  requestedFocusDirection == FocusDirection.Left ||
-                      requestedFocusDirection == FocusDirection.Right
-              ) {
-                cancelFocusChange()
-              }
-            }
-          }
-          .focusGroup(),
-      horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-      content = content,
-  )
 }

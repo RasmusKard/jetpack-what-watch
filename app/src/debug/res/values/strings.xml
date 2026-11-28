@@ -31,6 +31,8 @@
     <string name="specimen_match_unreachable">Unreachable</string>
     <string name="specimen_match_rate_limited">Rate limited</string>
     <string name="specimen_match_unexpected">Unexpected</string>
+    <string name="specimen_button_above">Button above</string>
+    <string name="specimen_button_below">Button below</string>
     <string name="specimen_rating">Rating</string>
     <string name="specimen_year">Year</string>
 </resources>

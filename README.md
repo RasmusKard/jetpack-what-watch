@@ -65,6 +65,12 @@ The match count specimen shows the line that says how many titles match the filt
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.MatchCountSpecimenActivity
 ```
 
+The genre picker specimen shows the genre filter between two buttons, with the 27 sample genres all off. A centre press opens the genre dialog. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.GenrePickerSpecimenActivity
+```
+
 The votes slider specimen shows one slider from 0 to 200 000 votes in steps of 5 000, between two buttons. While it has focus, left and right change the value by one step, and a held key keeps stepping. Open it with:
 
 ```bash
