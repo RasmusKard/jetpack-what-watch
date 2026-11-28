@@ -35,4 +35,14 @@
         <item quantity="one">%1$,d vote or more</item>
         <item quantity="other">%1$,d votes or more</item>
     </plurals>
+    <string name="range_any">Any</string>
+    <string name="range_at_least">%1$s or more</string>
+    <string name="range_at_most">%1$s or less</string>
+    <string name="range_between">%1$s to %2$s</string>
+    <string name="range_only">Only %1$s</string>
+    <string name="range_spoken">%1$s, %2$s</string>
+    <string name="range_no_minimum">No minimum</string>
+    <string name="range_no_maximum">No maximum</string>
+    <string name="range_minimum">Minimum %1$s</string>
+    <string name="range_maximum">Maximum %1$s</string>
 </resources>
