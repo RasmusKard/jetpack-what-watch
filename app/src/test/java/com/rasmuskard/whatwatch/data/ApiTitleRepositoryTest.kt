@@ -221,6 +221,39 @@ class ApiTitleRepositoryTest {
           MockResponse().setBody("[${row(tconst = "tt1", titleType = "videoGame")}]"),
       )
 
+  @Test
+  fun `plexUrl posts the title id and returns the link`() = runTest {
+    server.enqueue(
+        MockResponse().setBody("\"https://watch.plex.tv/movie/the-shawshank-redemption\""),
+    )
+
+    val result = repository.plexUrl(TitleId("tt0111161"))
+
+    val request = server.takeRequest()
+    assertEquals("POST", request.method)
+    assertEquals("/rpc/plex_url", request.path)
+    assertEquals("""{"p_tconst":"tt0111161"}""", request.body.readUtf8())
+    assertTrue(checkNotNull(request.getHeader("Content-Type")).startsWith("application/json"))
+    assertEquals(ApiResult.Success("https://watch.plex.tv/movie/the-shawshank-redemption"), result)
+  }
+
+  @Test
+  fun `plexUrl gives null when Plex has no link`() = runTest {
+    server.enqueue(MockResponse().setBody("null"))
+
+    assertEquals(ApiResult.Success(null), repository.plexUrl(TitleId("tt1743283")))
+  }
+
+  @Test
+  fun `plexUrl 429 gives RateLimited`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(429))
+
+    assertEquals(
+        ApiResult.Failure(ApiError.RateLimited),
+        repository.plexUrl(TitleId("tt1743283")),
+    )
+  }
+
   private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
     responses.forEach(server::enqueue)
 

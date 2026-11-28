@@ -16,8 +16,4 @@ class FiltersViewModel @Inject constructor() : ViewModel() {
   fun update(filters: Filters) {
     editedFilters.value = filters
   }
-
-  fun reset() {
-    editedFilters.value = Filters.Default
-  }
 }

@@ -58,7 +58,7 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `reaches every control and resets two changed filters in 9 presses`() {
+  fun `reaches every control and resets two changed filters in 10 presses`() {
     showScreen()
 
     press(listOf(Key.DirectionCenter))
@@ -66,7 +66,7 @@ class FiltersScreenTest {
     composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
     press(listOf(Key.DirectionDown))
     composeTestRule.onNodeWithText("Any genre").assertIsFocused()
-    press(listOf(Key.DirectionDown, Key.DirectionCenter))
+    press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
     composeTestRule.onNodeWithText("Movies").assertIsSelected()
@@ -74,8 +74,24 @@ class FiltersScreenTest {
     assertEquals(Filters.Default, viewModel.filters.value)
   }
 
+  @Test
+  fun `rolls the changed filters in 7 presses`() {
+    showScreen()
+
+    press(listOf(Key.DirectionCenter))
+    press(List(5) { Key.DirectionDown })
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+    press(listOf(Key.DirectionCenter))
+
+    assertEquals(listOf(Filters.Default.copy(kinds = TitleKinds.Shows)), rolled)
+  }
+
+  private val rolled = mutableListOf<Filters>()
+
   private fun showScreen() {
-    composeTestRule.setContent { AppTheme { FiltersRoute(viewModel = viewModel) } }
+    composeTestRule.setContent {
+      AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = viewModel) }
+    }
   }
 
   private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }

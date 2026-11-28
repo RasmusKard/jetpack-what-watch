@@ -2,7 +2,7 @@
 
 An Android TV app that ends the "what do we watch tonight" scroll. You set filters on a self-hosted copy of IMDb's title data, then roll one random title at a time with the remote. It is built in Kotlin with [Jetpack Compose for TV](https://developer.android.com/training/tv/get-started/create) and reads titles from `https://api.rkard.ee`.
 
-The app is in early development. It opens on the filters screen, where you choose movies, TV shows or both, a rating range, a year range, the fewest votes a title may have, and genres to include or exclude. Rolling is not built yet.
+The app is in early development. It opens on the filters screen, where you choose movies, TV shows or both, a rating range, a year range, the fewest votes a title may have, and genres to include or exclude. Roll opens the result screen with a random title that matches: its poster, facts and plot, Roll again for another, and Open in Plex when Plex has a link for it. A roll may repeat a title. Back returns to the filters as you left them.
 
 ## Stack
 

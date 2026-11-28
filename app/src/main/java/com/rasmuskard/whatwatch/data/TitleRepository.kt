@@ -6,15 +6,25 @@ import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 interface TitleRepository {
   /** Up to 20 random titles that match [filters], in random order. */
   suspend fun randomTitles(filters: Filters): ApiResult<List<Title>>
+
+  /**
+   * Asks Plex for a link to the title [id]. Takes about a second, so ask only for the title on
+   * screen. Success with null means Plex has no link now.
+   */
+  suspend fun plexUrl(id: TitleId): ApiResult<String?>
 }
 
 class ApiTitleRepository
@@ -25,25 +35,22 @@ constructor(
     private val baseUrl: HttpUrl,
 ) : TitleRepository {
 
-  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> =
-      try {
-        val r = Random.nextDouble().toBigDecimal().toPlainString()
-        val titles = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
-        val above = fetch(titles, "gt.$r", BATCH_SIZE)
-        val missing = BATCH_SIZE - above.size
-        val below =
-            if (missing > 0) fetch(titles, "lte.$r", maxOf(missing, MIN_LIMIT)).take(missing)
-            else emptyList()
-        ApiResult.Success((above + below).shuffled())
-      } catch (_: IOException) {
-        ApiResult.Failure(ApiError.Unreachable)
-      } catch (e: HttpStatusException) {
-        ApiResult.Failure(
-            if (e.code == HTTP_TOO_MANY_REQUESTS) ApiError.RateLimited else ApiError.Unexpected,
-        )
-      } catch (_: IllegalArgumentException) {
-        ApiResult.Failure(ApiError.Unexpected)
-      }
+  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = apiResult {
+    val r = Random.nextDouble().toBigDecimal().toPlainString()
+    val titles = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+    val above = fetch(titles, "gt.$r", BATCH_SIZE)
+    val missing = BATCH_SIZE - above.size
+    val below =
+        if (missing > 0) fetch(titles, "lte.$r", maxOf(missing, MIN_LIMIT)).take(missing)
+        else emptyList()
+    (above + below).shuffled()
+  }
+
+  override suspend fun plexUrl(id: TitleId): ApiResult<String?> = apiResult {
+    val url = baseUrl.newBuilder().addPathSegments("rpc/plex_url").build()
+    val body = json.encodeToString(PlexUrlRequest(id)).toRequestBody(JsonMediaType)
+    json.decodeFromString<String?>(call(Request.Builder().url(url).post(body).build()))
+  }
 
   private suspend fun fetch(titles: HttpUrl, rnd: String, limit: Int): List<Title> {
     val url =
@@ -53,16 +60,35 @@ constructor(
             .addQueryParameter("order", "rnd")
             .addQueryParameter("limit", limit.toString())
             .build()
-    val body =
-        withContext(Dispatchers.IO) {
-          client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            if (!response.isSuccessful) throw HttpStatusException(response.code)
-            checkNotNull(response.body).string()
-          }
-        }
-    return json.decodeFromString(ListSerializer(Title.serializer()), body)
+    return json.decodeFromString(
+        ListSerializer(Title.serializer()),
+        call(Request.Builder().url(url).build()),
+    )
   }
+
+  private suspend fun call(request: Request): String =
+      withContext(Dispatchers.IO) {
+        client.newCall(request).execute().use { response ->
+          if (!response.isSuccessful) throw HttpStatusException(response.code)
+          checkNotNull(response.body).string()
+        }
+      }
 }
+
+@Serializable private data class PlexUrlRequest(@SerialName("p_tconst") val id: TitleId)
+
+private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
+    try {
+      ApiResult.Success(block())
+    } catch (_: IOException) {
+      ApiResult.Failure(ApiError.Unreachable)
+    } catch (e: HttpStatusException) {
+      ApiResult.Failure(
+          if (e.code == HTTP_TOO_MANY_REQUESTS) ApiError.RateLimited else ApiError.Unexpected,
+      )
+    } catch (_: IllegalArgumentException) {
+      ApiResult.Failure(ApiError.Unexpected)
+    }
 
 private fun HttpUrl.Builder.addFilters(filters: Filters) = apply {
   when (filters.kinds) {
@@ -99,5 +125,6 @@ private const val SHOW_TYPES = "(tvSeries,tvMiniSeries)"
 private const val BATCH_SIZE = 20
 private const val MIN_LIMIT = 2
 private const val HTTP_TOO_MANY_REQUESTS = 429
+private val JsonMediaType = "application/json".toMediaType()
 
 private class HttpStatusException(val code: Int) : Exception("HTTP $code")
