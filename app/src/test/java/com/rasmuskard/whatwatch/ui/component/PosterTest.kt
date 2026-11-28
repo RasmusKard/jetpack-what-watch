@@ -15,9 +15,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -84,14 +83,14 @@ class PosterTest {
   }
 
   @Test
-  fun `names each poster to a screen reader and shows the TMDB logo and notice under it`() {
+  fun `names each poster to a screen reader and shows the TMDB logo under it`() {
     POSTERS.keys.forEach {
       composeTestRule
           .onNodeWithContentDescription(it)
           .assertIsDisplayed()
           .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
     }
-    val attributions = composeTestRule.onAllNodes(hasContentDescription("TMDB") and hasText(NOTICE))
+    val attributions = composeTestRule.onAllNodesWithContentDescription("Poster from TMDB")
     attributions.assertCountEquals(POSTERS.size)
     POSTERS.keys.indices.forEach { attributions[it].assertIsDisplayed() }
   }
@@ -100,9 +99,6 @@ class PosterTest {
     const val LOADED = "Poster of Loaded"
     const val MISSING = "Poster of Missing"
     const val FAILED = "Poster of Failed"
-    const val NOTICE =
-        "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or " +
-            "otherwise approved by TMDB."
     val POSTERS =
         mapOf(
             LOADED to "https://image.tmdb.org/t/p/w500/pYBoeSm1JSzp4PJ3mnsTsbcIGKZ.jpg",

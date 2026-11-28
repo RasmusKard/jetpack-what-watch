@@ -93,7 +93,7 @@ The app bundles [Atkinson Hyperlegible Next](https://github.com/googlefonts/atki
 
 ## TMDB attribution
 
-Posters come from [TMDB](https://www.themoviedb.org/). Section 3 of the [TMDB API terms of use](https://www.themoviedb.org/api-terms-of-use) requires the TMDB logo and a fixed notice in any app that shows TMDB content, so the `Poster` component draws both under every poster and no screen can leave them out. `app/src/main/res/drawable/tmdb_logo.xml` is the "Alt short" logo from TMDB's [logos and attribution page](https://www.themoviedb.org/about/logos-attribution), converted from SVG to a vector drawable without changes.
+Posters come from [TMDB](https://www.themoviedb.org/). The `Poster` component draws the TMDB logo under every poster, so no screen can leave it out, and a screen reader names it "Poster from TMDB". Section 3 of the [TMDB API terms of use](https://www.themoviedb.org/api-terms-of-use) asks for both the TMDB logo and the notice "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." The app does not show that notice: the owner decided the logo is enough. `app/src/main/res/drawable/tmdb_logo.xml` is the "Alt short" logo from TMDB's [logos and attribution page](https://www.themoviedb.org/about/logos-attribution), converted from SVG to a vector drawable without changes.
 
 ## Run the checks
 
