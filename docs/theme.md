@@ -7,7 +7,7 @@ What each token of the what.watch theme means, so a component picks the token by
 - Every line height is a multiple of 4 sp.
 - A single line of any style is exactly its line height tall, so a font swap moves no layout vertically. Each style centres its text in the line height and trims nothing, without font padding.
 - Compose does not shrink a single line below the font's own line box (its ascent plus descent). A line height must be at least that tall at the style's size, or the line grows past it.
-- Title, body and label styles use tabular figures, so a changing number does not move the text beside it.
+- Every style uses tabular figures, so a changing number does not move the text beside it.
 - No text is smaller than 12 sp.
 
 The tests in `AppThemeTest` check each rule and name the styles that break one.
