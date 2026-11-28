@@ -5,11 +5,8 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
@@ -31,10 +28,7 @@ class ThemeSpecimenTest {
     val samples =
         (COLOR_ROLES + TEXT_STYLES + SHAPES).associateWith { hasText(it) } +
             SPACING_STEPS.associateWith { hasTextStartingWith("$it ") }
-    val outsideSafeArea = samples.filterValues { matcher ->
-      val bounds = composeTestRule.onNode(matcher).assertIsDisplayed().getUnclippedBoundsInRoot()
-      bounds.left < 48.dp || bounds.top < 27.dp || bounds.right > 912.dp || bounds.bottom > 513.dp
-    }
+    val outsideSafeArea = samples.filterValues { composeTestRule.onNode(it).isOutsideSafeArea() }
     assertEquals(emptySet<String>(), outsideSafeArea.keys)
   }
 

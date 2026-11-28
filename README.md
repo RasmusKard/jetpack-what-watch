@@ -41,6 +41,12 @@ Debug builds contain a theme specimen: one screen with every colour role, text s
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.ThemeSpecimenActivity
 ```
 
+A second debug screen, the component specimen, shows each component enabled and disabled, so you can reach every state with the remote. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.ComponentSpecimenActivity
+```
+
 ## Review the UI press by press
 
 `scripts/review/presses.py` presses remote keys on the `tv-api36` emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
