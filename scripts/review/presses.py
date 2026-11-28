@@ -5,6 +5,9 @@ Installs and starts the debug build, then saves a screenshot and the layout tree
 before the first press and after each press, and prints the focused element at
 each step. The output folder holds NN-<press>.png, NN-<press>.json and steps.txt,
 where step 00 is before the first press.
+
+A press followed by a colon and a number holds the key for that many milliseconds:
+up:2000 holds up for two seconds, and its step is named NN-up-2000ms.
 """
 import argparse
 import json
@@ -20,22 +23,38 @@ KEYCODES = {"up": 19, "down": 20, "left": 21, "right": 22, "center": 23, "back":
 REPO = pathlib.Path(__file__).resolve().parents[2]
 
 
-def press(name):
+def press(text):
+    name, colon, held = text.partition(":")
     if name not in KEYCODES:
         raise argparse.ArgumentTypeError(f"unknown press {name!r}, use one of: {' '.join(KEYCODES)}")
-    return name
+    if colon and not (held.isascii() and held.isdigit() and int(held) > 0):
+        raise argparse.ArgumentTypeError(f"hold time {held!r} in {text!r} is not a whole number of milliseconds above 0")
+    return text
+
+
+def step_name(press):
+    name, colon, held = press.partition(":")
+    return f"{name}-{held}ms" if colon else name
+
+
+def key_command(serial, press):
+    name, colon, held = press.partition(":")
+    code = str(KEYCODES[name])
+    if colon:
+        return ["adb", "-s", serial, "shell", "input", "keyevent", "--duration", held, code]
+    return ["android", "input", "key", f"--device={serial}", code]
 
 
 def parse_args(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("presses", nargs="*", type=press, help=f"remote presses in order: {' '.join(KEYCODES)}")
+    parser.add_argument("presses", nargs="*", type=press, help=f"remote presses in order: {' '.join(KEYCODES)}; add :<ms> to hold one, as in up:2000")
     parser.add_argument("--activity", default=SPECIMEN, help="component to start, as package/activity (default: the theme specimen)")
     parser.add_argument("--out", type=pathlib.Path, help="empty or new output folder (default: a new temporary folder)")
     return parser.parse_args(argv)
 
 
 def step_names(presses):
-    return [f"{index:02d}-{name}" for index, name in enumerate(["start", *presses])]
+    return [f"{index:02d}-{name}" for index, name in enumerate(["start", *map(step_name, presses)])]
 
 
 def focused_element(windows):
@@ -110,7 +129,7 @@ def main(argv):
     lines = []
     for index, step in enumerate(step_names(args.presses)):
         if index:
-            run("android", "input", "key", f"--device={serial}", str(KEYCODES[args.presses[index - 1]]))
+            run(*key_command(serial, args.presses[index - 1]))
         layout = out / f"{step}.json"
         run("android", "layout", f"--device={serial}", "-p", "-o", str(layout))
         run("android", "screen", "capture", f"--device={serial}", "-o", str(out / f"{step}.png"))
