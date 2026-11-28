@@ -1,6 +1,6 @@
 import { registerHooks } from 'node:module';
 
-export const seed = '#6750A4';
+export const seeds = { primary: '#F0C25A', neutral: '#1B2333', tertiary: '#F08A6C' };
 
 export const colorKtPath = new URL(
   '../../app/src/main/java/com/rasmuskard/whatwatch/ui/theme/Color.kt',
@@ -20,7 +20,7 @@ registerHooks({
   },
 });
 
-const { DynamicScheme, Hct, Variant, argbFromHex, hexFromArgb } = await import(
+const { DynamicScheme, Hct, TonalPalette, Variant, argbFromHex, hexFromArgb } = await import(
   '@material/material-color-utilities'
 );
 
@@ -56,20 +56,30 @@ const tvRoles = [
   'scrim',
 ];
 
-const materialNames = { border: 'outline', borderVariant: 'outlineVariant' };
+const materialNames = {
+  surface: 'surfaceContainer',
+  border: 'outline',
+  borderVariant: 'outlineVariant',
+};
 
 /**
- * Returns a lookup from Material 3 role name to the `#RRGGBB` colour the Theme Builder shows for a
- * seed: its default "Tonal Spot" scheme at standard contrast. The lookup throws for a name that is
- * not a role.
+ * Returns a lookup from Material 3 role name to `#RRGGBB` for `seeds`, an object of hex colours
+ * described in the README's "Change the colour scheme". The lookup throws for a name that is not a
+ * role.
  */
-export function materialRoles(seedHex, isDark) {
+export function materialRoles(seeds, isDark) {
+  const palette = (hex) => hex && TonalPalette.fromInt(argbFromHex(hex));
+  const neutralPalette = palette(seeds.neutral);
   const scheme = new DynamicScheme({
-    sourceColorHct: Hct.fromInt(argbFromHex(seedHex)),
+    sourceColorHct: Hct.fromInt(argbFromHex(seeds.primary)),
     variant: Variant.TONAL_SPOT,
     contrastLevel: 0,
     isDark,
     specVersion: '2021',
+    secondaryPalette: palette(seeds.secondary),
+    tertiaryPalette: palette(seeds.tertiary),
+    neutralPalette,
+    neutralVariantPalette: neutralPalette,
   });
   return (role) => {
     if (typeof scheme[role] !== 'number') throw new Error(`Not a Material colour role: ${role}`);
@@ -77,9 +87,9 @@ export function materialRoles(seedHex, isDark) {
   };
 }
 
-/** Returns the source of `Color.kt`: the dark tv-material colour scheme for {@link seed}. */
+/** Returns the source of `Color.kt`: the dark tv-material colour scheme for {@link seeds}. */
 export function colorKt() {
-  const color = materialRoles(seed, true);
+  const color = materialRoles(seeds, true);
   const args = tvRoles
     .map((role) => `        ${role} = Color(color = 0xFF${color(materialNames[role] ?? role).slice(1)}),\n`)
     .join('');
