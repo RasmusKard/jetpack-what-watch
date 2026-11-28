@@ -59,12 +59,6 @@ The poster specimen shows a loaded poster, a poster with no URL and a poster who
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.PosterSpecimenActivity
 ```
 
-The match count specimen shows the line that says how many titles match the filters in each of its states: counting, many, one, none, and the three ways the count can fail. Open it with:
-
-```bash
-adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.MatchCountSpecimenActivity
-```
-
 The genre picker specimen shows the genre filter between two buttons, with the 27 sample genres all off. A centre press opens the genre dialog. Open it with:
 
 ```bash

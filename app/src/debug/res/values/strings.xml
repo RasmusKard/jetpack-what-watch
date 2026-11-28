@@ -24,13 +24,6 @@
     <string name="specimen_poster_missing">No poster URL</string>
     <string name="specimen_poster_failed">Failed load</string>
     <string name="specimen_poster_description">Sample poster, %1$s</string>
-    <string name="specimen_match_counting">Counting</string>
-    <string name="specimen_match_many">Many titles</string>
-    <string name="specimen_match_one">One title</string>
-    <string name="specimen_match_none">No titles</string>
-    <string name="specimen_match_unreachable">Unreachable</string>
-    <string name="specimen_match_rate_limited">Rate limited</string>
-    <string name="specimen_match_unexpected">Unexpected</string>
     <string name="specimen_button_above">Button above</string>
     <string name="specimen_button_below">Button below</string>
     <string name="specimen_rating">Rating</string>

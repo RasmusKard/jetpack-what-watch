@@ -23,13 +23,6 @@
     <string name="problem_unexpected">The title server sent an answer the app cannot read.</string>
     <string name="error_reopen">%1$s: %2$s Reopen the app to try again.</string>
     <string name="poster_from_tmdb">Poster from TMDB</string>
-    <string name="match_count_counting">Counting titles…</string>
-    <plurals name="match_count_titles">
-        <item quantity="one">%1$,d title matches</item>
-        <item quantity="other">%1$,d titles match</item>
-    </plurals>
-    <string name="match_count_none">No titles match. Loosen a filter to roll.</string>
-    <string name="match_count_unknown">Match count unknown. %1$s</string>
     <string name="genre_picker_heading">Genres</string>
     <string name="genre_picker_any">Any genre</string>
     <string name="genre_picker_more">%1$s +%2$d</string>
