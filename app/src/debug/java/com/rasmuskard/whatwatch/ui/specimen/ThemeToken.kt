@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.Shapes
 import androidx.tv.material3.Typography
@@ -25,10 +26,20 @@ internal fun Typography.textStyles(): List<ThemeToken<TextStyle>> =
     tokens(TextStyle::class.java) { it as TextStyle }
         .sortedWith(compareBy({ -it.value.fontSize.value }, { it.name }))
 
-/** Every shape, smallest corner first when drawn at [sampleSize] in dp. */
-internal fun Shapes.cornerShapes(sampleSize: Size): List<ThemeToken<CornerBasedShape>> =
+/** Every shape, smallest corner first when drawn at [sampleSize]. */
+internal fun Shapes.cornerShapes(sampleSize: DpSize): List<ThemeToken<CornerBasedShape>> =
     tokens(CornerBasedShape::class.java) { it as CornerBasedShape }
-        .sortedWith(compareBy({ it.value.topStart.toPx(sampleSize, Density(1f)) }, { it.name }))
+        .sortedWith(
+            compareBy(
+                {
+                  it.value.topStart.toPx(
+                      Size(sampleSize.width.value, sampleSize.height.value),
+                      Density(1f),
+                  )
+                },
+                { it.name },
+            ),
+        )
 
 /** Every step of [Spacing], smallest first. */
 internal fun spacingSteps(): List<ThemeToken<Dp>> =

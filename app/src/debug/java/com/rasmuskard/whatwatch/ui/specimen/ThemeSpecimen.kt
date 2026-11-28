@@ -13,11 +13,11 @@ import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -32,7 +32,6 @@ private val ShapeWidth = 56.dp
 private val ShapeHeight = 40.dp
 private const val SWATCH_COLUMNS = 3
 
-/** Shows every token of the current theme by name, with a line at the edge of the safe area. */
 @Composable
 fun ThemeSpecimen(modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
@@ -45,7 +44,7 @@ fun ThemeSpecimen(modifier: Modifier = Modifier) {
       Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
         ColorSwatches(MaterialTheme.colorScheme.colorRoles())
         Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-          MaterialTheme.shapes.cornerShapes(Size(ShapeWidth.value, ShapeHeight.value)).forEach {
+          MaterialTheme.shapes.cornerShapes(DpSize(ShapeWidth, ShapeHeight)).forEach {
             ShapeSample(it)
           }
         }
