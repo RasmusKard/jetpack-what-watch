@@ -9,8 +9,6 @@ sealed interface ApiResult<out T> {
 enum class ApiError {
   /** No connection, a dropped connection, or a timeout. */
   Unreachable,
-
-  /** The API answered 429. */
   RateLimited,
 
   /** Any other non-success status, or a body that does not parse. */
