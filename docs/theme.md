@@ -42,7 +42,7 @@ The screen has three surface levels, each lighter than the one below:
 |---|---|
 | `onBackground`, `onSurface` | Main text. |
 | `onSurfaceVariant` | Secondary text, on any of the three levels. |
-| `primary` | The one accent: the main action and the chosen value. |
+| `primary` | The one accent, which means "the remote is here": every component shows it on the focused control. |
 | `secondary` | A selected item that does not have focus. |
 | `tertiary` | A rare second accent, such as a badge or a highlight. |
 | `on*`, `*Container`, `on*Container` | Text on an accent, a container in the accent's family, and text on that container. |
@@ -76,6 +76,7 @@ Body text reaches a contrast of 4.5 to 1 in these pairs, and `AppColorSchemeTest
 
 | Shape | Use it for |
 |---|---|
+| A pill | Buttons and other actions, so an action never looks like a chip. tv-material's `Button` is a pill by default. |
 | `extraSmall` | Badges and other marks no taller than a line of text. |
 | `small` | Chips and filter values. |
 | `medium` | Cards and list rows. tv-material's `Surface` uses it by default. |
