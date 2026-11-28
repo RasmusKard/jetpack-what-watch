@@ -18,6 +18,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "compose-tv-template"
+rootProject.name = "what-watch"
 
 include(":app")

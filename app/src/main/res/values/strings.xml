@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Compose TV Template</string>
+    <string name="app_name">what.watch</string>
     <string name="loading">Loading…</string>
     <string name="item_not_found">This title is no longer available.</string>
     <string name="back">Back</string>

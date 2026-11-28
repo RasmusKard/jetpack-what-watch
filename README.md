@@ -1,6 +1,8 @@
-# Compose TV Template
+# what.watch
 
-A template for an Android TV app in Kotlin and [Jetpack Compose for TV](https://developer.android.com/training/tv/get-started/create). It includes one sample feature with tests: a row of cards that opens a details screen.
+An Android TV app that ends the "what do we watch tonight" scroll. You set filters on a self-hosted IMDb catalogue, then roll one random title at a time with the remote. It is built in Kotlin with [Jetpack Compose for TV](https://developer.android.com/training/tv/get-started/create) and reads titles from `https://api.rkard.ee`.
+
+The app is in early development and still shows a sample row of cards.
 
 ## Stack
 
@@ -19,13 +21,35 @@ A template for an Android TV app in Kotlin and [Jetpack Compose for TV](https://
 
 Versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
-## Run the checks
+## Build and run
+
+You need a JDK and the Android SDK. Start an Android TV emulator or connect a TV with `adb`, then:
 
 ```bash
-./gradlew spotlessCheck   # formatting (fix with spotlessApply)
-./gradlew detekt          # static analysis
-./gradlew lint            # Android lint
-./gradlew test            # ViewModel and Robolectric UI tests
-./gradlew assembleDebug assembleRelease
-./gradlew connectedDebugAndroidTest   # instrumented test, needs a running TV emulator or device
+./gradlew installDebug
+adb shell monkey -p com.rasmuskard.whatwatch -c android.intent.category.LEANBACK_LAUNCHER 1
+```
+
+The app appears on the TV home screen as what.watch.
+
+## Run the checks
+
+CI runs the same command:
+
+```bash
+./gradlew spotlessCheck detekt lint test assembleRelease
+```
+
+| Task | Checks |
+|---|---|
+| `spotlessCheck` | Formatting. Fix with `./gradlew spotlessApply`. |
+| `detekt` | Static analysis |
+| `lint` | Android lint |
+| `test` | View model and Robolectric UI tests |
+| `assembleRelease` | The R8-shrunk release build |
+
+The instrumented test needs a running TV emulator or device:
+
+```bash
+./gradlew connectedDebugAndroidTest
 ```
