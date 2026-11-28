@@ -35,9 +35,34 @@ class ParseArgsTest(unittest.TestCase):
         self.assertIn("dpad_down", stderr.getvalue())
 
 
+    def test_a_hold_keeps_its_time(self):
+        self.assertEqual(presses.parse_args(["center", "up:2000"]).presses, ["center", "up:2000"])
+
+    def test_a_hold_time_that_is_not_a_positive_whole_number_is_an_error(self):
+        for bad in ["up:", "up:0", "up:1.5", "up:-200", "up:fast"]:
+            with self.subTest(bad), contextlib.redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit) as exit:
+                presses.parse_args([bad])
+            self.assertEqual(exit.exception.code, 2)
+            self.assertIn(bad, stderr.getvalue())
+
+
+class KeyCommandTest(unittest.TestCase):
+    def test_a_press_goes_through_the_android_cli(self):
+        self.assertEqual(presses.key_command("emulator-5554", "down"), ["android", "input", "key", "--device=emulator-5554", "20"])
+
+    def test_a_hold_keeps_the_key_down_for_its_time(self):
+        self.assertEqual(
+            presses.key_command("emulator-5554", "up:2000"),
+            ["adb", "-s", "emulator-5554", "shell", "input", "keyevent", "--duration", "2000", "19"],
+        )
+
+
 class StepNamesTest(unittest.TestCase):
     def test_step_zero_is_before_the_first_press(self):
         self.assertEqual(presses.step_names(["right", "down", "back"]), ["00-start", "01-right", "02-down", "03-back"])
+
+    def test_a_hold_is_named_with_its_time(self):
+        self.assertEqual(presses.step_names(["center", "up:2000"]), ["00-start", "01-center", "02-up-2000ms"])
 
     def test_no_presses_is_one_step(self):
         self.assertEqual(presses.step_names([]), ["00-start"])
