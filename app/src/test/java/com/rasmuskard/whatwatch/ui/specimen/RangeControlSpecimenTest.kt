@@ -177,6 +177,38 @@ class RangeControlSpecimenTest {
   }
 
   @Test
+  fun `a held up stops when focus moves to the other wheel`() {
+    val received = showRange(0..100)
+    press(Key.DirectionCenter)
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
+    composeTestRule.mainClock.autoAdvance = false
+
+    composeTestRule.onNode(isDialog()).performKeyInput { keyDown(Key.DirectionUp) }
+    composeTestRule.mainClock.advanceTimeBy(1_000)
+    composeTestRule.onNode(isDialog()).performKeyInput {
+      pressKey(Key.DirectionRight)
+      keyUp(Key.DirectionUp)
+    }
+    val atRelease = received.size
+    composeTestRule.mainClock.advanceTimeBy(3_000)
+
+    assertEquals(atRelease, received.size)
+  }
+
+  @Test
+  fun `a held up stops the minimum at the maximum`() {
+    val received = showRange(0..10)
+    press(Key.DirectionCenter)
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
+    composeTestRule.mainClock.autoAdvance = false
+
+    composeTestRule.onNode(isDialog()).performKeyInput { keyDown(Key.DirectionUp) }
+    composeTestRule.mainClock.advanceTimeBy(5_000)
+
+    assertEquals((1..10).map { it..10 }, received)
+  }
+
+  @Test
   fun `reads each range in words and speaks it with the label`() {
     val ranges = listOf(0..100, 50..100, 0..70, 70..70, 10..20)
     composeTestRule.setContent {
