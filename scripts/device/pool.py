@@ -18,6 +18,7 @@ import json
 import os
 import pathlib
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -75,8 +76,9 @@ def boot_completed(serial):
     return getprop.stdout.strip() == "1"
 
 
-def kill_emulator(serial):
-    subprocess.run(["adb", "-s", serial, "emu", "kill"], check=True, stdout=subprocess.DEVNULL)
+def stop_group(child):
+    if child.poll() is None:
+        os.killpg(child.pid, signal.SIGTERM)
 
 
 def tail(path, lines=20):
@@ -152,13 +154,27 @@ class Pool:
             raise PoolError(f"the lease on {slot.serial} expired while it booted")
         return slot, renewed
 
+    def emulator(self, slot):
+        """Return the pid of the emulator the pool started for this slot, or None if it is not running."""
+        try:
+            pid = int(self.path(slot, "pid").read_text())
+        except FileNotFoundError:
+            return None
+        command = subprocess.run(["ps", "-p", str(pid), "-o", "command="], stdout=subprocess.PIPE, text=True).stdout.strip()
+        return pid if f" -port {slot.port} " in f" {command} " else None
+
     def boot(self, slot):
         log = self.path(slot, "log")
-        process = None if slot.serial in adb_devices() else start_emulator(slot, log)
+        process = None
+        if self.emulator(slot) is None:
+            process = start_emulator(slot, log)
+            self.path(slot, "pid").write_text(str(process.pid))
         deadline = time.time() + BOOT_TIMEOUT
         while not boot_completed(slot.serial):
-            if process is not None and process.poll() is not None:
-                raise PoolError(f"the emulator for {slot.serial} exited with status {process.poll()}. The end of {log}:\n{tail(log)}")
+            if process is not None:
+                process.poll()
+            if self.emulator(slot) is None:
+                raise PoolError(f"the emulator for {slot.serial} exited. The end of {log}:\n{tail(log)}")
             if time.time() >= deadline:
                 raise PoolError(f"{slot.serial} did not finish booting in {BOOT_TIMEOUT} s. The end of {log}:\n{tail(log)}")
             time.sleep(POLL)
@@ -194,13 +210,13 @@ class Pool:
         finished = threading.Event()
         lost = threading.Event()
         try:
-            child = subprocess.Popen(command, env={**os.environ, "ANDROID_SERIAL": slot.serial})
+            child = subprocess.Popen(command, env={**os.environ, "ANDROID_SERIAL": slot.serial}, start_new_session=True)
 
             def keep_lease():
                 while not finished.wait(ttl / 3):
                     if self.renew(lease.token, ttl) is None:
                         lost.set()
-                        child.terminate()
+                        stop_group(child)
                         return
 
             threading.Thread(target=keep_lease, daemon=True).start()
@@ -208,7 +224,7 @@ class Pool:
                 code = child.wait()
             finally:
                 if child.poll() is None:
-                    child.terminate()
+                    stop_group(child)
                     child.wait()
         finally:
             finished.set()
@@ -226,11 +242,14 @@ class Pool:
             yield f"{slot.serial}  {devices.get(slot.serial, 'not running')}  {held}"
 
     def stop(self):
-        devices = adb_devices()
+        """Stop each emulator that nobody holds, yielding its serial once its process has exited."""
         for slot in SLOTS:
             with self.locked(slot):
-                if slot.serial in devices and self.lease(slot) is None:
-                    kill_emulator(slot.serial)
+                if self.lease(slot) is None and (pid := self.emulator(slot)) is not None:
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(pid, signal.SIGTERM)
+                    while self.emulator(slot) is not None:
+                        time.sleep(POLL)
                     yield slot.serial
 
 
@@ -277,6 +296,8 @@ def parse_args(argv):
 
 
 def main(argv):
+    for interruption in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(interruption, lambda number, frame: sys.exit(128 + number))
     args = parse_args(argv)
     pool = Pool(state_directory())
     if args.name == "acquire":
@@ -309,5 +330,3 @@ if __name__ == "__main__":
         sys.exit(f"pool.py: {error}")
     except subprocess.CalledProcessError as error:
         sys.exit(f"pool.py: {' '.join(error.cmd)} failed with exit status {error.returncode}")
-    except KeyboardInterrupt:
-        sys.exit(130)

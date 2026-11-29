@@ -1,12 +1,13 @@
 import contextlib
 import io
+import os
 import pathlib
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import types
 import unittest
 from unittest import mock
 
@@ -14,15 +15,18 @@ import pool
 
 HERE = pathlib.Path(__file__).resolve().parent
 SERIALS = ["emulator-5580", "emulator-5582"]
-RUNNING = types.SimpleNamespace(poll=lambda: None)
+EMULATOR = "import signal, sys, time; signal.signal(signal.SIGTERM, lambda *_: (time.sleep(0.5), sys.exit())); time.sleep(60)"
 
-CONTENDER = """
-import sys, time, types
+STUBBED = f"""
+import pathlib, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
 import pool
-pool.adb_devices = lambda: {}
-pool.start_emulator = lambda slot, log: types.SimpleNamespace(poll=lambda: None)
+pool.adb_devices = lambda: {{}}
+pool.start_emulator = lambda slot, log: subprocess.Popen([sys.executable, "-c", {EMULATOR!r}, "-port", str(slot.port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 pool.boot_completed = lambda serial: True
+"""
+
+CONTENDER = STUBBED + """
 time.sleep(max(0, float(sys.argv[3]) - time.time()))
 try:
     slot, lease = pool.Pool(sys.argv[2]).acquire(600, 0, "contender")
@@ -30,6 +34,25 @@ except pool.PoolError:
     sys.exit(1)
 print(slot.serial)
 """
+
+RUNNER = STUBBED + """
+pool.state_directory = lambda: pathlib.Path(sys.argv[2])
+sys.exit(pool.main(["run", "--wait", "0", "--", *sys.argv[3:]]))
+"""
+
+
+def gone(pid):
+    state = subprocess.run(["ps", "-p", str(pid), "-o", "stat="], stdout=subprocess.PIPE, text=True).stdout.strip()
+    return not state or state.startswith("Z")
+
+
+def eventually(condition, seconds=10):
+    deadline = time.monotonic() + seconds
+    while not condition():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 class PoolTest(unittest.TestCase):
@@ -40,22 +63,32 @@ class PoolTest(unittest.TestCase):
         self.pool = pool.Pool(self.directory)
         self.devices = {}
         self.started = []
-        self.killed = []
+        self.addCleanup(self.kill_emulators)
 
         def start_emulator(slot, log):
-            self.started.append(slot.serial)
+            emulator = subprocess.Popen([sys.executable, "-c", EMULATOR, "-port", str(slot.port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            self.started.append(emulator)
             self.devices[slot.serial] = "device"
-            return RUNNING
+            return emulator
 
         for name, stub in {
             "adb_devices": lambda: dict(self.devices),
             "start_emulator": start_emulator,
             "boot_completed": lambda serial: self.devices.get(serial) == "device",
-            "kill_emulator": self.killed.append,
+            "POLL": 0.05,
+            "BOOT_TIMEOUT": 30,
         }.items():
             patcher = mock.patch.object(pool, name, stub)
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    def kill_emulators(self):
+        for slot in pool.SLOTS:
+            if (pid := self.pool.emulator(slot)) is not None:
+                os.kill(pid, signal.SIGKILL)
+        for emulator in self.started:
+            emulator.kill()
+            emulator.wait()
 
     def acquire(self, ttl=600, wait=0):
         slot, lease = self.pool.acquire(ttl, wait, "test")
@@ -86,15 +119,45 @@ class PoolTest(unittest.TestCase):
         self.assertEqual(self.acquire()[0], serial)
 
     def test_a_running_emulator_is_not_booted_again(self):
-        self.devices["emulator-5580"] = "device"
+        _, token = self.acquire()
+        self.pool.release(token)
         self.assertEqual(self.acquire()[0], "emulator-5580")
-        self.assertEqual(self.acquire()[0], "emulator-5582")
-        self.assertEqual(self.started, ["emulator-5582"])
+        self.assertEqual(len(self.started), 1)
+
+    def interrupt_a_boot(self):
+        with mock.patch.object(pool, "boot_completed", mock.Mock(side_effect=KeyboardInterrupt)), self.assertRaises(KeyboardInterrupt):
+            self.acquire()
+        self.devices.clear()
+
+    def test_an_emulator_still_booting_that_adb_does_not_list_yet_is_not_started_again(self):
+        self.interrupt_a_boot()
+        with mock.patch.object(pool, "boot_completed", lambda serial: True):
+            self.assertEqual(self.acquire()[0], "emulator-5580")
+        self.assertEqual(len(self.started), 1)
+
+    def test_acquire_fails_with_the_log_when_the_running_emulator_it_waits_on_exits(self):
+        self.interrupt_a_boot()
+
+        def crash(serial):
+            (self.directory / "slot-0.log").write_text("emulator crashed\n")
+            self.started[0].kill()
+            self.started[0].wait()
+            return False
+
+        began = time.monotonic()
+        with mock.patch.object(pool, "boot_completed", crash), self.assertRaises(pool.PoolError) as error:
+            self.acquire()
+        self.assertLess(time.monotonic() - began, 10)
+        self.assertIn("emulator crashed", str(error.exception))
+        self.assertEqual(len(self.started), 1)
+        self.assertTrue(all(line.endswith("free") for line in self.pool.status()))
 
     def test_a_failed_boot_frees_the_emulator_and_shows_the_log(self):
         def start_emulator(slot, log):
             log.write_text("Another emulator instance is running. Please close it or run all emulators with -read-only flag.\n")
-            return types.SimpleNamespace(poll=lambda: 1)
+            exited = subprocess.Popen([sys.executable, "-c", "pass", "-port", str(slot.port)], stdout=subprocess.DEVNULL)
+            exited.wait()
+            return exited
 
         with mock.patch.object(pool, "start_emulator", start_emulator), self.assertRaises(pool.PoolError) as error:
             self.acquire()
@@ -124,11 +187,28 @@ class PoolTest(unittest.TestCase):
         self.assertLess(time.monotonic() - began, 10)
         self.assertIn("Lease lost", stderr.getvalue())
 
-    def test_stop_kills_only_running_emulators_that_nobody_holds(self):
-        self.devices.update({serial: "device" for serial in SERIALS})
+    def test_run_stopped_by_a_signal_frees_the_emulator_and_stops_its_command_and_its_children(self):
+        for interruption in [signal.SIGTERM, signal.SIGHUP, signal.SIGINT]:
+            with self.subTest(interruption.name):
+                pids = self.directory / "pids"
+                pids.unlink(missing_ok=True)
+                command = ["sh", "-c", f'sleep 60 & echo "$$ $!" > {pids}.tmp; mv {pids}.tmp {pids}; wait']
+                runner = subprocess.Popen([sys.executable, "-I", "-c", RUNNER, str(HERE), str(self.directory), *command])
+                self.assertTrue(eventually(pids.exists))
+                runner.send_signal(interruption)
+                self.assertEqual(runner.wait(timeout=10), 128 + interruption)
+                self.assertTrue(all(line.endswith("free") for line in self.pool.status()))
+                for pid in pids.read_text().split():
+                    self.assertTrue(eventually(lambda: gone(pid)), f"process {pid} is still running")
+
+    def test_stop_stops_only_emulators_that_nobody_holds_and_reports_each_once_it_has_exited(self):
         self.acquire()
-        self.assertEqual(list(self.pool.stop()), ["emulator-5582"])
-        self.assertEqual(self.killed, ["emulator-5582"])
+        _, token = self.acquire()
+        self.pool.release(token)
+        held, free = self.started
+        stopped = [(serial, free.poll() is not None) for serial in self.pool.stop()]
+        self.assertEqual(stopped, [("emulator-5582", True)])
+        self.assertIsNone(held.poll())
 
     def test_processes_acquiring_at_once_get_distinct_emulators_or_fail(self):
         start = str(time.time() + 1)
