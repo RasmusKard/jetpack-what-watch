@@ -98,7 +98,7 @@ python3 -I scripts/review/presses.py right right center down
 | `tertiary` | The hue and chroma of the tertiary roles. |
 | `neutral` | The hue and chroma of the background, surfaces, borders and their text. |
 
-One role overrides its derived value: `border` is `#969EB2`, so an unfocused control's outline stays distinct from its fill. Change it in `roleOverrides` in the same file.
+One role overrides its derived value: `border` is neutral tone 65 rather than Material's 60, so an unfocused control's outline stays distinct from its fill. Change it in `roleOverrides` in the same file.
 
 To change the scheme, edit `seeds`, then run this with Node.js 22.15 or later:
 

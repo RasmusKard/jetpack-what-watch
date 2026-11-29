@@ -62,10 +62,11 @@ const materialNames = {
   borderVariant: 'outlineVariant',
 };
 
-// The outline must clear the 3:1 component contrast against the surfaceVariant fill it borders;
-// Material's neutral tone 60 gives 2.95:1.
+const neutralTone = (tone) =>
+  hexFromArgb(TonalPalette.fromInt(argbFromHex(seeds.neutral)).tone(tone)).toUpperCase();
+
 const roleOverrides = {
-  border: '#969EB2',
+  border: neutralTone(65),
 };
 
 /**
@@ -93,10 +94,7 @@ export function materialRoles(seeds, isDark) {
   };
 }
 
-/**
- * Returns the source of `Color.kt`: the dark tv-material colour scheme for {@link seeds}, with
- * {@link roleOverrides} applied.
- */
+/** Returns the source of `Color.kt`: the dark tv-material colour scheme for {@link seeds}. */
 export function colorKt() {
   const color = materialRoles(seeds, true);
   const args = tvRoles
