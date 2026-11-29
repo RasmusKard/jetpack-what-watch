@@ -22,6 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -182,6 +187,11 @@ private fun PresetsDialog(
     Box(
         Modifier.fillMaxSize()
             .background(colors.scrim.copy(alpha = SCRIM_ALPHA))
+            .onKeyEvent { event ->
+              if (event.key != Key.Back) return@onKeyEvent false
+              if (event.type == KeyEventType.KeyUp) onClose()
+              true
+            }
             .padding(horizontal = Spacing.safeAreaHorizontal, vertical = Spacing.safeAreaVertical),
         contentAlignment = Alignment.Center,
     ) {

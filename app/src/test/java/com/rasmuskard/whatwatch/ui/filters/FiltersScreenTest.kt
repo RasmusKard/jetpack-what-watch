@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.filters
 
-import android.view.KeyEvent
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -24,7 +23,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
-import org.robolectric.shadows.ShadowDialog
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -146,7 +144,7 @@ class FiltersScreenTest {
     composeTestRule.onNodeWithText("No saved presets yet.").assertIsDisplayed()
     composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
 
-    pressBack()
+    press(listOf(Key.Back))
 
     composeTestRule.onNodeWithText("Saved presets").assertDoesNotExist()
     composeTestRule.onNodeWithText("Presets").assertIsFocused()
@@ -160,11 +158,4 @@ class FiltersScreenTest {
   }
 
   private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
-
-  private fun pressBack() {
-    val dialog = ShadowDialog.getLatestDialog()
-    dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
-    dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
-    composeTestRule.waitForIdle()
-  }
 }
