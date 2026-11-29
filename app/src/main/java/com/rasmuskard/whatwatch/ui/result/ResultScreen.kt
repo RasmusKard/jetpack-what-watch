@@ -247,6 +247,7 @@ internal fun ResultScreenPreview() {
                     trailerUrl = "https://www.youtube.com/watch?v=example",
                 ),
             ),
+            last = null,
             index = 0,
         ),
         failedLink = null,

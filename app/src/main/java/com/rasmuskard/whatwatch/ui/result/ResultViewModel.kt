@@ -19,26 +19,38 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface ResultPage {
-  data object Loading : ResultPage
-
   /** [plexUrl] and [trailerUrl] are null while no such link for [title] is known. */
   data class Showing(val title: Title, val plexUrl: String?, val trailerUrl: String?) : ResultPage
 
-  data object NoMatch : ResultPage
+  sealed interface Status : ResultPage
 
-  data class Failed(val error: ApiError) : ResultPage
+  data object Loading : Status
+
+  data object NoMatch : Status
+
+  data class Failed(val error: ApiError) : Status
 }
 
-/** Every roll so far, oldest first, and the [index] of the one on screen. */
-data class ResultUiState(val pages: List<ResultPage>, val index: Int) {
+/**
+ * The rolls that found a title, oldest first, then [last], the latest roll when it found none, and
+ * the [index] of the page on screen.
+ */
+data class ResultUiState(
+    val shown: List<ResultPage.Showing>,
+    val last: ResultPage.Status?,
+    val index: Int,
+) {
+  val lastIndex: Int
+    get() = if (last == null) shown.lastIndex else shown.size
+
   val page: ResultPage
-    get() = pages[index]
+    get() = shown.getOrNull(index) ?: checkNotNull(last)
 
   val hasPrevious: Boolean
     get() = index > 0
 
   val hasNext: Boolean
-    get() = index < pages.lastIndex
+    get() = index < lastIndex
 }
 
 @HiltViewModel(assistedFactory = ResultViewModel.Factory::class)
@@ -48,7 +60,7 @@ constructor(
     @Assisted private val filters: Filters,
     private val repository: TitleRepository,
 ) : ViewModel() {
-  private val state = MutableStateFlow(ResultUiState(listOf(ResultPage.Loading), index = 0))
+  private val state = MutableStateFlow(ResultUiState(emptyList(), ResultPage.Loading, index = 0))
   val uiState: StateFlow<ResultUiState> = state.asStateFlow()
 
   private var unshown = emptyList<Title>()
@@ -60,12 +72,11 @@ constructor(
   /** Shows the roll in progress, or starts a new one at the end of the history. */
   fun rollAgain() {
     val current = state.value
-    if (current.pages.last() == ResultPage.Loading) {
-      state.value = current.copy(index = current.pages.lastIndex)
+    if (current.last == ResultPage.Loading) {
+      state.value = current.copy(index = current.lastIndex)
       return
     }
-    val shown = current.pages.filterIsInstance<ResultPage.Showing>()
-    state.value = ResultUiState(shown + ResultPage.Loading, index = shown.size)
+    state.value = current.copy(last = ResultPage.Loading, index = current.shown.size)
     roll()
   }
 
@@ -74,7 +85,7 @@ constructor(
   fun showNext() = step(1)
 
   private fun step(by: Int) = state.update {
-    it.copy(index = (it.index + by).coerceIn(it.pages.indices))
+    it.copy(index = (it.index + by).coerceIn(0, it.lastIndex))
   }
 
   private fun roll() {
@@ -95,7 +106,10 @@ constructor(
   }
 
   private fun finishRoll(page: ResultPage) = state.update {
-    it.copy(pages = it.pages.dropLast(1) + page)
+    when (page) {
+      is ResultPage.Showing -> it.copy(shown = it.shown + page, last = null)
+      is ResultPage.Status -> it.copy(last = page)
+    }
   }
 
   private fun lookUpLinks(title: Title) {
@@ -112,12 +126,7 @@ constructor(
   ) {
     val found = (find(id) as? ApiResult.Success)?.value ?: return
     state.update { current ->
-      current.copy(
-          pages =
-              current.pages.map {
-                if (it is ResultPage.Showing && it.title.id == id) it.apply(found) else it
-              },
-      )
+      current.copy(shown = current.shown.map { if (it.title.id == id) it.apply(found) else it })
     }
   }
 
