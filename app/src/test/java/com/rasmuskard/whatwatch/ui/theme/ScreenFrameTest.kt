@@ -35,4 +35,16 @@ class ScreenFrameTest {
         composeTestRule.onNodeWithTag("child").getUnclippedBoundsInRoot(),
     )
   }
+
+  @Test
+  fun `draws a full-size backdrop to the screen edges`() {
+    composeTestRule.setContent {
+      AppTheme { ScreenFrame(backdrop = { Box(Modifier.fillMaxSize().testTag("backdrop")) }) {} }
+    }
+
+    assertEquals(
+        DpRect(left = 0.dp, top = 0.dp, right = 960.dp, bottom = 540.dp),
+        composeTestRule.onNodeWithTag("backdrop").getUnclippedBoundsInRoot(),
+    )
+  }
 }
