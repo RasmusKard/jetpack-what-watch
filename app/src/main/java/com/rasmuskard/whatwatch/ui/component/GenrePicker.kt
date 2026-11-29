@@ -41,14 +41,16 @@ private const val SCRIM_ALPHA = 0.6f
 /**
  * The genre filter: one focus stop that shows the included genres in one tag and the excluded
  * genres in another, three names each at most. A centre press opens a dialog with a [GenreChip] for
- * each of [genres], in that order; "Done" or back closes it. A genre missing from [choices] is off.
- * A screen reader hears the whole selection in words.
+ * each of [genres], in that order; "Done" or back closes it, and "Clear" calls [onClear] to turn
+ * every genre off. A genre missing from [choices] is off. A screen reader hears the whole selection
+ * in words.
  */
 @Composable
 fun GenrePicker(
     genres: List<String>,
     choices: Map<String, GenreChoice>,
     onChoiceChange: (genre: String, choice: GenreChoice) -> Unit,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
   var open by remember { mutableStateOf(false) }
@@ -64,6 +66,7 @@ fun GenrePicker(
         genres,
         choices,
         onChoiceChange,
+        onClear,
         onClose = {
           open = false
           summaryFocus.requestFocus()
@@ -149,6 +152,7 @@ private fun GenreDialog(
     genres: List<String>,
     choices: Map<String, GenreChoice>,
     onChoiceChange: (genre: String, choice: GenreChoice) -> Unit,
+    onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
@@ -190,7 +194,14 @@ private fun GenreDialog(
               )
             }
           }
-          AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
+          Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+            AppButton(
+                stringResource(R.string.genre_picker_clear),
+                onClick = onClear,
+                destructive = true,
+            )
+            AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
+          }
         }
       }
     }

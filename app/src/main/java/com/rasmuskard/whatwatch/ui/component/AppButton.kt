@@ -6,7 +6,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.Button
@@ -14,15 +13,26 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
-/** A disabled button cannot take focus, so the remote skips it. */
+/**
+ * A disabled button cannot take focus, so the remote skips it. A [destructive] button, for an
+ * action that throws choices away, is drawn in the theme's error colours.
+ */
 @Composable
 fun AppButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    destructive: Boolean = false,
 ) {
-  FocusButton(onClick, modifier.focusProperties { canFocus = enabled }, enabled) { Text(text) }
+  FocusButton(
+      onClick,
+      modifier.focusProperties { canFocus = enabled },
+      enabled,
+      if (destructive) ButtonLook.Destructive else ButtonLook.Action,
+  ) {
+    Text(text)
+  }
 }
 
 @Composable
@@ -31,7 +41,13 @@ internal fun FilterValue(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-  FocusButton(onClick, modifier, shape = MaterialTheme.shapes.small, content = content)
+  FocusButton(onClick, modifier, look = ButtonLook.FilterValue, content = content)
+}
+
+private enum class ButtonLook {
+  Action,
+  Destructive,
+  FilterValue,
 }
 
 @Composable
@@ -39,10 +55,12 @@ private fun FocusButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    shape: Shape = CircleShape,
+    look: ButtonLook = ButtonLook.Action,
     content: @Composable RowScope.() -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
+  val shape = if (look == ButtonLook.FilterValue) MaterialTheme.shapes.small else CircleShape
+  val destructive = look == ButtonLook.Destructive
   Button(
       onClick = onClick,
       modifier = modifier,
@@ -51,16 +69,20 @@ private fun FocusButton(
       shape = ButtonDefaults.shape(shape),
       colors =
           ButtonDefaults.colors(
-              containerColor = colors.surfaceVariant,
-              contentColor = colors.onSurface,
-              focusedContainerColor = colors.primary,
-              focusedContentColor = colors.onPrimary,
+              containerColor = if (destructive) colors.errorContainer else colors.surfaceVariant,
+              contentColor = if (destructive) colors.onErrorContainer else colors.onSurface,
+              focusedContainerColor = if (destructive) colors.error else colors.primary,
+              focusedContentColor = if (destructive) colors.onError else colors.onPrimary,
               disabledContainerColor = colors.surface,
               disabledContentColor = colors.onSurfaceVariant,
           ),
       border =
           ButtonDefaults.border(
-              border = Border(BorderStroke(1.dp, colors.border), shape = shape),
+              border =
+                  Border(
+                      BorderStroke(1.dp, if (destructive) colors.error else colors.border),
+                      shape = shape,
+                  ),
               focusedBorder = Border.None,
               disabledBorder = Border.None,
           ),

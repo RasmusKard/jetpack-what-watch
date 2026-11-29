@@ -37,6 +37,7 @@
     <string name="genre_picker_both">%1$s, %2$s</string>
     <string name="genre_picker_description">Genres: %1$s</string>
     <string name="genre_picker_done">Done</string>
+    <string name="genre_picker_clear">Clear</string>
     <string name="votes_any">Any number of votes</string>
     <plurals name="votes_or_more">
         <item quantity="one">%1$,d vote or more</item>

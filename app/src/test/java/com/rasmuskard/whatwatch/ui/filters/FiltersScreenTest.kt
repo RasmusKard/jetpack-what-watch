@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -84,6 +85,27 @@ class FiltersScreenTest {
     press(listOf(Key.DirectionCenter))
 
     assertEquals(listOf(Filters.Default.copy(kinds = TitleKinds.Shows)), rolled)
+  }
+
+  @Test
+  fun `clears every chosen genre in at most 12 presses, and Clear keeps focus`() {
+    viewModel.update(
+        Filters.Default.copy(
+            genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
+        ),
+    )
+    showScreen()
+
+    press(List(4) { Key.DirectionDown } + Key.DirectionCenter)
+    press(List(6) { Key.DirectionDown } + Key.DirectionCenter)
+
+    composeTestRule.onNodeWithText("Clear").assertIsFocused()
+    assertEquals(emptyMap<String, GenreChoice>(), viewModel.filters.value.genres)
+
+    press(listOf(Key.DirectionCenter))
+    composeTestRule.onNodeWithText("Clear").assertIsFocused()
+    press(listOf(Key.DirectionRight, Key.DirectionCenter))
+    composeTestRule.onNodeWithText("Any genre").assertIsFocused()
   }
 
   private val rolled = mutableListOf<Filters>()

@@ -32,6 +32,7 @@ fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
           AllGenres,
           choices,
           onChoiceChange = { genre, choice -> choices = choices + (genre to choice) },
+          onClear = { choices = emptyMap() },
           modifier = Modifier.focusRequester(focusRequester),
       )
       AppButton(stringResource(R.string.specimen_button_below), onClick = {})
