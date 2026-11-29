@@ -5,6 +5,8 @@ import java.math.BigDecimal
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,6 +27,13 @@ interface TitleRepository {
    * screen. Success with null means Plex has no link now.
    */
   suspend fun plexUrl(id: TitleId): ApiResult<String?>
+
+  /**
+   * Records the title [id] as shown on this device, so the server leaves it out of later rolls.
+   * Must succeed before the title is shown. Fails with [ApiError.Unexpected] without device
+   * credentials.
+   */
+  suspend fun markSeen(id: TitleId): ApiResult<Unit>
 }
 
 class ApiTitleRepository
@@ -33,7 +42,10 @@ constructor(
     private val client: OkHttpClient,
     private val json: Json,
     private val baseUrl: HttpUrl,
+    private val credentials: DeviceCredentialsStore? = null,
 ) : TitleRepository {
+
+  private val loginLock = Mutex()
 
   override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = apiResult {
     val r = Random.nextDouble().toBigDecimal().toPlainString()
@@ -52,6 +64,23 @@ constructor(
     json.decodeFromString<String?>(call(Request.Builder().url(url).post(body).build()))
   }
 
+  override suspend fun markSeen(id: TitleId): ApiResult<Unit> {
+    if (credentials == null) return ApiResult.Failure(ApiError.Unexpected)
+    return apiResult {
+      val url = baseUrl.newBuilder().addPathSegment("watched").build()
+      val body = json.encodeToString(listOf(WatchedTitle(id.value))).toRequestBody(JsonMediaType)
+      callAuthorized { token ->
+        Request.Builder()
+            .url(url)
+            .post(body)
+            .header("Prefer", "resolution=ignore-duplicates")
+            .bearer(token)
+            .build()
+      }
+      return@apiResult Unit
+    }
+  }
+
   private suspend fun fetch(titles: HttpUrl, rnd: String, limit: Int): List<Title> {
     val url =
         titles
@@ -62,8 +91,42 @@ constructor(
             .build()
     return json.decodeFromString(
         ListSerializer(Title.serializer()),
-        call(Request.Builder().url(url).build()),
+        callAuthorized { token -> Request.Builder().url(url).bearer(token).build() },
     )
+  }
+
+  /** Runs [build] with this device's token, replacing the token once when the server rejects it. */
+  private suspend fun callAuthorized(build: (String?) -> Request): String {
+    val credentials = credentials ?: return call(build(null))
+    val token = currentToken(credentials)
+    return try {
+      call(build(token))
+    } catch (e: HttpStatusException) {
+      if (e.code != HTTP_UNAUTHORIZED) throw e
+      call(build(replacedToken(credentials, token)))
+    }
+  }
+
+  private suspend fun currentToken(credentials: DeviceCredentialsStore): String =
+      loginLock.withLock {
+        credentials.token() ?: login(credentials)
+      }
+
+  /** Gives the token another caller stored after [rejected] failed, or logs in again. */
+  private suspend fun replacedToken(
+      credentials: DeviceCredentialsStore,
+      rejected: String,
+  ): String = loginLock.withLock {
+    credentials.token()?.takeIf { it != rejected } ?: login(credentials)
+  }
+
+  private suspend fun login(credentials: DeviceCredentialsStore): String {
+    val url = baseUrl.newBuilder().addPathSegments("rpc/device_login").build()
+    val body =
+        json.encodeToString(DeviceLoginRequest(credentials.deviceId())).toRequestBody(JsonMediaType)
+    val token = json.decodeFromString<String>(call(Request.Builder().url(url).post(body).build()))
+    credentials.setToken(token)
+    return token
   }
 
   private suspend fun call(request: Request): String =
@@ -76,6 +139,14 @@ constructor(
 }
 
 @Serializable private data class PlexUrlRequest(@SerialName("p_tconst") val id: TitleId)
+
+@Serializable private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: String)
+
+@Serializable private data class WatchedTitle(@SerialName("tconst") val id: String)
+
+private fun Request.Builder.bearer(token: String?) = apply {
+  if (token != null) header("Authorization", "Bearer $token")
+}
 
 private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
     try {
@@ -124,6 +195,7 @@ private fun HttpUrl.Builder.addGenres(
 private const val SHOW_TYPES = "(tvSeries,tvMiniSeries)"
 private const val BATCH_SIZE = 20
 private const val MIN_LIMIT = 2
+private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private val JsonMediaType = "application/json".toMediaType()
 

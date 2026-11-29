@@ -2,10 +2,13 @@ package com.rasmuskard.whatwatch.data
 
 import kotlinx.coroutines.test.runTest
 import okhttp3.HttpUrl
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,7 +76,9 @@ class ApiTitleRepositoryTest {
 
     val titles = repository.randomTitles(unfiltered).titles()
 
-    val url = takeRequestUrl()
+    val request = server.takeRequest()
+    assertNull(request.getHeader("Authorization"))
+    val url = checkNotNull(request.requestUrl)
     assertEquals("/title_full", url.encodedPath)
     assertEquals("rnd", url.queryParameter("order"))
     assertEquals("20", url.queryParameter("limit"))
@@ -254,6 +259,144 @@ class ApiTitleRepositoryTest {
     )
   }
 
+  @Test
+  fun `first authenticated request logs the device in, then sends its token`() = runTest {
+    server.enqueue(MockResponse().setBody("\"login-token\""))
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+    val credentials = FakeDeviceCredentials()
+
+    authenticated(credentials).randomTitles(unfiltered).titles()
+
+    val login = server.takeRequest()
+    assertEquals("POST", login.method)
+    assertEquals("/rpc/device_login", login.path)
+    assertEquals("""{"p_device_id":"$DEVICE_ID"}""", login.body.readUtf8())
+    val titles = server.takeRequest()
+    assertEquals("GET", titles.method)
+    assertEquals("Bearer login-token", titles.getHeader("Authorization"))
+    assertEquals("login-token", credentials.storedToken)
+    assertEquals(2, server.requestCount)
+  }
+
+  @Test
+  fun `a stored token is sent without logging in`() = runTest {
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+
+    authenticated(FakeDeviceCredentials(storedToken = "stored")).randomTitles(unfiltered).titles()
+
+    val request = server.takeRequest()
+    assertEquals("Bearer stored", request.getHeader("Authorization"))
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
+  fun `markSeen posts the title with duplicate suppression and the device token`() = runTest {
+    server.enqueue(MockResponse().setBody("[]"))
+
+    val result =
+        authenticated(FakeDeviceCredentials(storedToken = "jwt")).markSeen(TitleId("tt0111161"))
+
+    assertEquals(ApiResult.Success(Unit), result)
+    val request = server.takeRequest()
+    assertEquals("POST", request.method)
+    assertEquals("/watched", request.path)
+    assertEquals("""[{"tconst":"tt0111161"}]""", request.body.readUtf8())
+    assertEquals("resolution=ignore-duplicates", request.getHeader("Prefer"))
+    assertEquals("Bearer jwt", request.getHeader("Authorization"))
+    assertEquals(1, server.requestCount)
+  }
+
+  @Test
+  fun `markSeen without device credentials fails without a request`() = runTest {
+    assertEquals(ApiResult.Failure(ApiError.Unexpected), repository.markSeen(TitleId("tt0111161")))
+    assertEquals(0, server.requestCount)
+  }
+
+  @Test
+  fun `a 401 on a title request logs in again and retries once`() = runTest {
+    val credentials = enqueueExpiredTokenRenewal()
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+
+    authenticated(credentials).randomTitles(unfiltered).titles()
+
+    assertEquals("GET", takeRenewedRetry(credentials).method)
+  }
+
+  @Test
+  fun `a 401 on a watched write logs in again and retries once`() = runTest {
+    val credentials = enqueueExpiredTokenRenewal()
+    server.enqueue(MockResponse().setBody("[]"))
+
+    val result = authenticated(credentials).markSeen(TitleId("tt0111161"))
+
+    assertEquals(ApiResult.Success(Unit), result)
+    assertEquals("/watched", takeRenewedRetry(credentials).path)
+  }
+
+  @Test
+  fun `a second 401 is Unexpected and is not retried again`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(401))
+    server.enqueue(MockResponse().setBody("\"renewed\""))
+    server.enqueue(MockResponse().setResponseCode(401))
+
+    val result =
+        authenticated(FakeDeviceCredentials(storedToken = "expired")).randomTitles(unfiltered)
+
+    assertEquals(ApiResult.Failure(ApiError.Unexpected), result)
+    assertEquals(3, server.requestCount)
+  }
+
+  @Test
+  fun `a token another caller replaced is retried instead of logging in again`() = runTest {
+    server.dispatcher =
+        object : Dispatcher() {
+          override fun dispatch(request: RecordedRequest): MockResponse =
+              if (request.getHeader("Authorization") == "Bearer expired") {
+                MockResponse().setResponseCode(401)
+              } else {
+                MockResponse().setBody(rows(ids = 0 until 20))
+              }
+        }
+
+    authenticated(ReplacedTokenCredentials()).randomTitles(unfiltered).titles()
+
+    assertEquals("Bearer expired", server.takeRequest().getHeader("Authorization"))
+    assertEquals("Bearer replaced", server.takeRequest().getHeader("Authorization"))
+    assertEquals(2, server.requestCount)
+  }
+
+  @Test
+  fun `a rate-limited login gives RateLimited`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(429))
+
+    assertEquals(
+        ApiResult.Failure(ApiError.RateLimited),
+        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered),
+    )
+  }
+
+  @Test
+  fun `a failed login gives Unexpected`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(500))
+
+    assertEquals(
+        ApiResult.Failure(ApiError.Unexpected),
+        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered),
+    )
+  }
+
+  @Test
+  fun `a dropped login connection gives Unreachable`() = runTest {
+    repeat(3) {
+      server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+    }
+
+    assertEquals(
+        ApiResult.Failure(ApiError.Unreachable),
+        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered),
+    )
+  }
+
   private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
     responses.forEach(server::enqueue)
 
@@ -268,6 +411,29 @@ class ApiTitleRepositoryTest {
 
   private fun takeRequestUrl() = checkNotNull(server.takeRequest().requestUrl)
 
+  private fun authenticated(credentials: DeviceCredentialsStore) =
+      ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), server.url("/"), credentials)
+
+  /** Queues a request rejected with 401 and the login that replaces its token. */
+  private fun enqueueExpiredTokenRenewal(): FakeDeviceCredentials {
+    server.enqueue(MockResponse().setResponseCode(401))
+    server.enqueue(MockResponse().setBody("\"renewed\""))
+    return FakeDeviceCredentials(storedToken = "expired")
+  }
+
+  /** Checks the rejected request, the login, and the retried request; returns the retry. */
+  private fun takeRenewedRetry(credentials: FakeDeviceCredentials): RecordedRequest {
+    assertEquals("Bearer expired", server.takeRequest().getHeader("Authorization"))
+    val login = server.takeRequest()
+    assertEquals("/rpc/device_login", login.path)
+    assertEquals("""{"p_device_id":"$DEVICE_ID"}""", login.body.readUtf8())
+    val retried = server.takeRequest()
+    assertEquals("Bearer renewed", retried.getHeader("Authorization"))
+    assertEquals("renewed", credentials.storedToken)
+    assertEquals(3, server.requestCount)
+    return retried
+  }
+
   private fun HttpUrl.param(name: String) = checkNotNull(queryParameter(name))
 
   private fun rows(ids: IntRange) = ids.joinToString(",", "[", "]") { row(tconst = "tt$it") }
@@ -281,5 +447,35 @@ class ApiTitleRepositoryTest {
   private fun ApiResult<List<Title>>.titles(): List<Title> {
     assertTrue("Expected Success, got $this", this is ApiResult.Success)
     return (this as ApiResult.Success).value
+  }
+}
+
+private const val DEVICE_ID = "0123456789abcdef0123456789abcdef"
+
+private class FakeDeviceCredentials(
+    private val id: String = DEVICE_ID,
+    var storedToken: String? = null,
+) : DeviceCredentialsStore {
+  override fun deviceId(): String = id
+
+  override fun token(): String? = storedToken
+
+  override fun setToken(token: String?) {
+    storedToken = token
+  }
+}
+
+/**
+ * Returns "expired" to the request and "replaced" to the refresh, as if another caller logged in.
+ */
+private class ReplacedTokenCredentials : DeviceCredentialsStore {
+  private var reads = 0
+
+  override fun deviceId(): String = DEVICE_ID
+
+  override fun token(): String? = if (reads++ == 0) "expired" else "replaced"
+
+  override fun setToken(token: String?) {
+    error("Must reuse the stored token")
   }
 }
