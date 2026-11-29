@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -9,12 +10,17 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.TitleKinds
+import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import java.time.Year
@@ -149,6 +155,37 @@ class FiltersScreenTest {
     composeTestRule.onNodeWithText("Saved presets").assertDoesNotExist()
     composeTestRule.onNodeWithText("Presets").assertIsFocused()
     assertEquals(Filters.Default, viewModel.uiState.value.filters)
+  }
+
+  @Test
+  fun `focuses Movies on launch, and Roll after back from a result`() {
+    val backStack = mutableStateListOf<Route>(Route.Filters)
+    composeTestRule.setContent {
+      AppTheme {
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.removeLastOrNull() },
+            entryDecorators = listOf(rememberSaveableStateHolderNavEntryDecorator()),
+            entryProvider =
+                entryProvider {
+                  entry<Route.Filters> {
+                    FiltersRoute(
+                        onRoll = { backStack.add(Route.Result(it)) },
+                        viewModel = viewModel,
+                    )
+                  }
+                  entry<Route.Result> { Text("Result") }
+                },
+        )
+      }
+    }
+    composeTestRule.onNodeWithText("Movies").assertIsFocused()
+
+    press(List(5) { Key.DirectionDown } + Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Result").assertIsDisplayed()
+    composeTestRule.runOnUiThread { backStack.removeLastOrNull() }
+
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
   }
 
   private fun showScreen() {
