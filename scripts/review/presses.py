@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Press remote keys on the tv-api36 emulator and capture what the viewer sees.
+"""Press remote keys on the emulator that ANDROID_SERIAL names and capture what the viewer sees.
+
+Borrow the emulator from the device pool, which sets ANDROID_SERIAL:
+
+  python3 -I scripts/device/pool.py run -- python3 -I scripts/review/presses.py right center
 
 Installs and starts the debug build, then saves a screenshot and the layout tree
 before the first press and after each press, and prints the focused element at
@@ -17,7 +21,6 @@ import subprocess
 import sys
 import tempfile
 
-AVD = "tv-api36"
 SPECIMEN = "com.rasmuskard.whatwatch/.ui.specimen.ThemeSpecimenActivity"
 KEYCODES = {"up": 19, "down": 20, "left": 21, "right": 22, "center": 23, "back": 4}
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -102,28 +105,17 @@ def run(*command, **kwargs):
     return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True, **kwargs).stdout
 
 
-def emulator_serial():
-    devices = run("adb", "devices").splitlines()[1:]
-    for serial in (line.split("\t")[0] for line in devices if line.endswith("\tdevice")):
-        if serial.startswith("emulator-") and run("adb", "-s", serial, "emu", "avd", "name").splitlines()[0].strip() == AVD:
-            return serial
-    return None
-
-
 def main(argv):
     args = parse_args(argv)
+    serial = os.environ.get("ANDROID_SERIAL")
+    if not serial:
+        sys.exit("ANDROID_SERIAL is not set. Borrow an emulator: python3 -I scripts/device/pool.py run -- python3 -I scripts/review/presses.py ...")
     out = args.out or pathlib.Path(tempfile.mkdtemp(prefix="presses-"))
     out.mkdir(parents=True, exist_ok=True)
     if any(out.iterdir()):
         sys.exit(f"{out} is not empty")
 
-    serial = emulator_serial()
-    if serial is None:
-        run("android", "emulator", "start", "--headless", AVD)
-        serial = emulator_serial()
-    if serial is None:
-        sys.exit(f"no running emulator reports the AVD name {AVD}")
-    subprocess.run(["./gradlew", "--quiet", "installDebug"], check=True, cwd=REPO, env={**os.environ, "ANDROID_SERIAL": serial})
+    subprocess.run(["./gradlew", "--quiet", "installDebug"], check=True, cwd=REPO)
     run("adb", "-s", serial, "shell", "am", "start", "-W", "-n", args.activity)
 
     lines = []
