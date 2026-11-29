@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -9,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
@@ -63,7 +61,7 @@ internal fun MarkedChip(
   val (container, content, outline) = look.colors()
   val focus = MaterialTheme.colorScheme.primary
   val onFocus = MaterialTheme.colorScheme.onPrimary
-  val border = Border(BorderStroke(1.dp, outline), shape = shape)
+  val border = restBorder(outline, shape)
   FilterChip(
       selected = look != ChipLook.Off,
       onClick = onClick,
@@ -85,7 +83,7 @@ internal fun MarkedChip(
               pressedSelectedContainerColor = focus,
               pressedSelectedContentColor = onFocus,
           ),
-      scale = FilterChipDefaults.scale(focusedScale = 1.05f),
+      scale = FilterChipDefaults.scale(focusedScale = FOCUSED_SCALE),
       border =
           FilterChipDefaults.border(
               border = border,

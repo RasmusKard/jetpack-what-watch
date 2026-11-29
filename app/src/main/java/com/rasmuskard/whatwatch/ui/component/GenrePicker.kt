@@ -12,17 +12,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -49,25 +45,15 @@ fun GenrePicker(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  var open by remember { mutableStateOf(false) }
-  val summaryFocus = remember { FocusRequester() }
+  val dialog = rememberDialogLauncher()
   GenreSummary(
       included = genres.filter { choices[it] == GenreChoice.Included }.map { it.apiName },
       excluded = genres.filter { choices[it] == GenreChoice.Excluded }.map { it.apiName },
-      onClick = { open = true },
-      modifier = modifier.focusRequester(summaryFocus),
+      onClick = dialog::open,
+      modifier = modifier.focusRequester(dialog.returnFocus),
   )
-  if (open) {
-    GenreDialog(
-        genres,
-        choices,
-        onChoiceChange,
-        onClear,
-        onClose = {
-          open = false
-          summaryFocus.requestFocus()
-        },
-    )
+  if (dialog.isOpen) {
+    GenreDialog(genres, choices, onChoiceChange, onClear, onClose = dialog::close)
   }
 }
 
@@ -114,7 +100,7 @@ private fun SummaryTag(look: ChipLook, names: List<String>) {
   CompositionLocalProvider(LocalContentColor provides lookColors.content) {
     Row(
         Modifier.background(lookColors.container, shape)
-            .border(1.dp, lookColors.border, shape)
+            .border(RestBorderWidth, lookColors.border, shape)
             .padding(horizontal = Spacing.xs),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
         verticalAlignment = Alignment.CenterVertically,

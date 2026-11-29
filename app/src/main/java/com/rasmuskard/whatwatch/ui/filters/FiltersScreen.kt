@@ -12,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +35,7 @@ import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
 import com.rasmuskard.whatwatch.ui.component.PosterWall
+import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -121,26 +121,21 @@ private fun PresetsPicker(
     presets: List<FilterPreset>,
     actions: PresetActions,
 ) {
-  var open by remember { mutableStateOf(false) }
-  val summaryFocus = remember { FocusRequester() }
-  val close: () -> Unit = {
-    open = false
-    summaryFocus.requestFocus()
-  }
+  val dialog = rememberDialogLauncher()
   AppButton(
       stringResource(R.string.filters_presets),
-      onClick = { open = true },
-      modifier = Modifier.focusRequester(summaryFocus),
+      onClick = dialog::open,
+      modifier = Modifier.focusRequester(dialog.returnFocus),
   )
-  if (open) {
+  if (dialog.isOpen) {
     PresetsDialog(
         presets,
         onSave = actions.onSave,
         onLoad = { preset ->
           actions.onLoad(preset)
-          close()
+          dialog.close()
         },
-        onClose = close,
+        onClose = dialog::close,
     )
   }
 }

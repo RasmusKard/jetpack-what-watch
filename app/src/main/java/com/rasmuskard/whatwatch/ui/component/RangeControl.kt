@@ -7,14 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
@@ -70,28 +67,19 @@ fun RangeControl(
     "range $range must lie inside axis $values"
   }
   val axisRange = AxisRange(values, range, axis.valueText)
-  var open by remember { mutableStateOf(false) }
-  val restFocus = remember { FocusRequester() }
+  val dialog = rememberDialogLauncher()
   val text = rangeText(axisRange)
   val spoken = stringResource(R.string.range_spoken, label, text)
-  Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-    Text(
-        label,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+  LabelledField(label, modifier) {
     FilterValue(
-        onClick = { open = true },
-        Modifier.focusRequester(restFocus).semantics { contentDescription = spoken },
+        onClick = dialog::open,
+        Modifier.focusRequester(dialog.returnFocus).semantics { contentDescription = spoken },
     ) {
       Text(text, style = MaterialTheme.typography.labelMedium)
     }
   }
-  if (open) {
-    WheelsDialog(label, axisRange, onRangeChange) {
-      open = false
-      restFocus.requestFocus()
-    }
+  if (dialog.isOpen) {
+    WheelsDialog(label, axisRange, onRangeChange, onClose = dialog::close)
   }
 }
 

@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -104,7 +103,7 @@ private fun FocusButton(
       onClick = onClick,
       modifier = modifier,
       enabled = enabled,
-      scale = ButtonDefaults.scale(focusedScale = 1.05f),
+      scale = ButtonDefaults.scale(focusedScale = FOCUSED_SCALE),
       shape = ButtonDefaults.shape(shape),
       colors =
           ButtonDefaults.colors(
@@ -117,11 +116,7 @@ private fun FocusButton(
           ),
       border =
           ButtonDefaults.border(
-              border =
-                  Border(
-                      BorderStroke(1.dp, if (destructive) colors.error else colors.border),
-                      shape = shape,
-                  ),
+              border = restBorder(if (destructive) colors.error else colors.border, shape),
               focusedBorder = Border.None,
               disabledBorder = Border.None,
           ),
