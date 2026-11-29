@@ -274,8 +274,7 @@ class ResultViewModelTest {
 
   @Test
   fun `steps back and forward through every roll, stopping at both ends`() {
-    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexA) }))
-    val viewModel = ResultViewModel(filters, repository)
+    val viewModel = viewModelWithBatch(3)
     viewModel.rollAgain()
     viewModel.rollAgain()
 
@@ -290,8 +289,7 @@ class ResultViewModelTest {
 
   @Test
   fun `says whether there are rolls before and after the shown one`() {
-    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexA) }))
-    val viewModel = ResultViewModel(filters, repository)
+    val viewModel = viewModelWithBatch(2)
     val ends = { viewModel.uiState.value.let { it.hasPrevious to it.hasNext } }
     assertEquals(false to false, ends())
 
@@ -304,8 +302,7 @@ class ResultViewModelTest {
 
   @Test
   fun `roll again after stepping back adds the new title at the end and shows it`() {
-    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexA) }))
-    val viewModel = ResultViewModel(filters, repository)
+    val viewModel = viewModelWithBatch(3)
     viewModel.rollAgain()
     viewModel.showPrevious()
 
@@ -339,8 +336,7 @@ class ResultViewModelTest {
 
   @Test
   fun `a roll that lands while stepped back leaves the earlier title on screen`() {
-    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexA) }))
-    val viewModel = ResultViewModel(filters, repository)
+    val viewModel = viewModelWithBatch(2)
     repository.holdSeen()
     viewModel.rollAgain()
     viewModel.showPrevious()
@@ -354,8 +350,7 @@ class ResultViewModelTest {
 
   @Test
   fun `roll again while stepped back during a roll shows that roll without starting another`() {
-    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexA) }))
-    val viewModel = ResultViewModel(filters, repository)
+    val viewModel = viewModelWithBatch(3)
     repository.holdSeen()
     viewModel.rollAgain()
     viewModel.showPrevious()
@@ -366,6 +361,11 @@ class ResultViewModelTest {
 
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
     assertEquals(listOf("tt0", "tt1").map(::TitleId), repository.seenRequests)
+  }
+
+  private fun viewModelWithBatch(size: Int): ResultViewModel {
+    repository.respond(ApiResult.Success(List(size) { fakeTitle(it, plexUrl = plexA) }))
+    return ResultViewModel(filters, repository)
   }
 
   private fun shownTitle(viewModel: ResultViewModel): TitleId {

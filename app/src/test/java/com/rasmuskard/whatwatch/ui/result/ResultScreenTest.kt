@@ -344,10 +344,11 @@ class ResultScreenTest {
   }
 
   private fun misfits(title: Title, vararg arrows: String): List<String> =
-      listOf(title.name, title.plot!!, "Roll again", "Watch trailer", "Open in Plex").filter {
-        val text = composeTestRule.onNodeWithText(it, useUnmergedTree = true)
-        text.isOutsideSafeArea() || text.isCutByItsBox()
-      } + arrows.filter { composeTestRule.onNodeWithContentDescription(it).isOutsideSafeArea() }
+      listOf(title.name, requireNotNull(title.plot), "Roll again", "Watch trailer", "Open in Plex")
+          .filter {
+            val text = composeTestRule.onNodeWithText(it, useUnmergedTree = true)
+            text.isOutsideSafeArea() || text.isCutByItsBox()
+          } + arrows.filter { composeTestRule.onNodeWithContentDescription(it).isOutsideSafeArea() }
 
   private fun showPlexTitle() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
