@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import android.view.KeyEvent
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -13,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -22,6 +24,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -29,7 +32,9 @@ class FiltersScreenTest {
   @get:Rule
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
-  private val viewModel = FiltersViewModel()
+  private val store = InMemoryFilterPresetStore()
+  private val viewModel = FiltersViewModel(store)
+  private val rolled = mutableListOf<Filters>()
 
   @Test
   fun `turns movies off in 1 press, and a press on TV shows, the only kind left, keeps it on`() {
@@ -39,7 +44,7 @@ class FiltersScreenTest {
 
     composeTestRule.onNodeWithText("Movies").assertIsNotSelected()
     composeTestRule.onNodeWithText("TV shows").assertIsSelected().assertIsFocused()
-    assertEquals(TitleKinds.Shows, viewModel.filters.value.kinds)
+    assertEquals(TitleKinds.Shows, viewModel.uiState.value.filters.kinds)
   }
 
   @Test
@@ -50,12 +55,12 @@ class FiltersScreenTest {
     press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
     press(listOf(Key.DirectionRight, Key.DirectionDown))
 
-    assertEquals(Bounds(min = 1965, max = currentYear - 1), viewModel.filters.value.years)
+    assertEquals(Bounds(min = 1965, max = currentYear - 1), viewModel.uiState.value.filters.years)
 
     press(listOf(Key.DirectionUp))
 
     composeTestRule.onNodeWithText("No maximum").assertIsDisplayed()
-    assertEquals(Bounds(min = 1965, max = null), viewModel.filters.value.years)
+    assertEquals(Bounds(min = 1965, max = null), viewModel.uiState.value.filters.years)
   }
 
   @Test
@@ -72,7 +77,7 @@ class FiltersScreenTest {
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
     composeTestRule.onNodeWithText("Movies").assertIsSelected()
     composeTestRule.onNodeWithText("5,000 votes or more").assertIsDisplayed()
-    assertEquals(Filters.Default, viewModel.filters.value)
+    assertEquals(Filters.Default, viewModel.uiState.value.filters)
   }
 
   @Test
@@ -100,7 +105,7 @@ class FiltersScreenTest {
     press(List(6) { Key.DirectionDown } + Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
-    assertEquals(emptyMap<String, GenreChoice>(), viewModel.filters.value.genres)
+    assertEquals(emptyMap<String, GenreChoice>(), viewModel.uiState.value.filters.genres)
 
     press(listOf(Key.DirectionCenter))
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
@@ -108,7 +113,45 @@ class FiltersScreenTest {
     composeTestRule.onNodeWithText("Any genre").assertIsFocused()
   }
 
-  private val rolled = mutableListOf<Filters>()
+  @Test
+  fun `saves and loads a changed preset in 11 presses without rolling`() {
+    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
+    showScreen()
+
+    press(List(7) { Key.DirectionDown } + Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
+    press(listOf(Key.DirectionCenter))
+    composeTestRule.onNodeWithText("Preset 1").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
+
+    viewModel.update(Filters.Default)
+    composeTestRule.waitForIdle()
+
+    press(listOf(Key.DirectionDown, Key.DirectionCenter))
+
+    composeTestRule.onNodeWithText("Saved presets").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    composeTestRule.onNodeWithText("TV shows").assertIsSelected()
+    composeTestRule.onNodeWithText("Movies").assertIsNotSelected()
+    assertEquals(emptyList<Filters>(), rolled)
+  }
+
+  @Test
+  fun `opens an empty presets dialog in 8 presses and back returns focus to Presets`() {
+    showScreen()
+
+    press(List(7) { Key.DirectionDown } + Key.DirectionCenter)
+
+    composeTestRule.onNodeWithText("Saved presets").assertIsDisplayed()
+    composeTestRule.onNodeWithText("No saved presets yet.").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
+
+    pressBack()
+
+    composeTestRule.onNodeWithText("Saved presets").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    assertEquals(Filters.Default, viewModel.uiState.value.filters)
+  }
 
   private fun showScreen() {
     composeTestRule.setContent {
@@ -117,4 +160,11 @@ class FiltersScreenTest {
   }
 
   private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
+
+  private fun pressBack() {
+    val dialog = ShadowDialog.getLatestDialog()
+    dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
+    dialog.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
+    composeTestRule.waitForIdle()
+  }
 }

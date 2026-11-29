@@ -62,6 +62,11 @@
     <string name="filters_genres">Genres</string>
     <string name="filters_roll">Roll</string>
     <string name="filters_reset">Reset filters</string>
+    <string name="filters_presets">Presets</string>
+    <string name="presets_heading">Saved presets</string>
+    <string name="presets_save">Save current filters</string>
+    <string name="presets_empty">No saved presets yet.</string>
+    <string name="presets_name">Preset %1$d</string>
     <string name="result_poster">Poster of %1$s</string>
     <string name="result_roll_again">Roll again</string>
     <string name="result_open_in_plex">Open in Plex</string>
