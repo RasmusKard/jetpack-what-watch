@@ -107,8 +107,6 @@ private fun Context.openUrl(url: String): Boolean =
 
 /**
  * Left and right call [ResultActions.onPrevious] and [ResultActions.onNext] and never move focus.
- * The screen holds focus itself while the page has no button, so the keys still work while a roll
- * loads.
  */
 @Composable
 fun ResultScreen(

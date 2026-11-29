@@ -29,10 +29,7 @@ sealed interface ResultPage {
   data class Failed(val error: ApiError) : ResultPage
 }
 
-/**
- * Every roll so far, oldest first, and the [index] of the one on screen. Only the last page can be
- * other than [ResultPage.Showing].
- */
+/** Every roll so far, oldest first, and the [index] of the one on screen. */
 data class ResultUiState(val pages: List<ResultPage>, val index: Int) {
   val page: ResultPage
     get() = pages[index]
