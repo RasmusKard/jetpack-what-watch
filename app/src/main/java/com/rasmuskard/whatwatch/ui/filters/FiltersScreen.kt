@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui.filters
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -14,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -33,11 +35,14 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
+import com.rasmuskard.whatwatch.ui.component.PosterWall
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val PresetListMaxHeight = 240.dp
+
+private val RightHalf = Modifier.fillMaxHeight().fillMaxWidth(fraction = 0.5f)
 
 data class PresetActions(val onSave: () -> Unit, val onLoad: (FilterPreset) -> Unit)
 
@@ -71,7 +76,10 @@ fun FiltersScreen(
   val filters = state.filters
   val rollFocus = remember { FocusRequester() }
   LaunchedEffect(Unit) { rollFocus.requestFocus() }
-  ScreenFrame(modifier) {
+  ScreenFrame(
+      modifier,
+      backdrop = { PosterWall(Modifier.align(Alignment.CenterEnd).then(RightHalf)) },
+  ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       FilterColumn(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
       Surface(

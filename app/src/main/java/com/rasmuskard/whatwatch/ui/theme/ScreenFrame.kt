@@ -10,9 +10,16 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 
-/** Fills the screen with the theme background and keeps [content] inside the TV safe area. */
+/**
+ * Fills the screen with the theme background and keeps [content] inside the TV safe area.
+ * [backdrop] draws behind [content] across the whole screen, safe area included.
+ */
 @Composable
-fun ScreenFrame(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun ScreenFrame(
+    modifier: Modifier = Modifier,
+    backdrop: @Composable BoxScope.() -> Unit = {},
+    content: @Composable BoxScope.() -> Unit,
+) {
   Surface(
       modifier = modifier.fillMaxSize(),
       colors =
@@ -21,6 +28,7 @@ fun ScreenFrame(modifier: Modifier = Modifier, content: @Composable BoxScope.() 
               contentColor = MaterialTheme.colorScheme.onBackground,
           ),
   ) {
+    Box(Modifier.fillMaxSize(), content = backdrop)
     Box(
         modifier =
             Modifier.fillMaxSize()

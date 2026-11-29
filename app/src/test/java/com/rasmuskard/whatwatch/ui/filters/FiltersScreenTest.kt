@@ -1,11 +1,15 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
@@ -22,6 +27,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.Text
+import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.AllGenres
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
@@ -31,7 +37,10 @@ import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.navigation.Route
+import com.rasmuskard.whatwatch.ui.colorsIn
+import com.rasmuskard.whatwatch.ui.component.POSTER_WALL_TAG
 import com.rasmuskard.whatwatch.ui.pressRemote
+import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -48,6 +57,8 @@ import org.robolectric.annotation.GraphicsMode
 class FiltersScreenTest {
   @get:Rule
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
+
+  @get:Rule val noWallFromApi = FakeImageLoaderRule(fails = { true })
 
   private val store = InMemoryFilterPresetStore()
   private val lastFilters = InMemoryLastFiltersStore()
@@ -359,6 +370,40 @@ class FiltersScreenTest {
     assertEquals(emptyList<String>(), cut)
   }
 
+  @Test
+  fun `shows placeholder posters to the right edge without an API wall, and no text over them outside the panel`() {
+    viewModel.update(Filters.Default.copy(genres = wideGenres))
+    showScreen()
+    val pixels = composeTestRule.screenPixels()
+    val safeAreaWidth = pixels.width * 48 / 960
+
+    val rightMargin = pixels.colorsIn(pixels.width - safeAreaWidth until pixels.width, rows(pixels))
+    val leftMargin = pixels.colorsIn(0 until safeAreaWidth, rows(pixels))
+    val panel =
+        listOf("Roll", "Presets", "Reset filters")
+            .map { composeTestRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
+            .reduce { a, b ->
+              Rect(
+                  minOf(a.left, b.left),
+                  minOf(a.top, b.top),
+                  maxOf(a.right, b.right),
+                  maxOf(a.bottom, b.bottom),
+              )
+            }
+    val wall = composeTestRule.onNodeWithTag(POSTER_WALL_TAG).fetchSemanticsNode().boundsInRoot
+    val textOverWall =
+        composeTestRule
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+            .fetchSemanticsNodes()
+            .filter { it.boundsInRoot.overlaps(wall) && !panel.contains(it.boundsInRoot) }
+            .map { it.config[SemanticsProperties.Text] }
+
+    assertTrue("only ${rightMargin.size} colours", rightMargin.size > 2)
+    assertEquals(1, leftMargin.size)
+    assertEquals(emptyList<Any>(), textOverWall)
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+  }
+
   private val wideGenres =
       listOf("Adventure", "Animation", "Biography", "Documentary").associateWith {
         GenreChoice.Included
@@ -366,6 +411,11 @@ class FiltersScreenTest {
           listOf("Film-Noir", "Game-Show", "History", "Reality-TV").associateWith {
             GenreChoice.Excluded
           }
+
+  private fun Rect.contains(other: Rect) =
+      other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
+
+  private fun rows(pixels: Bitmap) = 0 until pixels.height step 4
 
   private fun showScreen() {
     composeTestRule.setContent {

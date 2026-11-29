@@ -38,7 +38,7 @@ The screen has three surface levels, each lighter than the one below:
 | A panel on the screen | `surface` |
 | A control or inset on a panel | `surfaceVariant` |
 
-An image that has not loaded shows `surfaceVariant` in its place.
+An image that has not loaded shows `surfaceVariant` in its place. The poster wall behind the filters is the exception: its placeholder posters cycle through `surfaceVariant`, `border`, `tertiaryContainer` and `tertiary`, so they read as different posters and stay clean navy and rust tones when dimmed, and the whole wall is drawn at half opacity.
 
 | Role | Use it for |
 |---|---|

@@ -11,10 +11,11 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
 /**
- * Answers every image request with a blank image, so tests never reach the network. A request for
- * [FAILING_URL] fails instead.
+ * Answers every image request with a blank image, so tests never reach the network. A request whose
+ * data matches [fails], by default only [FAILING_URL], fails instead.
  */
-class FakeImageLoaderRule : TestWatcher() {
+class FakeImageLoaderRule(private val fails: (Any) -> Boolean = { it == FAILING_URL }) :
+    TestWatcher() {
   private val requested = CopyOnWriteArrayList<Any>()
 
   /** The data of every image request made so far, in request order. */
@@ -28,8 +29,8 @@ class FakeImageLoaderRule : TestWatcher() {
               requested.add(chain.request.data)
               null
             }
-            .intercept({ it == FAILING_URL }) {
-              ErrorResult(null, it.request, IOException("$FAILING_URL fails by design"))
+            .intercept(fails) {
+              ErrorResult(null, it.request, IOException("${it.request.data} fails by design"))
             }
             .default(ColorImage())
             .build()
