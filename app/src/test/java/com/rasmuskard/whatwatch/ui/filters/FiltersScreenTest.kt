@@ -16,6 +16,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.data.Bounds
+import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
@@ -37,7 +38,7 @@ class FiltersScreenTest {
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
   private val store = InMemoryFilterPresetStore()
-  private val viewModel = FiltersViewModel(store)
+  private val viewModel = FiltersViewModel(store, FakeTitleRepository())
   private val rolled = mutableListOf<Filters>()
 
   @Test

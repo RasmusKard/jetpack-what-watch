@@ -54,4 +54,14 @@ class LiveApiTest {
         }
     assertEquals(emptyList<Title>(), mismatches)
   }
+
+  @Test
+  fun `production counts titles, and a filter nothing matches counts zero`() = runTest {
+    val everything = repository.matchCount(Filters.Default.copy(minVotes = 0))
+    val nothing =
+        repository.matchCount(Filters.Default.copy(years = Bounds(min = 3000, max = null)))
+
+    assertTrue("Got $everything", everything is ApiResult.Success && everything.value > 200)
+    assertEquals(ApiResult.Success(0), nothing)
+  }
 }

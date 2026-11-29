@@ -1,30 +1,55 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.TitleRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class FiltersUiState(
     val filters: Filters = Filters.Default,
     val presets: List<FilterPreset> = emptyList(),
+    /** How many titles match [filters]; null until known, and when it could not be fetched. */
+    val matchCount: Int? = null,
 )
 
 @HiltViewModel
-class FiltersViewModel @Inject constructor(private val presetStore: FilterPresetStore) :
-    ViewModel() {
+class FiltersViewModel
+@Inject
+constructor(
+    private val presetStore: FilterPresetStore,
+    private val titles: TitleRepository,
+) : ViewModel() {
   private val state = MutableStateFlow(FiltersUiState(presets = presetStore.presets()))
   val uiState: StateFlow<FiltersUiState> = state.asStateFlow()
 
-  fun update(filters: Filters) {
-    state.update { it.copy(filters = filters) }
+  init {
+    viewModelScope.launch {
+      state
+          .map { it.filters }
+          .distinctUntilChanged()
+          .collectLatest { filters ->
+            delay(MATCH_COUNT_DEBOUNCE_MILLIS)
+            val count = (titles.matchCount(filters) as? ApiResult.Success)?.value
+            state.update { if (it.filters == filters) it.copy(matchCount = count) else it }
+          }
+    }
   }
+
+  fun update(filters: Filters) = setFilters(filters)
 
   fun savePreset() {
     val updated = presetStore.add(state.value.filters)
@@ -32,6 +57,14 @@ class FiltersViewModel @Inject constructor(private val presetStore: FilterPreset
   }
 
   fun loadPreset(preset: FilterPreset) {
-    state.update { it.copy(filters = preset.filters) }
+    setFilters(preset.filters)
+  }
+
+  private fun setFilters(filters: Filters) {
+    state.update {
+      if (it.filters == filters) it else it.copy(filters = filters, matchCount = null)
+    }
   }
 }
+
+private const val MATCH_COUNT_DEBOUNCE_MILLIS = 300L

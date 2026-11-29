@@ -408,6 +408,70 @@ class ApiTitleRepositoryTest {
     )
   }
 
+  @Test
+  fun `matchCount reads the total from Content-Range`() = runTest {
+    listOf("0-199/20974" to 20974, "*/0" to 0).forEach { (range, total) ->
+      server.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", range))
+
+      assertEquals(range, ApiResult.Success(total), repository.matchCount(unfiltered))
+    }
+  }
+
+  @Test
+  fun `matchCount asks for an estimated count of the same filters with the device token`() =
+      runTest {
+        val filters =
+            Filters(
+                kinds = TitleKinds.Shows,
+                ratingTenths = Bounds(min = 50, max = 85),
+                years = Bounds(min = 1965, max = null),
+                minVotes = 5_000,
+                genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
+            )
+        val repository = authenticated(FakeDeviceCredentials(storedToken = "jwt"))
+        server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+        repository.randomTitles(filters)
+        val rolled = server.takeRequest().filterQuery()
+        server.enqueue(MockResponse().setHeader("Content-Range", "0-199/20974"))
+
+        repository.matchCount(filters)
+
+        val request = server.takeRequest()
+        assertEquals("HEAD", request.method)
+        assertEquals("/title_full", checkNotNull(request.requestUrl).encodedPath)
+        assertEquals("count=estimated", request.getHeader("Prefer"))
+        assertEquals("Bearer jwt", request.getHeader("Authorization"))
+        assertTrue(rolled.isNotEmpty())
+        assertEquals(rolled, request.filterQuery())
+        assertEquals(2, server.requestCount)
+      }
+
+  @Test
+  fun `matchCount fails on a missing or unreadable Content-Range and on errors`() = runTest {
+    val failures =
+        mapOf(
+            ApiError.Unexpected to
+                listOf(
+                    MockResponse(),
+                    MockResponse().setHeader("Content-Range", "0-199/*"),
+                    MockResponse().setHeader("Content-Range", "garbage"),
+                    MockResponse().setResponseCode(500),
+                ),
+            ApiError.RateLimited to listOf(MockResponse().setResponseCode(429)),
+            ApiError.Unreachable to
+                List(3) { MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST) },
+        )
+
+    failures.forEach { (error, responses) ->
+      responses.forEach { response ->
+        server.enqueue(response)
+
+        assertEquals(ApiResult.Failure(error), repository.matchCount(unfiltered))
+        server.takeRequest()
+      }
+    }
+  }
+
   private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
     responses.forEach(server::enqueue)
 
@@ -419,6 +483,16 @@ class ApiTitleRepositoryTest {
 
   private fun recordedRows() =
       checkNotNull(javaClass.getResource("/data/title_full.json")).readText()
+
+  private fun RecordedRequest.filterQuery() =
+      checkNotNull(requestUrl)
+          .encodedQuery
+          .orEmpty()
+          .split("&")
+          .filterNot {
+            it.substringBefore("=") in setOf("rnd", "order", "limit")
+          }
+          .sorted()
 
   private fun takeRequestUrl() = checkNotNull(server.takeRequest().requestUrl)
 
