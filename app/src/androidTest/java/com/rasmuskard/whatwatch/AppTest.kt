@@ -16,8 +16,8 @@ class AppTest {
   @get:Rule(order = 1) val composeTestRule = createAndroidComposeRule<MainActivity>()
 
   @Test
-  fun startsOnTheFiltersScreenWithMoviesFocused() {
-    composeTestRule.onNodeWithText("Movies").assertIsFocused()
+  fun startsOnTheFiltersScreenWithRollFocused() {
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
     composeTestRule.onNodeWithText("Reset filters").assertIsDisplayed()
   }
 }

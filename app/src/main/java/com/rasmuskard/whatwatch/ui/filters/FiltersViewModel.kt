@@ -6,6 +6,7 @@ import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.LastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -32,8 +33,15 @@ class FiltersViewModel
 constructor(
     private val presetStore: FilterPresetStore,
     private val titles: TitleRepository,
+    private val lastFiltersStore: LastFiltersStore,
 ) : ViewModel() {
-  private val state = MutableStateFlow(FiltersUiState(presets = presetStore.presets()))
+  private val state =
+      MutableStateFlow(
+          FiltersUiState(
+              filters = lastFiltersStore.filters() ?: Filters.Default,
+              presets = presetStore.presets(),
+          ),
+      )
   val uiState: StateFlow<FiltersUiState> = state.asStateFlow()
 
   init {
@@ -49,22 +57,19 @@ constructor(
     }
   }
 
-  fun update(filters: Filters) = setFilters(filters)
+  fun update(filters: Filters) {
+    lastFiltersStore.save(filters)
+    state.update {
+      if (it.filters == filters) it else it.copy(filters = filters, matchCount = null)
+    }
+  }
 
   fun savePreset() {
     val updated = presetStore.add(state.value.filters)
     state.update { it.copy(presets = updated) }
   }
 
-  fun loadPreset(preset: FilterPreset) {
-    setFilters(preset.filters)
-  }
-
-  private fun setFilters(filters: Filters) {
-    state.update {
-      if (it.filters == filters) it else it.copy(filters = filters, matchCount = null)
-    }
-  }
+  fun loadPreset(preset: FilterPreset) = update(preset.filters)
 }
 
 private const val MATCH_COUNT_DEBOUNCE_MILLIS = 300L

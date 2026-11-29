@@ -42,4 +42,14 @@ object DataModule {
           context.getSharedPreferences("filter_presets", Context.MODE_PRIVATE),
           json,
       )
+
+  @Provides
+  fun lastFiltersStore(
+      @ApplicationContext context: Context,
+      json: Json,
+  ): LastFiltersStore =
+      SharedPreferencesLastFiltersStore(
+          context.getSharedPreferences("last_filters", Context.MODE_PRIVATE),
+          json,
+      )
 }

@@ -14,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -86,17 +85,15 @@ fun FiltersScreen(
 ) {
   val newestYear = remember { Year.now().value }
   val filters = state.filters
-  val firstFocus = remember { FocusRequester() }
   val rollFocus = remember { FocusRequester() }
-  var rolled by rememberSaveable { mutableStateOf(false) }
-  LaunchedEffect(Unit) { (if (rolled) rollFocus else firstFocus).requestFocus() }
+  LaunchedEffect(Unit) { rollFocus.requestFocus() }
   val yearAxis = remember(newestYear) { RangeAxis(FIRST_YEAR..newestYear, Int::toString) }
   ScreenFrame(modifier) {
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(FocusGrowthRoom),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-      KindsSection(filters.kinds, firstFocus) { onFiltersChange(filters.copy(kinds = it)) }
+      KindsSection(filters.kinds) { onFiltersChange(filters.copy(kinds = it)) }
       BoundsControl(stringResource(R.string.filters_rating), RatingAxis, filters.ratingTenths) {
         onFiltersChange(filters.copy(ratingTenths = it))
       }
@@ -123,10 +120,7 @@ fun FiltersScreen(
       }
       AppButton(
           stringResource(R.string.filters_roll),
-          onClick = {
-            rolled = true
-            onRoll()
-          },
+          onClick = onRoll,
           modifier = Modifier.focusRequester(rollFocus),
       )
       AppButton(
@@ -224,18 +218,11 @@ private fun FilterSection(label: String, content: @Composable ColumnScope.() -> 
 @Composable
 private fun KindsSection(
     kinds: TitleKinds,
-    firstFocus: FocusRequester,
     onKindsChange: (TitleKinds) -> Unit,
 ) {
   FilterSection(stringResource(R.string.filters_type)) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-      KindChip(
-          R.string.filters_movies,
-          TitleKinds.Movies,
-          kinds,
-          onKindsChange,
-          Modifier.focusRequester(firstFocus),
-      )
+      KindChip(R.string.filters_movies, TitleKinds.Movies, kinds, onKindsChange)
       KindChip(R.string.filters_tv_shows, TitleKinds.Shows, kinds, onKindsChange)
     }
   }
@@ -247,7 +234,6 @@ private fun KindChip(
     kind: TitleKinds,
     kinds: TitleKinds,
     onKindsChange: (TitleKinds) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
   val on = kinds == kind || kinds == TitleKinds.Both
   ToggleChip(
@@ -263,7 +249,6 @@ private fun KindChip(
             },
         )
       },
-      modifier = modifier,
   )
 }
 

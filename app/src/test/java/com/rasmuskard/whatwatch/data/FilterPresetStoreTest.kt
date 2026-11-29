@@ -1,40 +1,21 @@
 package com.rasmuskard.whatwatch.data
 
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class FilterPresetStoreTest {
-  private val preferences =
-      ApplicationProvider.getApplicationContext<Context>()
-          .getSharedPreferences("filter_presets_test", Context.MODE_PRIVATE)
+  private val preferences = clearedPreferences("filter_presets_test")
   private val store = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
-
-  @Before
-  fun clearStorage() {
-    preferences.edit().clear().commit()
-  }
 
   @Test
   fun `a saved filter set reads back through a new store`() {
-    val filters =
-        Filters(
-            kinds = TitleKinds.Shows,
-            ratingTenths = Bounds(min = 62, max = 91),
-            years = Bounds(min = 1970, max = 2005),
-            minVotes = 50_000,
-            genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
-        )
-
-    store.add(filters)
+    store.add(sampleFilters)
 
     val reopened = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
-    assertEquals(listOf(FilterPreset(id = 1, filters = filters)), reopened.presets())
+    assertEquals(listOf(FilterPreset(id = 1, filters = sampleFilters)), reopened.presets())
   }
 
   @Test
