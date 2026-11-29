@@ -77,6 +77,12 @@ The range control specimen shows a rating range and a year range, one above the 
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.RangeControlSpecimenActivity
 ```
 
+The icon specimen shows the six filter icons and the icon of each of the API's 27 genres, each beside its name at text size. Open it with:
+
+```bash
+adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.IconSpecimenActivity
+```
+
 ## Borrow an emulator
 
 Scripts, agents and people that need an Android TV emulator borrow one from `scripts/device/pool.py`. It lends `tv-api36` emulators to one holder at a time, starts each read-only on its own port so several run at once, and keeps it running after it is handed back, so only the first borrow waits for a boot. Every worktree of the repository shares the same leases.
@@ -139,6 +145,14 @@ npm --prefix scripts/theme run generate
 ## Fonts
 
 The app bundles [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) in `app/src/main/res/font`, under the SIL Open Font License 1.1. The licence text ships in the app at `app/src/main/assets/licenses/OFL-atkinsonhyperlegiblenext.txt`.
+
+## Icons
+
+The filter and genre icons are [Tabler Icons](https://tabler.io/icons) in the outline style, under the MIT licence, drawn with a 2.5 stroke instead of Tabler's 2 so they hold up beside 16 sp text on a TV. The licence text ships in the app at `app/src/main/assets/licenses/MIT-tabler-icons.txt`. `scripts/icons/tabler_to_vector.py` lists which Tabler icon each `ic_*` drawable is and rewrites the drawables from an unpacked [`@tabler/icons`](https://www.npmjs.com/package/@tabler/icons) package (3.53.0 gave the current ones):
+
+```bash
+python3 -I scripts/icons/tabler_to_vector.py <path to @tabler/icons>/icons/outline
+```
 
 ## TMDB attribution
 

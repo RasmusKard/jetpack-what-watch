@@ -23,6 +23,9 @@
         <activity
             android:name=".ui.specimen.RangeControlSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.IconSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>
