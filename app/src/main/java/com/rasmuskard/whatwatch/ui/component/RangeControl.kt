@@ -126,9 +126,9 @@ private fun WheelsDialog(
   AppDialog(
       onClose = onClose,
       title = label,
-      modifier = Modifier,
       options =
           DialogOptions(
+              keepToSafeArea = false,
               properties =
                   DialogProperties(
                       usePlatformDefaultWidth = false,

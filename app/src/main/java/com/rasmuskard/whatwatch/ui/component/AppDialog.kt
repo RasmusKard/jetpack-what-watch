@@ -34,6 +34,8 @@ class DialogOptions(
         DialogProperties(usePlatformDefaultWidth = false, scrimAlpha = 0f),
     val contentSpacing: Dp = Spacing.md,
     val columnModifier: Modifier = Modifier,
+    /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
+    val keepToSafeArea: Boolean = true,
 )
 
 /**
@@ -44,11 +46,7 @@ class DialogOptions(
 fun AppDialog(
     onClose: () -> Unit,
     title: String,
-    modifier: Modifier =
-        Modifier.padding(
-            horizontal = Spacing.safeAreaHorizontal,
-            vertical = Spacing.safeAreaVertical,
-        ),
+    modifier: Modifier = Modifier,
     options: DialogOptions = DialogOptions(),
     content: @Composable ColumnScope.(initialFocus: FocusRequester) -> Unit,
 ) {
@@ -62,6 +60,16 @@ fun AppDialog(
               if (event.type == KeyEventType.KeyUp) onClose()
               true
             }
+            .then(
+                if (options.keepToSafeArea) {
+                  Modifier.padding(
+                      horizontal = Spacing.safeAreaHorizontal,
+                      vertical = Spacing.safeAreaVertical,
+                  )
+                } else {
+                  Modifier
+                },
+            )
             .then(modifier),
         contentAlignment = Alignment.Center,
     ) {
