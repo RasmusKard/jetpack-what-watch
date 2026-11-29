@@ -31,6 +31,13 @@ class FilterPresetStoreTest {
   }
 
   @Test
+  fun `reads genres stored as off as missing`() {
+    store.add(Filters.Default.copy(genres = withOffGenre))
+
+    assertEquals(Filters.Default.copy(genres = withoutOffGenre), store.presets().single().filters)
+  }
+
+  @Test
   fun `starts empty when nothing is stored`() {
     assertEquals(emptyList<FilterPreset>(), store.presets())
   }

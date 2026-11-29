@@ -2,7 +2,9 @@ package com.rasmuskard.whatwatch.ui.specimen
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
+import com.rasmuskard.whatwatch.ui.component.MainActionButton
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -53,7 +56,12 @@ private fun ButtonSamples() {
   val openInPlex = stringResource(R.string.specimen_open_in_plex)
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-      AppButton(roll, onClick = { lastPressed = roll }, Modifier.focusRequester(focusRequester))
+      MainActionButton(
+          roll,
+          R.drawable.ic_roll_die,
+          onClick = { lastPressed = roll },
+          Modifier.width(IntrinsicSize.Max).focusRequester(focusRequester),
+      )
       AppButton(reset, onClick = { lastPressed = reset }, enabled = false)
       AppButton(openInPlex, onClick = { lastPressed = openInPlex })
     }

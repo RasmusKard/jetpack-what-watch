@@ -33,6 +33,9 @@ data class Filters(
   }
 }
 
+internal fun Filters.withoutOffGenres(): Filters =
+    copy(genres = genres.filterValues { it != GenreChoice.Off })
+
 /** The API's genres. */
 val AllGenres =
     listOf(

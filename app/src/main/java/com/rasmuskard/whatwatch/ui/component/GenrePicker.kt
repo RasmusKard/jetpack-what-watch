@@ -4,6 +4,7 @@ import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -33,10 +34,11 @@ private const val NAMES_PER_SIDE = 3
 
 /**
  * The genre filter: one focus stop that shows the included genres in one tag and the excluded
- * genres in another, three names each at most. A centre press opens a dialog with a [GenreChip] for
- * each of [genres], in that order; "Done" or back closes it, and "Clear" calls [onClear] to turn
- * every genre off. A genre missing from [choices] is off. A screen reader hears the whole selection
- * in words.
+ * genres in another, three names each at most, with the excluded tag on a second line when both
+ * don't fit the width and a tag's text wrapping inside the tag when it alone doesn't. A centre
+ * press opens a dialog with a [GenreChip] for each of [genres], in that order; "Done" or back
+ * closes it, and "Clear" calls [onClear] to turn every genre off. A genre missing from [choices] is
+ * off. A screen reader hears the whole selection in words.
  */
 @Composable
 fun GenrePicker(
@@ -78,9 +80,10 @@ private fun GenreSummary(
   val description =
       stringResource(R.string.genre_picker_description, spokenSelection(included, excluded))
   FilterValue(onClick, modifier.semantics { contentDescription = description }) {
-    Row(
+    FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
       if (included.isEmpty() && excluded.isEmpty()) {
         Text(
@@ -120,8 +123,6 @@ private fun SummaryTag(look: ChipLook, names: List<String>) {
           text,
           style = MaterialTheme.typography.labelMedium,
           textDecoration = look.textDecoration,
-          maxLines = 1,
-          softWrap = false,
       )
     }
   }

@@ -18,6 +18,7 @@ class SharedPreferencesFilterPresetStore(
             runCatching { json.decodeFromString<List<FilterPreset>>(stored) }.getOrNull()
           }
           .orEmpty()
+          .map { it.copy(filters = it.filters.withoutOffGenres()) }
 
   override fun add(filters: Filters): List<FilterPreset> {
     val saved = presets()

@@ -2,7 +2,7 @@
 
 An Android TV app that ends the "what do we watch tonight" scroll. You set filters on a self-hosted copy of IMDb's title data, then roll one random title at a time with the remote. It is built in Kotlin with [Jetpack Compose for TV](https://developer.android.com/training/tv/get-started/create) and reads titles from `https://api.rkard.ee`.
 
-The app is in early development. It opens on the filters screen, where you choose movies, TV shows or both, a rating range, a year range, the fewest votes a title may have, and genres to include or exclude. Roll opens the result screen with a random title that matches: its poster, facts and plot, Roll again for another, Watch trailer when the title has a YouTube trailer, and Open in Plex when Plex has a link for it. Left and right step back and forward through the titles rolled since you came from the filters, and an arrow at the side of the screen shows when there are more that way. Each title it shows is recorded for this device, so later rolls leave it out, including after a restart; this needs the title server. Back returns to the filters as you left them. You can save the current filters as a numbered preset and load it again later; presets stay on the device across app restarts.
+The app is in early development. It opens on the filters screen, where you choose movies, TV shows or both, a rating range, a year range, the fewest votes a title may have, and genres to include or exclude. A panel on the right holds Roll, Presets and Reset filters, and right on a filter moves to Roll. Roll opens the result screen with a random title that matches: its poster, facts and plot, Roll again for another, Watch trailer when the title has a YouTube trailer, and Open in Plex when Plex has a link for it. Left and right step back and forward through the titles rolled since you came from the filters, and an arrow at the side of the screen shows when there are more that way. Each title it shows is recorded for this device, so later rolls leave it out, including after a restart; this needs the title server. Back returns to the filters as you left them. You can save the current filters as a numbered preset and load it again later; presets stay on the device across app restarts.
 
 ## Stack
 
@@ -148,7 +148,7 @@ The app bundles [Atkinson Hyperlegible Next](https://github.com/googlefonts/atki
 
 ## Icons
 
-The filter and genre icons are [Tabler Icons](https://tabler.io/icons) in the outline style, under the MIT licence, drawn with a 2.5 stroke instead of Tabler's 2 so they hold up beside 16 sp text on a TV. The licence text ships in the app at `app/src/main/assets/licenses/MIT-tabler-icons.txt`. `scripts/icons/tabler_to_vector.py` lists which Tabler icon each `ic_*` drawable is and rewrites the drawables from an unpacked [`@tabler/icons`](https://www.npmjs.com/package/@tabler/icons) package (3.53.0 gave the current ones):
+The filter and genre icons and Roll's die are [Tabler Icons](https://tabler.io/icons) in the outline style, under the MIT licence, drawn with a 2.5 stroke instead of Tabler's 2 so they hold up beside 16 sp text on a TV. The licence text ships in the app at `app/src/main/assets/licenses/MIT-tabler-icons.txt`. `scripts/icons/tabler_to_vector.py` lists which Tabler icon each `ic_*` drawable is and rewrites the drawables from an unpacked [`@tabler/icons`](https://www.npmjs.com/package/@tabler/icons) package (3.53.0 gave the current ones):
 
 ```bash
 python3 -I scripts/icons/tabler_to_vector.py <path to @tabler/icons>/icons/outline
