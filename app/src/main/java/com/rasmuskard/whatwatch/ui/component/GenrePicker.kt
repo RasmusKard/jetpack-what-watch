@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -152,7 +154,7 @@ private fun GenreDialog(
     val firstChip = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstChip.requestFocus() }
     Column(
-        Modifier.padding(Spacing.lg),
+        Modifier.padding(Spacing.lg).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
       Text(
