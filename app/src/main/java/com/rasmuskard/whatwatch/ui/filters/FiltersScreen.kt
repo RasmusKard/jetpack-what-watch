@@ -164,24 +164,16 @@ private fun PresetsDialog(
     onLoad: (FilterPreset) -> Unit,
     onClose: () -> Unit,
 ) {
-  AppDialog(onClose) {
-    val saveFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { saveFocus.requestFocus() }
-    Column(
-        Modifier.padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-      Text(
-          stringResource(R.string.presets_heading),
-          style = MaterialTheme.typography.headlineSmall,
-      )
-      AppButton(
-          stringResource(R.string.presets_save),
-          onClick = onSave,
-          modifier = Modifier.focusRequester(saveFocus),
-      )
-      PresetChoices(presets, onLoad)
-    }
+  AppDialog(
+      onClose = onClose,
+      title = stringResource(R.string.presets_heading),
+  ) { saveFocus ->
+    AppButton(
+        stringResource(R.string.presets_save),
+        onClick = onSave,
+        modifier = Modifier.focusRequester(saveFocus),
+    )
+    PresetChoices(presets, onLoad)
   }
 }
 

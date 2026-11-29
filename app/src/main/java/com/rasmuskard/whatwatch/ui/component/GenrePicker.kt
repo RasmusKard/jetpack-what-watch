@@ -4,14 +4,12 @@ import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -150,35 +148,32 @@ private fun GenreDialog(
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
-  AppDialog(onClose) {
-    val firstChip = remember { FocusRequester() }
-    LaunchedEffect(Unit) { firstChip.requestFocus() }
-    Column(
-        Modifier.padding(Spacing.lg).verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-      Text(
-          stringResource(R.string.genre_picker_heading),
-          style = MaterialTheme.typography.headlineSmall,
-      )
-      ChipGroup {
-        genres.forEachIndexed { index, genre ->
-          GenreChip(
-              genre,
-              choices[genre] ?: GenreChoice.Off,
-              onChoiceChange = { onChoiceChange(genre, it) },
-              modifier = if (index == 0) Modifier.focusRequester(firstChip) else Modifier,
-          )
-        }
-      }
-      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        AppButton(
-            stringResource(R.string.genre_picker_clear),
-            onClick = onClear,
-            destructive = true,
+  AppDialog(
+      onClose = onClose,
+      title = stringResource(R.string.genre_picker_heading),
+      options =
+          DialogOptions(
+              contentSpacing = Spacing.lg,
+              columnModifier = Modifier.verticalScroll(rememberScrollState()),
+          ),
+  ) { firstChip ->
+    ChipGroup {
+      genres.forEachIndexed { index, genre ->
+        GenreChip(
+            genre,
+            choices[genre] ?: GenreChoice.Off,
+            onChoiceChange = { onChoiceChange(genre, it) },
+            modifier = if (index == 0) Modifier.focusRequester(firstChip) else Modifier,
         )
-        AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
       }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+      AppButton(
+          stringResource(R.string.genre_picker_clear),
+          onClick = onClear,
+          destructive = true,
+      )
+      AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
     }
   }
 }
