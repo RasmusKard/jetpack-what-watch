@@ -168,6 +168,29 @@ class ResultViewModelTest {
     )
   }
 
+  @Test
+  fun `a second roll while the next recording is in flight is ignored`() {
+    repository.respond(
+        ApiResult.Success(List(3) { fakeTitle(it, plexUrl = "https://watch.plex.tv/movie/$it") }),
+    )
+    val viewModel = ResultViewModel(filters, repository)
+    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+
+    repository.holdSeen()
+    viewModel.rollAgain()
+    viewModel.rollAgain()
+    repository.releaseSeen()
+
+    assertEquals(TitleId("tt1"), shownTitle(viewModel))
+    assertEquals(listOf(TitleId("tt0"), TitleId("tt1")), repository.seenRequests)
+    assertEquals(listOf(filters), repository.batchRequests)
+
+    viewModel.rollAgain()
+
+    assertEquals(TitleId("tt2"), shownTitle(viewModel))
+    assertEquals(listOf(filters), repository.batchRequests)
+  }
+
   private fun shownTitle(viewModel: ResultViewModel): TitleId {
     val state = viewModel.uiState.value
     check(state is ResultUiState.Showing) { "Expected a shown title, got $state" }

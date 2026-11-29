@@ -1,16 +1,19 @@
 package com.rasmuskard.whatwatch.data
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 
 /**
  * Answers each [randomTitles] call with the next result passed to [respond], each [plexUrl] call
  * with the next result passed to [respondPlex], and each [markSeen] call with the next result
  * passed to [respondSeen], or success when none is queued. Records every [markSeen] id in order.
+ * [holdSeen] makes the next [markSeen] calls suspend until [releaseSeen].
  */
 class FakeTitleRepository : TitleRepository {
   private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
   private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
   private val seenResults = ArrayDeque<ApiResult<Unit>>()
+  private var seenGate: CompletableDeferred<Unit>? = null
 
   val batchRequests = mutableListOf<Filters>()
 
@@ -30,6 +33,15 @@ class FakeTitleRepository : TitleRepository {
     seenResults.addLast(result)
   }
 
+  fun holdSeen() {
+    seenGate = CompletableDeferred()
+  }
+
+  fun releaseSeen() {
+    seenGate?.complete(Unit)
+    seenGate = null
+  }
+
   override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> {
     batchRequests += filters
     return batches.receive()
@@ -42,6 +54,7 @@ class FakeTitleRepository : TitleRepository {
 
   override suspend fun markSeen(id: TitleId): ApiResult<Unit> {
     seenRequests += id
+    seenGate?.await()
     return seenResults.removeFirstOrNull() ?: ApiResult.Success(Unit)
   }
 }

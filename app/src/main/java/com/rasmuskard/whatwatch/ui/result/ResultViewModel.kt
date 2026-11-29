@@ -46,10 +46,11 @@ constructor(
   }
 
   fun rollAgain() {
+    if (roll?.isActive == true && state.value == ResultUiState.Loading) return
     roll?.cancel()
+    state.value = ResultUiState.Loading
     roll = viewModelScope.launch {
       if (unshown.isEmpty()) {
-        state.value = ResultUiState.Loading
         when (val result = repository.randomTitles(filters)) {
           is ApiResult.Failure -> {
             state.value = ResultUiState.Failed(result.error)
