@@ -14,6 +14,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -86,7 +87,9 @@ fun FiltersScreen(
   val newestYear = remember { Year.now().value }
   val filters = state.filters
   val firstFocus = remember { FocusRequester() }
-  LaunchedEffect(Unit) { firstFocus.requestFocus() }
+  val rollFocus = remember { FocusRequester() }
+  var rolled by rememberSaveable { mutableStateOf(false) }
+  LaunchedEffect(Unit) { (if (rolled) rollFocus else firstFocus).requestFocus() }
   val yearAxis = remember(newestYear) { RangeAxis(FIRST_YEAR..newestYear, Int::toString) }
   ScreenFrame(modifier) {
     Column(
@@ -118,7 +121,14 @@ fun FiltersScreen(
             onClear = { onFiltersChange(filters.copy(genres = emptyMap())) },
         )
       }
-      AppButton(stringResource(R.string.filters_roll), onClick = onRoll)
+      AppButton(
+          stringResource(R.string.filters_roll),
+          onClick = {
+            rolled = true
+            onRoll()
+          },
+          modifier = Modifier.focusRequester(rollFocus),
+      )
       AppButton(
           stringResource(R.string.filters_reset),
           onClick = { onFiltersChange(Filters.Default) },
