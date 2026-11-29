@@ -22,7 +22,7 @@ Versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
 ## Build and run
 
-You need a JDK and the Android SDK. Start an Android TV emulator or connect a TV with `adb`, then:
+You need a JDK and the Android SDK. Connect a TV with `adb`, or [borrow an emulator](#borrow-an-emulator) and set `ANDROID_SERIAL` to it, then:
 
 ```bash
 ./gradlew installDebug
@@ -77,12 +77,39 @@ The range control specimen shows a rating range and a year range, one above the 
 adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.RangeControlSpecimenActivity
 ```
 
-## Review the UI press by press
+## Borrow an emulator
 
-`scripts/review/presses.py` presses remote keys on the `tv-api36` emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
+Scripts, agents and people that need an Android TV emulator borrow one from `scripts/device/pool.py`. It lends `tv-api36` emulators to one holder at a time, starts each read-only on its own port so several run at once, and keeps it running after it is handed back, so only the first borrow waits for a boot. Every worktree of the repository shares the same leases.
+
+A `tv-api36` emulator started some other way, without `-read-only`, stops the pool from booting its own. Stop it first.
+
+To run one command on a borrowed emulator:
 
 ```bash
-python3 -I scripts/review/presses.py right right center down
+python3 -I scripts/device/pool.py run -- adb shell getprop ro.build.version.release
+```
+
+`run` sets `ANDROID_SERIAL` to the emulator, which `adb` and Gradle use, renews the lease while the command runs, and hands the emulator back when the command exits.
+
+For a session that spans several commands, take a lease, renew it before it expires, and release it when you are done:
+
+```bash
+python3 -I scripts/device/pool.py acquire          # prints {"serial": ..., "token": ..., "expires": ...}
+export ANDROID_SERIAL=<serial>
+python3 -I scripts/device/pool.py renew <token>
+python3 -I scripts/device/pool.py release <token>
+```
+
+If `renew` reports the lease lost, it expired and the emulator may belong to someone else: stop using it and acquire a new one.
+
+`status` shows each emulator and who holds it, and `stop` stops every emulator that nobody holds. `python3 -I scripts/device/pool.py --help` lists the options.
+
+## Review the UI press by press
+
+`scripts/review/presses.py` presses remote keys on a borrowed emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
+
+```bash
+python3 -I scripts/device/pool.py run -- python3 -I scripts/review/presses.py right right center down
 ```
 
 `python3 -I scripts/review/presses.py --help` lists the presses and options.
@@ -124,6 +151,7 @@ CI runs the same commands:
 npm --prefix scripts/theme ci
 npm --prefix scripts/theme test
 python3 -I -m unittest discover -s scripts/review
+python3 -I -m unittest discover -s scripts/device
 ```
 
 | Task | Checks |
@@ -134,10 +162,11 @@ python3 -I -m unittest discover -s scripts/review
 | `test` | Robolectric UI tests |
 | `assembleRelease` | The R8-shrunk release build |
 | `npm test` | `Color.kt` matches its generator, and the generator matches a Theme Builder export |
-| `unittest` | The press script's own logic, without an emulator |
+| `unittest` of `scripts/review` | The press script's own logic, without an emulator |
+| `unittest` of `scripts/device` | The emulator pool's leases, without an emulator |
 
-The instrumented test needs a running TV emulator or device:
+The instrumented test runs on a borrowed emulator:
 
 ```bash
-./gradlew connectedDebugAndroidTest
+python3 -I scripts/device/pool.py run -- ./gradlew connectedDebugAndroidTest
 ```
