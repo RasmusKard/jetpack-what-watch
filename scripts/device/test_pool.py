@@ -24,6 +24,7 @@ import pool
 pool.adb_devices = lambda: {{}}
 pool.start_emulator = lambda slot, log: subprocess.Popen([sys.executable, "-c", {EMULATOR!r}, "-port", str(slot.port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 pool.boot_completed = lambda serial: True
+pool.uninstall_app = lambda serial: None
 """
 
 CONTENDER = STUBBED + """
@@ -62,6 +63,7 @@ class PoolTest(unittest.TestCase):
         self.directory = pathlib.Path(directory.name)
         self.pool = pool.Pool(self.directory)
         self.devices = {}
+        self.installed = set(SERIALS)
         self.started = []
         self.addCleanup(self.kill_emulators)
 
@@ -75,6 +77,7 @@ class PoolTest(unittest.TestCase):
             "adb_devices": lambda: dict(self.devices),
             "start_emulator": start_emulator,
             "boot_completed": lambda serial: self.devices.get(serial) == "device",
+            "uninstall_app": self.installed.discard,
             "POLL": 0.05,
             "BOOT_TIMEOUT": 30,
         }.items():
@@ -123,6 +126,16 @@ class PoolTest(unittest.TestCase):
         self.pool.release(token)
         self.assertEqual(self.acquire()[0], "emulator-5580")
         self.assertEqual(len(self.started), 1)
+
+    def test_each_lease_starts_without_the_app_and_a_renew_keeps_it(self):
+        serial, token = self.acquire()
+        self.assertNotIn(serial, self.installed)
+        self.installed.add(serial)
+        self.pool.renew(token, 600)
+        self.assertIn(serial, self.installed)
+        self.pool.release(token)
+        self.assertEqual(self.acquire()[0], serial)
+        self.assertNotIn(serial, self.installed)
 
     def interrupt_a_boot(self):
         with mock.patch.object(pool, "boot_completed", mock.Mock(side_effect=KeyboardInterrupt)), self.assertRaises(KeyboardInterrupt):

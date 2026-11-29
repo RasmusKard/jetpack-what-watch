@@ -100,6 +100,8 @@ python3 -I scripts/device/pool.py renew <token>
 python3 -I scripts/device/pool.py release <token>
 ```
 
+Each borrow starts without the app installed, so install your own build first; `presses.py` and `connectedDebugAndroidTest` already do.
+
 If `renew` reports the lease lost, it expired and the emulator may belong to someone else: stop using it and acquire a new one.
 
 `status` shows each emulator and who holds it, and `stop` stops every emulator that nobody holds. `python3 -I scripts/device/pool.py --help` lists the options.

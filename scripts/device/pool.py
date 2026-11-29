@@ -25,6 +25,7 @@ import threading
 import time
 
 AVD = "tv-api36"
+PACKAGE = "com.rasmuskard.whatwatch"
 SIZE = 2
 BASE_PORT = 5580
 BOOT_TIMEOUT = 300
@@ -74,6 +75,13 @@ def start_emulator(slot, log):
 def boot_completed(serial):
     getprop = subprocess.run(["adb", "-s", serial, "shell", "getprop", "sys.boot_completed"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     return getprop.stdout.strip() == "1"
+
+
+def uninstall_app(serial):
+    subprocess.run(["adb", "-s", serial, "uninstall", PACKAGE], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    installed = subprocess.run(["adb", "-s", serial, "shell", "pm", "path", PACKAGE], stdout=subprocess.PIPE, text=True).stdout.strip()
+    if installed:
+        raise PoolError(f"could not uninstall {PACKAGE} from {serial}")
 
 
 def stop_group(child):
@@ -129,7 +137,7 @@ class Pool:
         return None
 
     def acquire(self, ttl, wait, holder):
-        """Lease the first free slot and boot its emulator if it is not running.
+        """Lease the first free slot, boot its emulator if it is not running, and uninstall the app from it.
 
         Waits up to `wait` seconds for a slot to come free. Raises PoolError when
         none does or the emulator fails to boot; the lease is then released.
@@ -146,6 +154,7 @@ class Pool:
         slot, lease = claimed
         try:
             self.boot(slot)
+            uninstall_app(slot.serial)
         except BaseException:
             self.release(lease.token)
             raise
