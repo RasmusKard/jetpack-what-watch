@@ -106,7 +106,8 @@ private fun Context.openUrl(url: String): Boolean =
     }
 
 /**
- * Left and right call [ResultActions.onPrevious] and [ResultActions.onNext] and never move focus.
+ * Left and right only call [ResultActions.onPrevious] and [ResultActions.onNext]. Each page starts
+ * with focus on its first button.
  */
 @Composable
 fun ResultScreen(
