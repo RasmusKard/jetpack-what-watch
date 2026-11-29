@@ -46,9 +46,9 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val HoldStartDelay = 400.milliseconds
-private val HoldIntervals = listOf(150.milliseconds, 75.milliseconds, 30.milliseconds)
-private const val HOLD_STEPS_PER_INTERVAL = 8
+private val HoldStartDelay = 300.milliseconds
+private val HoldIntervals = listOf(60.milliseconds, 35.milliseconds, 20.milliseconds)
+private const val HOLD_STEPS_PER_INTERVAL = 6
 
 private const val SCRIM_ALPHA = 0.6f
 private val WheelMinWidth = 160.dp
