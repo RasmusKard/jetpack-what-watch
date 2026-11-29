@@ -12,24 +12,45 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-sealed interface ResultUiState {
-  data object Loading : ResultUiState
-
+sealed interface ResultPage {
   /** [plexUrl] and [trailerUrl] are null while no such link for [title] is known. */
-  data class Showing(val title: Title, val plexUrl: String?, val trailerUrl: String?) :
-      ResultUiState
+  data class Showing(val title: Title, val plexUrl: String?, val trailerUrl: String?) : ResultPage
 
-  data object NoMatch : ResultUiState
+  sealed interface Status : ResultPage
 
-  data class Failed(val error: ApiError) : ResultUiState
+  data object Loading : Status
+
+  data object NoMatch : Status
+
+  data class Failed(val error: ApiError) : Status
+}
+
+/**
+ * The rolls that found a title, oldest first, then [last], the latest roll when it found none, and
+ * the [index] of the page on screen.
+ */
+data class ResultUiState(
+    val shown: List<ResultPage.Showing>,
+    val last: ResultPage.Status?,
+    val index: Int,
+) {
+  val lastIndex: Int
+    get() = if (last == null) shown.lastIndex else shown.size
+
+  val page: ResultPage
+    get() = shown.getOrNull(index) ?: checkNotNull(last)
+
+  val hasPrevious: Boolean
+    get() = index > 0
+
+  val hasNext: Boolean
+    get() = index < lastIndex
 }
 
 @HiltViewModel(assistedFactory = ResultViewModel.Factory::class)
@@ -39,62 +60,74 @@ constructor(
     @Assisted private val filters: Filters,
     private val repository: TitleRepository,
 ) : ViewModel() {
-  private val state = MutableStateFlow<ResultUiState>(ResultUiState.Loading)
+  private val state = MutableStateFlow(ResultUiState(emptyList(), ResultPage.Loading, index = 0))
   val uiState: StateFlow<ResultUiState> = state.asStateFlow()
 
   private var unshown = emptyList<Title>()
-  private var roll: Job? = null
 
   init {
-    rollAgain()
+    roll()
   }
 
+  /** Shows the roll in progress, or starts a new one at the end of the history. */
   fun rollAgain() {
-    if (roll?.isActive == true && state.value == ResultUiState.Loading) return
-    roll?.cancel()
-    state.value = ResultUiState.Loading
-    roll = viewModelScope.launch {
+    val current = state.value
+    if (current.last == ResultPage.Loading) {
+      state.value = current.copy(index = current.lastIndex)
+      return
+    }
+    state.value = current.copy(last = ResultPage.Loading, index = current.shown.size)
+    roll()
+  }
+
+  fun showPrevious() = step(-1)
+
+  fun showNext() = step(1)
+
+  private fun step(by: Int) = state.update {
+    it.copy(index = (it.index + by).coerceIn(0, it.lastIndex))
+  }
+
+  private fun roll() {
+    viewModelScope.launch {
       if (unshown.isEmpty()) {
         when (val result = repository.randomTitles(filters)) {
-          is ApiResult.Failure -> {
-            state.value = ResultUiState.Failed(result.error)
-            return@launch
-          }
+          is ApiResult.Failure -> return@launch finishRoll(ResultPage.Failed(result.error))
           is ApiResult.Success -> unshown = result.value
         }
       }
-      val title = unshown.firstOrNull()
-      if (title == null) {
-        state.value = ResultUiState.NoMatch
-        return@launch
-      }
+      val title = unshown.firstOrNull() ?: return@launch finishRoll(ResultPage.NoMatch)
       unshown = unshown.drop(1)
-      show(title)
+      val recorded = repository.markSeen(title.id)
+      if (recorded is ApiResult.Failure) return@launch finishRoll(ResultPage.Failed(recorded.error))
+      finishRoll(ResultPage.Showing(title, title.plexUrl, trailerUrl = null))
+      lookUpLinks(title)
     }
   }
 
-  private suspend fun show(title: Title) {
-    val recorded = repository.markSeen(title.id)
-    if (recorded is ApiResult.Failure) {
-      state.value = ResultUiState.Failed(recorded.error)
-      return
+  private fun finishRoll(page: ResultPage) = state.update {
+    when (page) {
+      is ResultPage.Showing -> it.copy(shown = it.shown + page, last = null)
+      is ResultPage.Status -> it.copy(last = page)
     }
-    state.value = ResultUiState.Showing(title, title.plexUrl, trailerUrl = null)
-    coroutineScope {
-      if (title.plexUrl == null) {
-        launch { lookUp(title, repository::plexUrl) { copy(plexUrl = it) } }
-      }
-      launch { lookUp(title, repository::trailerUrl) { copy(trailerUrl = it) } }
+  }
+
+  private fun lookUpLinks(title: Title) {
+    if (title.plexUrl == null) {
+      viewModelScope.launch { lookUp(title.id, repository::plexUrl) { copy(plexUrl = it) } }
     }
+    viewModelScope.launch { lookUp(title.id, repository::trailerUrl) { copy(trailerUrl = it) } }
   }
 
   private suspend fun lookUp(
-      title: Title,
+      id: TitleId,
       find: suspend (TitleId) -> ApiResult<String?>,
-      apply: ResultUiState.Showing.(url: String) -> ResultUiState.Showing,
+      apply: ResultPage.Showing.(url: String) -> ResultPage.Showing,
   ) {
-    val found = (find(title.id) as? ApiResult.Success)?.value ?: return
-    state.update { if (it is ResultUiState.Showing && it.title == title) it.apply(found) else it }
+    val found = (find(id) as? ApiResult.Success)?.value ?: return
+    state.update { current ->
+      current.copy(shown = current.shown.map { if (it.title.id == id) it.apply(found) else it })
+    }
   }
 
   @AssistedFactory
