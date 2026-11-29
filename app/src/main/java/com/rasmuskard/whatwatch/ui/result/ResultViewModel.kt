@@ -46,10 +46,11 @@ constructor(
   }
 
   fun rollAgain() {
+    if (roll?.isActive == true && state.value == ResultUiState.Loading) return
     roll?.cancel()
+    state.value = ResultUiState.Loading
     roll = viewModelScope.launch {
       if (unshown.isEmpty()) {
-        state.value = ResultUiState.Loading
         when (val result = repository.randomTitles(filters)) {
           is ApiResult.Failure -> {
             state.value = ResultUiState.Failed(result.error)
@@ -69,10 +70,16 @@ constructor(
   }
 
   private suspend fun show(title: Title) {
-    state.value = ResultUiState.Showing(title, title.plexUrl)
-    if (title.plexUrl != null) return
-    val found = (repository.plexUrl(title.id) as? ApiResult.Success)?.value ?: return
-    state.value = ResultUiState.Showing(title, found)
+    val recorded = repository.markSeen(title.id)
+    if (recorded is ApiResult.Failure) {
+      state.value = ResultUiState.Failed(recorded.error)
+    } else {
+      state.value = ResultUiState.Showing(title, title.plexUrl)
+      if (title.plexUrl == null) {
+        val found = (repository.plexUrl(title.id) as? ApiResult.Success)?.value
+        if (found != null) state.value = ResultUiState.Showing(title, found)
+      }
+    }
   }
 
   @AssistedFactory

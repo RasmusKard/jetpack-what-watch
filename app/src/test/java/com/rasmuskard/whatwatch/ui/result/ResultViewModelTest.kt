@@ -52,7 +52,23 @@ class ResultViewModelTest {
   }
 
   @Test
-  fun `a roll may repeat a title`() {
+  fun `records each shown title once, in the order shown`() {
+    repository.respond(
+        ApiResult.Success(List(3) { fakeTitle(it, plexUrl = "https://watch.plex.tv/movie/$it") }),
+    )
+    val viewModel = ResultViewModel(filters, repository)
+
+    viewModel.rollAgain()
+    viewModel.rollAgain()
+
+    assertEquals(
+        listOf(TitleId("tt0"), TitleId("tt1"), TitleId("tt2")),
+        repository.seenRequests,
+    )
+  }
+
+  @Test
+  fun `a repeated title is recorded and shown again, leaving exclusion to the server`() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
     val viewModel = ResultViewModel(filters, repository)
@@ -60,6 +76,19 @@ class ResultViewModelTest {
     viewModel.rollAgain()
 
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
+    assertEquals(listOf(TitleId("tt1"), TitleId("tt1")), repository.seenRequests)
+  }
+
+  @Test
+  fun `a failed recording is Failed with no Plex request and no shown title`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
+    repository.respondSeen(ApiResult.Failure(ApiError.RateLimited))
+
+    val viewModel = ResultViewModel(filters, repository)
+
+    assertEquals(ResultUiState.Failed(ApiError.RateLimited), viewModel.uiState.value)
+    assertEquals(listOf(TitleId("tt1")), repository.seenRequests)
+    assertEquals(emptyList<TitleId>(), repository.plexRequests)
   }
 
   @Test
@@ -137,6 +166,29 @@ class ResultViewModelTest {
         ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA),
         viewModel.uiState.value,
     )
+  }
+
+  @Test
+  fun `a second roll while the next recording is in flight is ignored`() {
+    repository.respond(
+        ApiResult.Success(List(3) { fakeTitle(it, plexUrl = "https://watch.plex.tv/movie/$it") }),
+    )
+    val viewModel = ResultViewModel(filters, repository)
+    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+
+    repository.holdSeen()
+    viewModel.rollAgain()
+    viewModel.rollAgain()
+    repository.releaseSeen()
+
+    assertEquals(TitleId("tt1"), shownTitle(viewModel))
+    assertEquals(listOf(TitleId("tt0"), TitleId("tt1")), repository.seenRequests)
+    assertEquals(listOf(filters), repository.batchRequests)
+
+    viewModel.rollAgain()
+
+    assertEquals(TitleId("tt2"), shownTitle(viewModel))
+    assertEquals(listOf(filters), repository.batchRequests)
   }
 
   private fun shownTitle(viewModel: ResultViewModel): TitleId {

@@ -22,7 +22,16 @@ object DataModule {
 
   @Provides fun apiBaseUrl(): HttpUrl = BuildConfig.API_BASE_URL.toHttpUrl()
 
-  @Provides fun titleRepository(repository: ApiTitleRepository): TitleRepository = repository
+  @Provides
+  @Singleton
+  fun titleRepository(repository: ApiTitleRepository): TitleRepository = repository
+
+  @Provides
+  @Singleton
+  fun deviceCredentialsStore(@ApplicationContext context: Context): DeviceCredentialsStore =
+      SharedPreferencesDeviceCredentialsStore(
+          context.getSharedPreferences("device_credentials", Context.MODE_PRIVATE),
+      )
 
   @Provides
   fun filterPresetStore(

@@ -8,6 +8,7 @@ import org.junit.Before
 import org.junit.Test
 
 class LiveApiTest {
+  // Anonymous and read-only: these checks never log in and never record watched titles.
   private val repository =
       ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), DataModule.apiBaseUrl())
 
