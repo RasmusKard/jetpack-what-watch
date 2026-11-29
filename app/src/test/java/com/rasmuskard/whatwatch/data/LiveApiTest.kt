@@ -35,9 +35,9 @@ class LiveApiTest {
                 minVotes = 10_000,
                 genres =
                     mapOf(
-                        "Drama" to GenreChoice.Included,
-                        "Sci-Fi" to GenreChoice.Included,
-                        "Comedy" to GenreChoice.Excluded,
+                        Genre.Drama to GenreChoice.Included,
+                        Genre.SciFi to GenreChoice.Included,
+                        Genre.Comedy to GenreChoice.Excluded,
                     ),
             ),
         )
@@ -49,8 +49,8 @@ class LiveApiTest {
               it.rating in 7.0..9.5 &&
               it.year in 1990..2020 &&
               it.votes >= 10_000 &&
-              it.genres.any { genre -> genre in setOf("Drama", "Sci-Fi") } &&
-              "Comedy" !in it.genres
+              it.genres.any { genre -> genre in setOf(Genre.Drama, Genre.SciFi) } &&
+              Genre.Comedy !in it.genres
         }
     assertEquals(emptyList<Title>(), mismatches)
   }

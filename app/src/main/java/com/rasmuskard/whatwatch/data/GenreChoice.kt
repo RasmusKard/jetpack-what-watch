@@ -1,5 +1,8 @@
 package com.rasmuskard.whatwatch.data
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class GenreChoice {
   Off,
   Included,

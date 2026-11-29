@@ -15,8 +15,20 @@ val sampleFilters =
         ratingTenths = Bounds(min = 62, max = 91),
         years = Bounds(min = 1970, max = 2005),
         minVotes = 50_000,
-        genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
+        genres = mapOf(Genre.Drama to GenreChoice.Included, Genre.Horror to GenreChoice.Excluded),
     )
 
-val withOffGenre = mapOf("Drama" to GenreChoice.Off, "Horror" to GenreChoice.Excluded)
-val withoutOffGenre = mapOf("Horror" to GenreChoice.Excluded)
+/**
+ * [Filters.Default] as JSON with [genres] as the stored genre choices, which may hold choices that
+ * [Filters] itself no longer allows.
+ */
+fun storedDefaultFilters(genres: String): String =
+    """{"kinds":"Both","ratingTenths":{"min":50,"max":null},"years":{"min":1965,"max":null},""" +
+        """"minVotes":5000,"genres":$genres}"""
+
+/** Drama stored as off, as an older build did, and a genre this build does not know. */
+const val STORED_OFF_AND_UNKNOWN_GENRES =
+    """{"Drama":"Off","Horror":"Excluded","Not-A-Genre":"Included"}"""
+
+/** What [STORED_OFF_AND_UNKNOWN_GENRES] reads as. */
+val readableGenres = mapOf(Genre.Horror to GenreChoice.Excluded)

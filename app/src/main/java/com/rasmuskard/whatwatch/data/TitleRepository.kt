@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.data
 
 import java.io.IOException
-import java.math.BigDecimal
 import javax.inject.Inject
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
@@ -16,6 +15,7 @@ import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
@@ -59,7 +59,7 @@ constructor(
 
   override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = apiResult {
     val r = Random.nextDouble().toBigDecimal().toPlainString()
-    val titles = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+    val titles = baseUrl.titles(filters)
     val above = fetch(titles, "gt.$r", BATCH_SIZE)
     val missing = BATCH_SIZE - above.size
     val below =
@@ -69,7 +69,7 @@ constructor(
   }
 
   override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
-    val url = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+    val url = baseUrl.titles(filters)
     callAuthorized(Response::total) { token ->
       Request.Builder().url(url).head().header("Prefer", "count=estimated").bearer(token).build()
     }
@@ -84,7 +84,7 @@ constructor(
     if (credentials == null) return ApiResult.Failure(ApiError.Unexpected)
     return apiResult {
       val url = baseUrl.newBuilder().addPathSegment("watched").build()
-      val body = json.encodeToString(listOf(WatchedTitle(id.value))).toRequestBody(JsonMediaType)
+      val body = json.body(listOf(WatchedTitle(id)))
       callAuthorized(Response::text) { token ->
         Request.Builder()
             .url(url)
@@ -99,8 +99,7 @@ constructor(
 
   private suspend fun titleLink(rpc: String, id: TitleId): ApiResult<String?> = apiResult {
     val url = baseUrl.newBuilder().addPathSegments(rpc).build()
-    val body = json.encodeToString(TitleLinkRequest(id)).toRequestBody(JsonMediaType)
-    json.decodeFromString<String?>(client.call(Request.Builder().url(url).post(body).build()))
+    json.decodeFromString<String?>(client.post(url, json.body(TitleLinkRequest(id))))
   }
 
   private suspend fun fetch(titles: HttpUrl, rnd: String, limit: Int): List<Title> {
@@ -120,7 +119,10 @@ constructor(
   }
 
   /** Runs [build] with this device's token, replacing the token once when the server rejects it. */
-  private suspend fun <T> callAuthorized(read: (Response) -> T, build: (String?) -> Request): T {
+  private suspend fun <T> callAuthorized(
+      read: (Response) -> T,
+      build: (AuthToken?) -> Request,
+  ): T {
     val credentials = credentials ?: return client.call(build(null), read)
     val current = token(credentials, rejected = null)
     return try {
@@ -131,23 +133,24 @@ constructor(
     }
   }
 
-  private suspend fun token(credentials: DeviceCredentialsStore, rejected: String?): String =
+  private suspend fun token(credentials: DeviceCredentialsStore, rejected: AuthToken?): AuthToken =
       loginLock.withLock {
         credentials.token()?.takeIf { it != rejected } ?: login(credentials)
       }
 
-  private suspend fun login(credentials: DeviceCredentialsStore): String {
+  private suspend fun login(credentials: DeviceCredentialsStore): AuthToken {
     val url = baseUrl.newBuilder().addPathSegments("rpc/device_login").build()
-    val body =
-        json.encodeToString(DeviceLoginRequest(credentials.deviceId())).toRequestBody(JsonMediaType)
-    val token =
-        json.decodeFromString<String>(client.call(Request.Builder().url(url).post(body).build()))
+    val body = json.body(DeviceLoginRequest(credentials.deviceId()))
+    val response = client.post(url, body)
+    val token = AuthToken(json.decodeFromString<String>(response))
     credentials.setToken(token)
     return token
   }
 }
 
-private suspend fun OkHttpClient.call(request: Request): String = call(request, Response::text)
+/** Posts [body] to [url] and returns the response body as text. */
+private suspend fun OkHttpClient.post(url: HttpUrl, body: RequestBody): String =
+    call(Request.Builder().url(url).post(body).build(), Response::text)
 
 private suspend fun <T> OkHttpClient.call(request: Request, read: (Response) -> T): T =
     withContext(Dispatchers.IO) {
@@ -164,12 +167,16 @@ private fun Response.total(): Int =
 
 @Serializable private data class TitleLinkRequest(@SerialName("p_tconst") val id: TitleId)
 
-@Serializable private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: String)
+@Serializable
+private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: DeviceId)
 
-@Serializable private data class WatchedTitle(@SerialName("tconst") val id: String)
+@Serializable private data class WatchedTitle(@SerialName("tconst") val id: TitleId)
 
-private fun Request.Builder.bearer(token: String?) = apply {
-  if (token != null) header("Authorization", "Bearer $token")
+private inline fun <reified T> Json.body(value: T): RequestBody =
+    encodeToString(value).toRequestBody(JsonMediaType)
+
+private fun Request.Builder.bearer(token: AuthToken?) = apply {
+  if (token != null) header("Authorization", "Bearer ${token.value}")
 }
 
 private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
@@ -185,38 +192,6 @@ private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
       ApiResult.Failure(ApiError.Unexpected)
     }
 
-private fun HttpUrl.Builder.addFilters(filters: Filters) = apply {
-  when (filters.kinds) {
-    TitleKinds.Movies -> addQueryParameter("titleType", "not.in.$SHOW_TYPES")
-    TitleKinds.Shows -> addQueryParameter("titleType", "in.$SHOW_TYPES")
-    TitleKinds.Both -> Unit
-  }
-  addBounds("averageRating", filters.ratingTenths) {
-    BigDecimal.valueOf(it.toLong(), 1).toPlainString()
-  }
-  addBounds("startYear", filters.years, Int::toString)
-  if (filters.minVotes > 0) addQueryParameter("numVotes", "gte.${filters.minVotes}")
-  addGenres("ov", filters.genres, GenreChoice.Included)
-  addGenres("not.ov", filters.genres, GenreChoice.Excluded)
-}
-
-private fun HttpUrl.Builder.addBounds(column: String, bounds: Bounds, text: (Int) -> String) {
-  bounds.min?.let { addQueryParameter(column, "gte.${text(it)}") }
-  bounds.max?.let { addQueryParameter(column, "lte.${text(it)}") }
-}
-
-private fun HttpUrl.Builder.addGenres(
-    operator: String,
-    genres: Map<String, GenreChoice>,
-    choice: GenreChoice,
-) {
-  val chosen = genres.filterValues { it == choice }.keys
-  if (chosen.isNotEmpty()) {
-    addQueryParameter("genres", chosen.joinToString(",", "$operator.{", "}"))
-  }
-}
-
-private const val SHOW_TYPES = "(tvSeries,tvMiniSeries)"
 private const val BATCH_SIZE = 20
 private const val MIN_LIMIT = 2
 private const val HTTP_UNAUTHORIZED = 401

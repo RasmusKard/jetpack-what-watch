@@ -19,6 +19,7 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
@@ -316,7 +317,7 @@ class ResultScreenTest {
         fakeTitle(1, name = "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb")
             .copy(
                 runtimeMinutes = 95,
-                genres = listOf("Comedy", "War", "Drama", "Thriller"),
+                genres = listOf(Genre.Comedy, Genre.War, Genre.Drama, Genre.Thriller),
                 plot = "A general who has lost his mind orders a nuclear strike. ".repeat(6),
             )
     val usual = long.copy(id = TitleId("tt2"), name = "The Shawshank Redemption: Director's Cut")

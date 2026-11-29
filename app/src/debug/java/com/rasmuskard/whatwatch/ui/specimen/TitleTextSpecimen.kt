@@ -15,6 +15,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleType
@@ -57,7 +58,7 @@ private enum class TitleSample(@StringRes val label: Int, val title: Title) {
           runtimeMinutes = 75,
           rating = 6.0,
           votes = 52,
-          genres = listOf("Action", "Adventure", "Drama"),
+          genres = listOf(Genre.Action, Genre.Adventure, Genre.Drama),
           plot =
               "Thomas Dekker is a diamond cutter attempting to reclaim his right to a portion of " +
                   "a rubber empire in the early part of the twentieth century. Tom travels to " +
@@ -82,7 +83,7 @@ private enum class TitleSample(@StringRes val label: Int, val title: Title) {
           runtimeMinutes = 142,
           rating = 9.3,
           votes = 3_100_000,
-          genres = listOf("Drama"),
+          genres = listOf(Genre.Drama),
           plot =
               "A banker sentenced to life for a murder he says he did not commit befriends a " +
                   "fellow prisoner over two decades.",
@@ -100,7 +101,7 @@ private enum class TitleSample(@StringRes val label: Int, val title: Title) {
           runtimeMinutes = 95,
           rating = 8.4,
           votes = 550_000,
-          genres = listOf("Comedy", "War"),
+          genres = listOf(Genre.Comedy, Genre.War),
           plot =
               "A general who has lost his mind orders a nuclear strike on the Soviet Union, and " +
                   "the President, his advisers and a British officer try to call the bombers " +

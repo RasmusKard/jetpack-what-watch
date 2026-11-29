@@ -11,7 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.core.view.drawToBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rasmuskard.whatwatch.data.AllGenres
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -29,7 +29,7 @@ class IconSpecimenTest {
   @get:Rule
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
-  private val names = FilterIcon.entries.map { it.name } + AllGenres
+  private val names = FilterIcon.entries.map { it.name } + Genre.entries.map { it.apiName }
 
   @Test
   fun `shows every icon's name whole and inside the safe area`() {

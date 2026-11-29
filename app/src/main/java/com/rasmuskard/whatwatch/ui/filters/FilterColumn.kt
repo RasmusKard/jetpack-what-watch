@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -16,15 +15,13 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.stringResource
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.data.AllGenres
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
+import com.rasmuskard.whatwatch.ui.component.LabelledField
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
@@ -73,7 +70,7 @@ internal fun FilterColumn(
         onBoundsChange = { onFiltersChange(filters.copy(years = it)) },
         modifier = toRoll,
     )
-    FilterSection(stringResource(R.string.filters_votes)) {
+    LabelledField(stringResource(R.string.filters_votes)) {
       VotesSlider(
           filters.minVotes,
           onVotesChange = { onFiltersChange(filters.copy(minVotes = it)) },
@@ -81,16 +78,11 @@ internal fun FilterColumn(
           step = VOTES_STEP,
       )
     }
-    FilterSection(stringResource(R.string.filters_genres)) {
+    LabelledField(stringResource(R.string.filters_genres)) {
       GenrePicker(
-          AllGenres,
+          Genre.entries,
           filters.genres,
-          onChoiceChange = { genre, choice ->
-            val genres =
-                if (choice == GenreChoice.Off) filters.genres - genre
-                else filters.genres + (genre to choice)
-            onFiltersChange(filters.copy(genres = genres))
-          },
+          onChoiceChange = { genre, choice -> onFiltersChange(filters.withGenre(genre, choice)) },
           onClear = { onFiltersChange(filters.copy(genres = emptyMap())) },
           modifier = toRoll,
       )
@@ -99,23 +91,11 @@ internal fun FilterColumn(
 }
 
 @Composable
-private fun FilterSection(label: String, content: @Composable ColumnScope.() -> Unit) {
-  Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-    Text(
-        label,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    content()
-  }
-}
-
-@Composable
 private fun KindsSection(
     kinds: TitleKinds,
     onKindsChange: (TitleKinds) -> Unit,
 ) {
-  FilterSection(stringResource(R.string.filters_type)) {
+  LabelledField(stringResource(R.string.filters_type)) {
     Row(
         Modifier.focusProperties { up = FocusRequester.Cancel },
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
