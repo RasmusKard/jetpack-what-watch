@@ -256,7 +256,7 @@ class Pool:
             with self.locked(slot):
                 if self.lease(slot) is None and (pid := self.emulator(slot)) is not None:
                     with contextlib.suppress(ProcessLookupError):
-                        os.killpg(pid, signal.SIGTERM)
+                        os.kill(pid, signal.SIGTERM)
                     while self.emulator(slot) is not None:
                         time.sleep(POLL)
                     yield slot.serial

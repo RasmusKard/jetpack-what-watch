@@ -187,15 +187,18 @@ class PoolTest(unittest.TestCase):
                 self.assertTrue(all(line.endswith("free") for line in self.pool.status()))
 
     def test_run_stops_the_command_when_its_lease_is_lost(self):
+        started = self.directory / "started"
+
         def take_the_lease_away():
-            while (lease := self.pool.lease(pool.SLOTS[0])) is None:
+            while not started.exists():
                 time.sleep(0.01)
-            self.pool.release(lease.token)
+            self.pool.release(self.pool.lease(pool.SLOTS[0]).token)
 
         threading.Thread(target=take_the_lease_away).start()
         began = time.monotonic()
+        command = f"import pathlib, time; pathlib.Path({str(started)!r}).touch(); time.sleep(30)"
         with contextlib.redirect_stderr(io.StringIO()) as stderr:
-            status = self.pool.run([sys.executable, "-c", "import time; time.sleep(30)"], 0.3, 0, "test")
+            status = self.pool.run([sys.executable, "-c", command], 0.3, 0, "test")
         self.assertEqual(status, pool.LEASE_LOST)
         self.assertLess(time.monotonic() - began, 10)
         self.assertIn("Lease lost", stderr.getvalue())
@@ -222,6 +225,34 @@ class PoolTest(unittest.TestCase):
         stopped = [(serial, free.poll() is not None) for serial in self.pool.stop()]
         self.assertEqual(stopped, [("emulator-5582", True)])
         self.assertIsNone(held.poll())
+
+    def test_stop_leaves_running_a_helper_the_emulator_started_for_every_emulator(self):
+        helper_pid = self.directory / "helper.pid"
+        with_helper = (
+            "import pathlib, subprocess, sys; "
+            f"pathlib.Path({str(helper_pid)!r}).write_text(str(subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']).pid)); "
+            + EMULATOR
+        )
+
+        def start_emulator(slot, log):
+            emulator = subprocess.Popen([sys.executable, "-c", with_helper, "-port", str(slot.port)], start_new_session=True)
+            self.started.append(emulator)
+            self.devices[slot.serial] = "device"
+            return emulator
+
+        with mock.patch.object(pool, "start_emulator", start_emulator):
+            _, token = self.acquire()
+        self.assertTrue(eventually(lambda: helper_pid.exists() and helper_pid.read_text()))
+        helper = int(helper_pid.read_text())
+
+        def kill_helper():
+            with contextlib.suppress(ProcessLookupError):
+                os.kill(helper, signal.SIGKILL)
+
+        self.addCleanup(kill_helper)
+        self.pool.release(token)
+        self.assertEqual(list(self.pool.stop()), ["emulator-5580"])
+        self.assertFalse(gone(helper), "stop also stopped the emulator's helper")
 
     def test_processes_acquiring_at_once_get_distinct_emulators_or_fail(self):
         start = str(time.time() + 1)
