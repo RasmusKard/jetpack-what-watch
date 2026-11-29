@@ -4,10 +4,8 @@ import android.icu.text.ListFormatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -24,19 +22,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val NAMES_PER_SIDE = 3
-private const val SCRIM_ALPHA = 0.6f
 
 /**
  * The genre filter: one focus stop that shows the included genres in one tag and the excluded
@@ -155,54 +148,34 @@ private fun GenreDialog(
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
-  val colors = MaterialTheme.colorScheme
-  Dialog(
-      onDismissRequest = onClose,
-      properties = DialogProperties(usePlatformDefaultWidth = false, scrimAlpha = 0f),
-  ) {
+  AppDialog(onClose) {
     val firstChip = remember { FocusRequester() }
     LaunchedEffect(Unit) { firstChip.requestFocus() }
-    Box(
-        Modifier.fillMaxSize()
-            .background(colors.scrim.copy(alpha = SCRIM_ALPHA))
-            .padding(horizontal = Spacing.safeAreaHorizontal, vertical = Spacing.safeAreaVertical),
-        contentAlignment = Alignment.Center,
+    Column(
+        Modifier.padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-      Surface(
-          shape = MaterialTheme.shapes.extraLarge,
-          colors =
-              SurfaceDefaults.colors(
-                  containerColor = colors.surface,
-                  contentColor = colors.onSurface,
-              ),
-      ) {
-        Column(
-            Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.lg),
-        ) {
-          Text(
-              stringResource(R.string.genre_picker_heading),
-              style = MaterialTheme.typography.headlineSmall,
+      Text(
+          stringResource(R.string.genre_picker_heading),
+          style = MaterialTheme.typography.headlineSmall,
+      )
+      ChipGroup {
+        genres.forEachIndexed { index, genre ->
+          GenreChip(
+              genre,
+              choices[genre] ?: GenreChoice.Off,
+              onChoiceChange = { onChoiceChange(genre, it) },
+              modifier = if (index == 0) Modifier.focusRequester(firstChip) else Modifier,
           )
-          ChipGroup {
-            genres.forEachIndexed { index, genre ->
-              GenreChip(
-                  genre,
-                  choices[genre] ?: GenreChoice.Off,
-                  onChoiceChange = { onChoiceChange(genre, it) },
-                  modifier = if (index == 0) Modifier.focusRequester(firstChip) else Modifier,
-              )
-            }
-          }
-          Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            AppButton(
-                stringResource(R.string.genre_picker_clear),
-                onClick = onClear,
-                destructive = true,
-            )
-            AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
-          }
         }
+      }
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        AppButton(
+            stringResource(R.string.genre_picker_clear),
+            onClick = onClear,
+            destructive = true,
+        )
+        AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
       }
     }
   }

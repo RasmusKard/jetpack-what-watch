@@ -1,12 +1,9 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -33,11 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -50,7 +44,6 @@ private val HoldStartDelay = 300.milliseconds
 private val HoldIntervals = listOf(60.milliseconds, 35.milliseconds, 20.milliseconds)
 private const val HOLD_STEPS_PER_INTERVAL = 6
 
-private const val SCRIM_ALPHA = 0.6f
 private val WheelMinWidth = 160.dp
 
 /**
@@ -144,47 +137,32 @@ private fun WheelsDialog(
     onRangeChange: (IntRange) -> Unit,
     onClose: () -> Unit,
 ) {
-  Dialog(
-      onDismissRequest = onClose,
+  AppDialog(
+      onClose = onClose,
       properties =
           DialogProperties(
               usePlatformDefaultWidth = false,
               decorFitsSystemWindows = false,
               scrimAlpha = 0f,
           ),
+      modifier = Modifier,
   ) {
     val lowerFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { lowerFocus.requestFocus() }
-    Box(
-        Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
-            .onKeyEvent { event ->
-              if (event.key != Key.Back) return@onKeyEvent false
-              if (event.type == KeyEventType.KeyUp) onClose()
-              true
-            },
-        contentAlignment = Alignment.Center,
+    Column(
+        Modifier.padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-      Surface(
-          shape = MaterialTheme.shapes.extraLarge,
-          colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-      ) {
-        Column(
-            Modifier.padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-          Text(label, style = MaterialTheme.typography.headlineSmall)
-          Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-            Bound.entries.forEach { bound ->
-              Wheel(
-                  bound,
-                  axisRange,
-                  onRangeChange,
-                  onClose,
-                  if (bound == Bound.Lower) Modifier.focusRequester(lowerFocus) else Modifier,
-              )
-            }
-          }
+      Text(label, style = MaterialTheme.typography.headlineSmall)
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Bound.entries.forEach { bound ->
+          Wheel(
+              bound,
+              axisRange,
+              onRangeChange,
+              onClose,
+              if (bound == Bound.Lower) Modifier.focusRequester(lowerFocus) else Modifier,
+          )
         }
       }
     }
