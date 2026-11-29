@@ -16,6 +16,7 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -36,6 +37,7 @@ class ResultScreenTest {
 
   private val repository = FakeTitleRepository()
   private val plexUrl = "https://watch.plex.tv/movie/a"
+  private val trailerUrl = "https://www.youtube.com/watch?v=a"
   private val application = ApplicationProvider.getApplicationContext<Application>()
 
   @Test
@@ -107,6 +109,66 @@ class ResultScreenTest {
   }
 
   @Test
+  fun `shows Watch trailer between Roll again and Open in Plex once a trailer is found`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
+    showScreen()
+    composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
+
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Open in Plex").assertIsFocused()
+  }
+
+  @Test
+  fun `shows no Watch trailer button when the title has no trailer`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
+    showScreen()
+
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(null))
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+  }
+
+  @Test
+  fun `opens the trailer in 2 presses`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
+    showScreen()
+
+    press(Key.DirectionRight)
+    press(Key.DirectionCenter)
+
+    val opened = shadowOf(application).nextStartedActivity
+    assertEquals(Intent.ACTION_VIEW, opened.action)
+    assertEquals(trailerUrl, opened.dataString)
+  }
+
+  @Test
+  fun `says so when no app opens the trailer, until the next roll`() {
+    shadowOf(application).checkActivities(true)
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
+    repository.respondTrailer(TitleId("tt0"), ApiResult.Success(trailerUrl))
+    showScreen()
+
+    press(Key.DirectionRight)
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithText(noYoutubeApp).assertIsDisplayed()
+    composeTestRule.onNodeWithText("No app on this TV can open Plex links.").assertDoesNotExist()
+
+    press(Key.DirectionLeft)
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+    composeTestRule.onNodeWithText(noYoutubeApp).assertDoesNotExist()
+  }
+
+  @Test
   fun `says when no title matches`() {
     repository.respond(ApiResult.Success(emptyList()))
     showScreen()
@@ -136,6 +198,8 @@ class ResultScreenTest {
       AppTheme { ResultRoute(Filters.Default, viewModel = viewModel) }
     }
   }
+
+  private val noYoutubeApp = "No app on this TV can open YouTube links."
 
   private fun press(key: Key) = composeTestRule.pressRemote(key)
 }

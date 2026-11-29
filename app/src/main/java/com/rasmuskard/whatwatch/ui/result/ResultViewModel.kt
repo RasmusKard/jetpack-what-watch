@@ -6,22 +6,26 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Title
+import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface ResultUiState {
   data object Loading : ResultUiState
 
-  /** [plexUrl] is null while no Plex link for [title] is known. */
-  data class Showing(val title: Title, val plexUrl: String?) : ResultUiState
+  /** [plexUrl] and [trailerUrl] are null while no such link for [title] is known. */
+  data class Showing(val title: Title, val plexUrl: String?, val trailerUrl: String?) :
+      ResultUiState
 
   data object NoMatch : ResultUiState
 
@@ -73,13 +77,24 @@ constructor(
     val recorded = repository.markSeen(title.id)
     if (recorded is ApiResult.Failure) {
       state.value = ResultUiState.Failed(recorded.error)
-    } else {
-      state.value = ResultUiState.Showing(title, title.plexUrl)
-      if (title.plexUrl == null) {
-        val found = (repository.plexUrl(title.id) as? ApiResult.Success)?.value
-        if (found != null) state.value = ResultUiState.Showing(title, found)
-      }
+      return
     }
+    state.value = ResultUiState.Showing(title, title.plexUrl, trailerUrl = null)
+    coroutineScope {
+      if (title.plexUrl == null) {
+        launch { lookUp(title, repository::plexUrl) { copy(plexUrl = it) } }
+      }
+      launch { lookUp(title, repository::trailerUrl) { copy(trailerUrl = it) } }
+    }
+  }
+
+  private suspend fun lookUp(
+      title: Title,
+      find: suspend (TitleId) -> ApiResult<String?>,
+      apply: ResultUiState.Showing.(url: String) -> ResultUiState.Showing,
+  ) {
+    val found = (find(title.id) as? ApiResult.Success)?.value ?: return
+    state.update { if (it is ResultUiState.Showing && it.title == title) it.apply(found) else it }
   }
 
   @AssistedFactory

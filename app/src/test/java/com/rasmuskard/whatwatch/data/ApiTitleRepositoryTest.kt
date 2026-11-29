@@ -260,6 +260,37 @@ class ApiTitleRepositoryTest {
   }
 
   @Test
+  fun `trailerUrl posts the title id and returns the link`() = runTest {
+    server.enqueue(MockResponse().setBody("\"https://www.youtube.com/watch?v=abc123\""))
+
+    val result = repository.trailerUrl(TitleId("tt0111161"))
+
+    val request = server.takeRequest()
+    assertEquals("POST", request.method)
+    assertEquals("/rpc/trailer_url", request.path)
+    assertEquals("""{"p_tconst":"tt0111161"}""", request.body.readUtf8())
+    assertTrue(checkNotNull(request.getHeader("Content-Type")).startsWith("application/json"))
+    assertEquals(ApiResult.Success("https://www.youtube.com/watch?v=abc123"), result)
+  }
+
+  @Test
+  fun `trailerUrl gives null when the title has no trailer`() = runTest {
+    server.enqueue(MockResponse().setBody("null"))
+
+    assertEquals(ApiResult.Success(null), repository.trailerUrl(TitleId("tt1743283")))
+  }
+
+  @Test
+  fun `trailerUrl 429 gives RateLimited`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(429))
+
+    assertEquals(
+        ApiResult.Failure(ApiError.RateLimited),
+        repository.trailerUrl(TitleId("tt1743283")),
+    )
+  }
+
+  @Test
   fun `first authenticated request logs the device in, then sends its token`() = runTest {
     server.enqueue(MockResponse().setBody("\"login-token\""))
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
