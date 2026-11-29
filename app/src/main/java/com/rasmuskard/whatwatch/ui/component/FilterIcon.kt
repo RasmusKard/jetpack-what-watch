@@ -13,7 +13,11 @@ enum class FilterIcon(@DrawableRes val drawable: Int) {
   AnyGenre(R.drawable.ic_filter_any_genre),
 }
 
-/** The icon of [genre]. */
+/**
+ * The icon of [genre]. An exhaustive `when` rather than a map, so a new genre does not compile until
+ * it has an icon; its one branch per genre is what the complexity rule counts.
+ */
+@Suppress("CyclomaticComplexMethod")
 @DrawableRes
 fun genreIcon(genre: Genre): Int =
     when (genre) {
