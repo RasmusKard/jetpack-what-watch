@@ -33,7 +33,7 @@ internal val AppColorScheme: ColorScheme =
         onError = Color(color = 0xFF690005),
         errorContainer = Color(color = 0xFF93000A),
         onErrorContainer = Color(color = 0xFFFFDAD6),
-        border = Color(color = 0xFF8991A5),
+        border = Color(color = 0xFF969EB2),
         borderVariant = Color(color = 0xFF3F4758),
         scrim = Color(color = 0xFF000000),
     )

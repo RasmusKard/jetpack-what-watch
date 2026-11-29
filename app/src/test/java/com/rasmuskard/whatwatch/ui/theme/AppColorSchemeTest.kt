@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.luminance
 import com.rasmuskard.whatwatch.ui.specimen.colorRoles
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppColorSchemeTest {
@@ -19,6 +20,11 @@ class AppColorSchemeTest {
             .filterValues { it < 4.5 }
             .mapValues { (it.value * 100).roundToInt() / 100.0 }
     assertEquals(emptyMap<String, Double>(), failing)
+  }
+
+  @Test
+  fun `an unfocused outline meets the WCAG component contrast against the control fill`() {
+    assertTrue(contrast(AppColorScheme.border, AppColorScheme.surfaceVariant) >= 3.0)
   }
 
   @Test
