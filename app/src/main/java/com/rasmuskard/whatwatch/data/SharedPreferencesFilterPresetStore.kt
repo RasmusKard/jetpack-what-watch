@@ -1,8 +1,6 @@
 package com.rasmuskard.whatwatch.data
 
 import android.content.SharedPreferences
-import kotlinx.serialization.decodeFromString
-import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 internal const val PRESETS_KEY = "presets"
@@ -12,18 +10,13 @@ class SharedPreferencesFilterPresetStore(
     private val json: Json,
 ) : FilterPresetStore {
   override fun presets(): List<FilterPreset> =
-      preferences
-          .getString(PRESETS_KEY, null)
-          ?.let { stored ->
-            runCatching { json.decodeFromString<List<FilterPreset>>(stored) }.getOrNull()
-          }
-          .orEmpty()
+      preferences.readJson<List<FilterPreset>>(json, PRESETS_KEY).orEmpty()
 
   override fun add(filters: Filters): List<FilterPreset> {
     val saved = presets()
     val next = FilterPreset(id = nextPresetId(saved), filters = filters)
     val updated = saved + next
-    preferences.edit().putString(PRESETS_KEY, json.encodeToString(updated)).apply()
+    preferences.writeJson(json, PRESETS_KEY, updated)
     return updated
   }
 }

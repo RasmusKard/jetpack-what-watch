@@ -2,12 +2,12 @@ package com.rasmuskard.whatwatch.ui.filters
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.LastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleRepository
+import com.rasmuskard.whatwatch.data.getOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -51,7 +51,7 @@ constructor(
           .distinctUntilChanged()
           .collectLatest { filters ->
             delay(MATCH_COUNT_DEBOUNCE_MILLIS)
-            val count = (titles.matchCount(filters) as? ApiResult.Success)?.value
+            val count = titles.matchCount(filters).getOrNull()
             state.update { if (it.filters == filters) it.copy(matchCount = count) else it }
           }
     }

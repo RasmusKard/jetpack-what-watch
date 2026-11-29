@@ -8,6 +8,7 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleRepository
+import com.rasmuskard.whatwatch.data.getOrNull
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -124,7 +125,7 @@ constructor(
       find: suspend (TitleId) -> ApiResult<String?>,
       apply: ResultPage.Showing.(url: String) -> ResultPage.Showing,
   ) {
-    val found = (find(id) as? ApiResult.Success)?.value ?: return
+    val found = find(id).getOrNull() ?: return
     state.update { current ->
       current.copy(shown = current.shown.map { if (it.title.id == id) it.apply(found) else it })
     }

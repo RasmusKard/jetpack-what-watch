@@ -6,6 +6,9 @@ sealed interface ApiResult<out T> {
   data class Failure(val error: ApiError) : ApiResult<Nothing>
 }
 
+/** The value of a success, or null for a failure. */
+fun <T> ApiResult<T>.getOrNull(): T? = (this as? ApiResult.Success)?.value
+
 enum class ApiError {
   /** No connection, a dropped connection, or a timeout. */
   Unreachable,

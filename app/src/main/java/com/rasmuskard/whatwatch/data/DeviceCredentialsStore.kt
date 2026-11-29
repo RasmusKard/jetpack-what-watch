@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.data
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
@@ -34,19 +35,14 @@ class SharedPreferencesDeviceCredentialsStore(
       return DeviceId(it)
     }
     val generated = UUID.randomUUID().toString().replace("-", "")
-    preferences.edit().putString(DEVICE_ID_KEY, generated).apply()
+    preferences.edit { putString(DEVICE_ID_KEY, generated) }
     return DeviceId(generated)
   }
 
   override fun token(): AuthToken? = preferences.getString(TOKEN_KEY, null)?.let(::AuthToken)
 
   override fun setToken(token: AuthToken?) {
-    preferences
-        .edit()
-        .apply {
-          if (token == null) remove(TOKEN_KEY) else putString(TOKEN_KEY, token.value)
-        }
-        .apply()
+    preferences.edit { if (token == null) remove(TOKEN_KEY) else putString(TOKEN_KEY, token.value) }
   }
 }
 

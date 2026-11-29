@@ -16,6 +16,7 @@ import okhttp3.HttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
@@ -59,7 +60,7 @@ constructor(
 
   override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = apiResult {
     val r = Random.nextDouble().toBigDecimal().toPlainString()
-    val titles = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+    val titles = titlesUrl(filters)
     val above = fetch(titles, "gt.$r", BATCH_SIZE)
     val missing = BATCH_SIZE - above.size
     val below =
@@ -69,7 +70,7 @@ constructor(
   }
 
   override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
-    val url = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+    val url = titlesUrl(filters)
     callAuthorized(Response::total) { token ->
       Request.Builder().url(url).head().header("Prefer", "count=estimated").bearer(token).build()
     }
@@ -84,7 +85,7 @@ constructor(
     if (credentials == null) return ApiResult.Failure(ApiError.Unexpected)
     return apiResult {
       val url = baseUrl.newBuilder().addPathSegment("watched").build()
-      val body = json.encodeToString(listOf(WatchedTitle(id))).toRequestBody(JsonMediaType)
+      val body = jsonBody(listOf(WatchedTitle(id)))
       callAuthorized(Response::text) { token ->
         Request.Builder()
             .url(url)
@@ -99,9 +100,14 @@ constructor(
 
   private suspend fun titleLink(rpc: String, id: TitleId): ApiResult<String?> = apiResult {
     val url = baseUrl.newBuilder().addPathSegments(rpc).build()
-    val body = json.encodeToString(TitleLinkRequest(id)).toRequestBody(JsonMediaType)
-    json.decodeFromString<String?>(client.call(Request.Builder().url(url).post(body).build()))
+    json.decodeFromString<String?>(client.call(postRequest(url, jsonBody(TitleLinkRequest(id)))))
   }
+
+  private fun titlesUrl(filters: Filters): HttpUrl =
+      baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+
+  private inline fun <reified T> jsonBody(value: T): RequestBody =
+      json.encodeToString(value).toRequestBody(JsonMediaType)
 
   private suspend fun fetch(titles: HttpUrl, rnd: String, limit: Int): List<Title> {
     val url =
@@ -141,9 +147,8 @@ constructor(
 
   private suspend fun login(credentials: DeviceCredentialsStore): AuthToken {
     val url = baseUrl.newBuilder().addPathSegments("rpc/device_login").build()
-    val body =
-        json.encodeToString(DeviceLoginRequest(credentials.deviceId())).toRequestBody(JsonMediaType)
-    val response = client.call(Request.Builder().url(url).post(body).build())
+    val body = jsonBody(DeviceLoginRequest(credentials.deviceId()))
+    val response = client.call(postRequest(url, body))
     val token = AuthToken(json.decodeFromString<String>(response))
     credentials.setToken(token)
     return token
@@ -171,6 +176,9 @@ private fun Response.total(): Int =
 private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: DeviceId)
 
 @Serializable private data class WatchedTitle(@SerialName("tconst") val id: TitleId)
+
+private fun postRequest(url: HttpUrl, body: RequestBody): Request =
+    Request.Builder().url(url).post(body).build()
 
 private fun Request.Builder.bearer(token: AuthToken?) = apply {
   if (token != null) header("Authorization", "Bearer ${token.value}")
