@@ -85,22 +85,18 @@ class ResultScreenTest {
 
   @Test
   fun `opens the Plex link in 2 presses`() {
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
-    showScreen()
+    showPlexTitle()
 
     press(Key.DirectionRight)
     press(Key.DirectionCenter)
 
-    val opened = shadowOf(application).nextStartedActivity
-    assertEquals(Intent.ACTION_VIEW, opened.action)
-    assertEquals(plexUrl, opened.dataString)
+    assertEquals(plexUrl, openedUrl())
   }
 
   @Test
   fun `says so when no app opens the Plex link`() {
     shadowOf(application).checkActivities(true)
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
-    showScreen()
+    showPlexTitle()
 
     press(Key.DirectionRight)
     press(Key.DirectionCenter)
@@ -110,8 +106,7 @@ class ResultScreenTest {
 
   @Test
   fun `shows Watch trailer between Roll again and Open in Plex once a trailer is found`() {
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
-    showScreen()
+    showPlexTitle()
     composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
 
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
@@ -126,8 +121,7 @@ class ResultScreenTest {
 
   @Test
   fun `shows no Watch trailer button when the title has no trailer`() {
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
-    showScreen()
+    showPlexTitle()
 
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(null))
     composeTestRule.waitForIdle()
@@ -138,16 +132,13 @@ class ResultScreenTest {
 
   @Test
   fun `opens the trailer in 2 presses`() {
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
-    showScreen()
+    showPlexTitle()
 
     press(Key.DirectionRight)
     press(Key.DirectionCenter)
 
-    val opened = shadowOf(application).nextStartedActivity
-    assertEquals(Intent.ACTION_VIEW, opened.action)
-    assertEquals(trailerUrl, opened.dataString)
+    assertEquals(trailerUrl, openedUrl())
   }
 
   @Test
@@ -190,6 +181,17 @@ class ResultScreenTest {
     press(Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+  }
+
+  private fun showPlexTitle() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
+    showScreen()
+  }
+
+  private fun openedUrl(): String? {
+    val opened = shadowOf(application).nextStartedActivity
+    assertEquals(Intent.ACTION_VIEW, opened.action)
+    return opened.dataString
   }
 
   private fun showScreen() {

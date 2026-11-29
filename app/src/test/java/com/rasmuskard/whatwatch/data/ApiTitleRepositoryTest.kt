@@ -20,6 +20,12 @@ class ApiTitleRepositoryTest {
     ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), server.url("/"))
   }
 
+  private val titleLinks =
+      mapOf<String, suspend ApiTitleRepository.(TitleId) -> ApiResult<String?>>(
+          "/rpc/plex_url" to { plexUrl(it) },
+          "/rpc/trailer_url" to { trailerUrl(it) },
+      )
+
   @Test
   fun `parses recorded production rows`() = runTest {
     server.enqueue(MockResponse().setBody(recordedRows()))
@@ -227,67 +233,41 @@ class ApiTitleRepositoryTest {
       )
 
   @Test
-  fun `plexUrl posts the title id and returns the link`() = runTest {
-    server.enqueue(
-        MockResponse().setBody("\"https://watch.plex.tv/movie/the-shawshank-redemption\""),
-    )
+  fun `plexUrl and trailerUrl post the title id and return the link`() = runTest {
+    titleLinks.forEach { (path, link) ->
+      server.enqueue(MockResponse().setBody("\"https://example.com/link\""))
 
-    val result = repository.plexUrl(TitleId("tt0111161"))
+      val result = repository.link(TitleId("tt0111161"))
 
-    val request = server.takeRequest()
-    assertEquals("POST", request.method)
-    assertEquals("/rpc/plex_url", request.path)
-    assertEquals("""{"p_tconst":"tt0111161"}""", request.body.readUtf8())
-    assertTrue(checkNotNull(request.getHeader("Content-Type")).startsWith("application/json"))
-    assertEquals(ApiResult.Success("https://watch.plex.tv/movie/the-shawshank-redemption"), result)
+      val request = server.takeRequest()
+      assertEquals("POST", request.method)
+      assertEquals(path, request.path)
+      assertEquals("""{"p_tconst":"tt0111161"}""", request.body.readUtf8())
+      assertTrue(checkNotNull(request.getHeader("Content-Type")).startsWith("application/json"))
+      assertEquals(ApiResult.Success("https://example.com/link"), result)
+    }
   }
 
   @Test
-  fun `plexUrl gives null when Plex has no link`() = runTest {
-    server.enqueue(MockResponse().setBody("null"))
+  fun `plexUrl and trailerUrl give null when there is no link`() = runTest {
+    titleLinks.forEach { (path, link) ->
+      server.enqueue(MockResponse().setBody("null"))
 
-    assertEquals(ApiResult.Success(null), repository.plexUrl(TitleId("tt1743283")))
+      assertEquals(path, ApiResult.Success(null), repository.link(TitleId("tt1743283")))
+    }
   }
 
   @Test
-  fun `plexUrl 429 gives RateLimited`() = runTest {
-    server.enqueue(MockResponse().setResponseCode(429))
+  fun `plexUrl and trailerUrl 429 give RateLimited`() = runTest {
+    titleLinks.forEach { (path, link) ->
+      server.enqueue(MockResponse().setResponseCode(429))
 
-    assertEquals(
-        ApiResult.Failure(ApiError.RateLimited),
-        repository.plexUrl(TitleId("tt1743283")),
-    )
-  }
-
-  @Test
-  fun `trailerUrl posts the title id and returns the link`() = runTest {
-    server.enqueue(MockResponse().setBody("\"https://www.youtube.com/watch?v=abc123\""))
-
-    val result = repository.trailerUrl(TitleId("tt0111161"))
-
-    val request = server.takeRequest()
-    assertEquals("POST", request.method)
-    assertEquals("/rpc/trailer_url", request.path)
-    assertEquals("""{"p_tconst":"tt0111161"}""", request.body.readUtf8())
-    assertTrue(checkNotNull(request.getHeader("Content-Type")).startsWith("application/json"))
-    assertEquals(ApiResult.Success("https://www.youtube.com/watch?v=abc123"), result)
-  }
-
-  @Test
-  fun `trailerUrl gives null when the title has no trailer`() = runTest {
-    server.enqueue(MockResponse().setBody("null"))
-
-    assertEquals(ApiResult.Success(null), repository.trailerUrl(TitleId("tt1743283")))
-  }
-
-  @Test
-  fun `trailerUrl 429 gives RateLimited`() = runTest {
-    server.enqueue(MockResponse().setResponseCode(429))
-
-    assertEquals(
-        ApiResult.Failure(ApiError.RateLimited),
-        repository.trailerUrl(TitleId("tt1743283")),
-    )
+      assertEquals(
+          path,
+          ApiResult.Failure(ApiError.RateLimited),
+          repository.link(TitleId("tt1743283")),
+      )
+    }
   }
 
   @Test
