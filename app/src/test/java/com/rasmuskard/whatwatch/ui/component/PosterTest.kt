@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -13,7 +13,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -21,10 +20,12 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.size
+import androidx.core.view.drawToBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
@@ -57,9 +58,14 @@ class PosterTest {
   fun `draws a loaded poster and a placeholder for a missing or failed one`() {
     val centres =
         POSTERS.keys.associateWith {
-          val pixels =
-              composeTestRule.onNodeWithContentDescription(it).captureToImage().toPixelMap()
-          pixels[pixels.width / 2, pixels.height / 2]
+          val poster = composeTestRule.onNodeWithContentDescription(it).fetchSemanticsNode()
+          val centre = poster.boundsInRoot.center
+          // On SDK 37 Robolectric's PixelCopy, and so captureToImage, can read a frame the HWUI
+          // render thread has not finished drawing. Drawing the view is synchronous.
+          val pixels = composeTestRule.runOnIdle {
+            (poster.root as ViewRootForTest).view.drawToBitmap()
+          }
+          Color(pixels.getPixel(centre.x.roundToInt(), centre.y.roundToInt()))
         }
 
     assertEquals(
