@@ -414,7 +414,6 @@ class ApiTitleRepositoryTest {
   private fun authenticated(credentials: DeviceCredentialsStore) =
       ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), server.url("/"), credentials)
 
-  /** Queues a request rejected with 401 and the login that replaces its token. */
   private fun enqueueExpiredTokenRenewal(): FakeDeviceCredentials {
     server.enqueue(MockResponse().setResponseCode(401))
     server.enqueue(MockResponse().setBody("\"renewed\""))

@@ -112,7 +112,6 @@ constructor(
         credentials.token() ?: login(credentials)
       }
 
-  /** Gives the token another caller stored after [rejected] failed, or logs in again. */
   private suspend fun replacedToken(
       credentials: DeviceCredentialsStore,
       rejected: String,
