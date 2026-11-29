@@ -94,7 +94,7 @@ fun fakeTitle(index: Int, name: String = "Title $index", plexUrl: String? = null
         runtimeMinutes = null,
         rating = 7.0,
         votes = 1000,
-        genres = listOf("Drama"),
+        genres = listOf(Genre.Drama),
         plot = null,
         posterUrl = null,
         plexUrl = plexUrl,

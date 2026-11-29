@@ -29,7 +29,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rasmuskard.whatwatch.data.AllGenres
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
@@ -86,7 +86,7 @@ class GenrePickerSpecimenTest {
 
   @Test
   fun `names the included genres in one tag`() {
-    showPicker(mapOf("Drama" to GenreChoice.Included, "Comedy" to GenreChoice.Included))
+    showPicker(mapOf(Genre.Drama to GenreChoice.Included, Genre.Comedy to GenreChoice.Included))
 
     assertTags("Comedy · Drama")
     summary.assertDescription("Genres: Comedy and Drama included")
@@ -94,7 +94,7 @@ class GenrePickerSpecimenTest {
 
   @Test
   fun `names the excluded genres in one tag`() {
-    showPicker(mapOf("Horror" to GenreChoice.Excluded))
+    showPicker(mapOf(Genre.Horror to GenreChoice.Excluded))
 
     assertTags("Horror")
     summary.assertDescription("Genres: Horror excluded")
@@ -104,9 +104,9 @@ class GenrePickerSpecimenTest {
   fun `names the included genres first, then the excluded ones`() {
     showPicker(
         mapOf(
-            "Horror" to GenreChoice.Excluded,
-            "Drama" to GenreChoice.Included,
-            "Comedy" to GenreChoice.Included,
+            Genre.Horror to GenreChoice.Excluded,
+            Genre.Drama to GenreChoice.Included,
+            Genre.Comedy to GenreChoice.Included,
         ),
     )
 
@@ -117,9 +117,9 @@ class GenrePickerSpecimenTest {
   @Test
   fun `names three genres of a side and counts the rest, but speaks them all`() {
     showPicker(
-        listOf("Action", "Comedy", "Drama", "Horror", "War").associateWith {
+        listOf(Genre.Action, Genre.Comedy, Genre.Drama, Genre.Horror, Genre.War).associateWith {
           GenreChoice.Included
-        } + ("Western" to GenreChoice.Excluded),
+        } + (Genre.Western to GenreChoice.Excluded),
     )
 
     assertTags("Action · Comedy · Drama +2", "Western")
@@ -191,11 +191,11 @@ class GenrePickerSpecimenTest {
     showSpecimen()
     press(Key.DirectionCenter)
 
-    val bounds = AllGenres.map { chip(it).getUnclippedBoundsInRoot() }
+    val bounds = Genre.entries.map { chip(it.apiName).getUnclippedBoundsInRoot() }
     val columns = bounds.take(GENRE_COLUMNS).map { it.left }
 
     assertEquals(1, bounds.map { it.width }.distinct().size)
-    assertEquals(AllGenres.indices.map { columns[it % GENRE_COLUMNS] }, bounds.map { it.left })
+    assertEquals(Genre.entries.indices.map { columns[it % GENRE_COLUMNS] }, bounds.map { it.left })
   }
 
   @Test
@@ -271,7 +271,7 @@ class GenrePickerSpecimenTest {
     if (summary.isOutsideSafeArea()) outside += "summary"
 
     press(Key.DirectionCenter)
-    (AllGenres + listOf("Genres", "Done", "Clear"))
+    (Genre.entries.map { it.apiName } + listOf("Genres", "Done", "Clear"))
         .filter { composeTestRule.onNodeWithText(it).isOutsideSafeArea() }
         .let { outside += it }
 
@@ -325,9 +325,9 @@ class GenrePickerSpecimenTest {
     composeTestRule.setContent { AppTheme { GenrePickerSpecimen() } }
   }
 
-  private fun showPicker(choices: Map<String, GenreChoice>) {
+  private fun showPicker(choices: Map<Genre, GenreChoice>) {
     composeTestRule.setContent {
-      AppTheme { GenrePicker(AllGenres, choices, onChoiceChange = { _, _ -> }, onClear = {}) }
+      AppTheme { GenrePicker(Genre.entries, choices, onChoiceChange = { _, _ -> }, onClear = {}) }
     }
   }
 

@@ -46,6 +46,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleType
@@ -237,7 +238,7 @@ internal fun ResultScreenPreview() {
                         runtimeMinutes = 142,
                         rating = 9.3,
                         votes = 3_100_000,
-                        genres = listOf("Drama"),
+                        genres = listOf(Genre.Drama),
                         plot =
                             "A banker sentenced to life for a murder he says he did not commit " +
                                 "befriends a fellow prisoner over two decades.",

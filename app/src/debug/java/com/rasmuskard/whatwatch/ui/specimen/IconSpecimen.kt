@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
-import com.rasmuskard.whatwatch.data.AllGenres
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.genreIcon
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
@@ -23,7 +23,8 @@ private val IconSize = 16.dp
 private const val ROWS_PER_COLUMN = 9
 
 private val SpecimenIcons: List<Pair<String, Int>> =
-    FilterIcon.entries.map { it.name to it.drawable } + AllGenres.map { it to genreIcon(it) }
+    FilterIcon.entries.map { it.name to it.drawable } +
+        Genre.entries.map { it.apiName to genreIcon(it) }
 
 @Composable
 fun IconSpecimen(modifier: Modifier = Modifier) {

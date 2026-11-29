@@ -25,7 +25,7 @@ class DeviceCredentialsStoreTest {
   fun `generates one 32-character lowercase hex id and keeps it`() {
     val id = SharedPreferencesDeviceCredentialsStore(preferences).deviceId()
 
-    assertTrue(id, id.matches(Regex("[0-9a-f]{32}")))
+    assertTrue(id.value, id.value.matches(Regex("[0-9a-f]{32}")))
     assertEquals(id, SharedPreferencesDeviceCredentialsStore(preferences).deviceId())
   }
 
@@ -34,11 +34,11 @@ class DeviceCredentialsStoreTest {
     val store = SharedPreferencesDeviceCredentialsStore(preferences)
     val id = store.deviceId()
 
-    store.setToken("first")
-    assertEquals("first", SharedPreferencesDeviceCredentialsStore(preferences).token())
+    store.setToken(AuthToken("first"))
+    assertEquals(AuthToken("first"), SharedPreferencesDeviceCredentialsStore(preferences).token())
 
-    store.setToken("second")
-    assertEquals("second", store.token())
+    store.setToken(AuthToken("second"))
+    assertEquals(AuthToken("second"), store.token())
 
     store.setToken(null)
     assertNull(store.token())

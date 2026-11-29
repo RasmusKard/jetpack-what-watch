@@ -84,7 +84,7 @@ constructor(
     if (credentials == null) return ApiResult.Failure(ApiError.Unexpected)
     return apiResult {
       val url = baseUrl.newBuilder().addPathSegment("watched").build()
-      val body = json.encodeToString(listOf(WatchedTitle(id.value))).toRequestBody(JsonMediaType)
+      val body = json.encodeToString(listOf(WatchedTitle(id))).toRequestBody(JsonMediaType)
       callAuthorized(Response::text) { token ->
         Request.Builder()
             .url(url)
@@ -120,7 +120,10 @@ constructor(
   }
 
   /** Runs [build] with this device's token, replacing the token once when the server rejects it. */
-  private suspend fun <T> callAuthorized(read: (Response) -> T, build: (String?) -> Request): T {
+  private suspend fun <T> callAuthorized(
+      read: (Response) -> T,
+      build: (AuthToken?) -> Request,
+  ): T {
     val credentials = credentials ?: return client.call(build(null), read)
     val current = token(credentials, rejected = null)
     return try {
@@ -131,17 +134,17 @@ constructor(
     }
   }
 
-  private suspend fun token(credentials: DeviceCredentialsStore, rejected: String?): String =
+  private suspend fun token(credentials: DeviceCredentialsStore, rejected: AuthToken?): AuthToken =
       loginLock.withLock {
         credentials.token()?.takeIf { it != rejected } ?: login(credentials)
       }
 
-  private suspend fun login(credentials: DeviceCredentialsStore): String {
+  private suspend fun login(credentials: DeviceCredentialsStore): AuthToken {
     val url = baseUrl.newBuilder().addPathSegments("rpc/device_login").build()
     val body =
         json.encodeToString(DeviceLoginRequest(credentials.deviceId())).toRequestBody(JsonMediaType)
-    val token =
-        json.decodeFromString<String>(client.call(Request.Builder().url(url).post(body).build()))
+    val response = client.call(Request.Builder().url(url).post(body).build())
+    val token = AuthToken(json.decodeFromString<String>(response))
     credentials.setToken(token)
     return token
   }
@@ -164,12 +167,13 @@ private fun Response.total(): Int =
 
 @Serializable private data class TitleLinkRequest(@SerialName("p_tconst") val id: TitleId)
 
-@Serializable private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: String)
+@Serializable
+private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: DeviceId)
 
-@Serializable private data class WatchedTitle(@SerialName("tconst") val id: String)
+@Serializable private data class WatchedTitle(@SerialName("tconst") val id: TitleId)
 
-private fun Request.Builder.bearer(token: String?) = apply {
-  if (token != null) header("Authorization", "Bearer $token")
+private fun Request.Builder.bearer(token: AuthToken?) = apply {
+  if (token != null) header("Authorization", "Bearer ${token.value}")
 }
 
 private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
@@ -207,12 +211,12 @@ private fun HttpUrl.Builder.addBounds(column: String, bounds: Bounds, text: (Int
 
 private fun HttpUrl.Builder.addGenres(
     operator: String,
-    genres: Map<String, GenreChoice>,
+    genres: Map<Genre, GenreChoice>,
     choice: GenreChoice,
 ) {
   val chosen = genres.filterValues { it == choice }.keys
   if (chosen.isNotEmpty()) {
-    addQueryParameter("genres", chosen.joinToString(",", "$operator.{", "}"))
+    addQueryParameter("genres", chosen.joinToString(",", "$operator.{", "}") { it.apiName })
   }
 }
 

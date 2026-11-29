@@ -68,9 +68,10 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
     )
     if (title.genres.isNotEmpty()) {
       Spacer(Modifier.height(Spacing.xxs))
-      val spokenGenres = title.genres.joinToString(", ")
+      val genreNames = title.genres.map { it.apiName }
+      val spokenGenres = genreNames.joinToString(", ")
       Text(
-          joined(title.genres),
+          joined(genreNames),
           modifier = Modifier.semantics { contentDescription = spokenGenres },
           style = typography.bodyMedium,
           color = colors.onSurfaceVariant,

@@ -9,18 +9,34 @@ enum class TitleKinds {
   Both,
 }
 
-/** Inclusive bounds. A null bound is unbounded. */
-@Serializable data class Bounds(val min: Int?, val max: Int?)
+/** Inclusive bounds. A null bound is unbounded. [min] is at most [max] when both are set. */
+@Serializable
+data class Bounds(val min: Int?, val max: Int?) {
+  init {
+    require(min == null || max == null || min <= max) { "min $min must not exceed max $max" }
+  }
+}
 
-/** A genre missing from [genres] is off. */
+/**
+ * [genres] holds only the genres that are [GenreChoice.Included] or [GenreChoice.Excluded]; a genre
+ * missing from it is off. Set one with [withGenre].
+ */
 @Serializable
 data class Filters(
     val kinds: TitleKinds,
     val ratingTenths: Bounds,
     val years: Bounds,
     val minVotes: Int,
-    val genres: Map<String, GenreChoice>,
+    @Serializable(with = GenreChoicesSerializer::class) val genres: Map<Genre, GenreChoice>,
 ) {
+  init {
+    require(GenreChoice.Off !in genres.values) { "An off genre is left out, not stored: $genres" }
+  }
+
+  /** These filters with [genre] set to [choice], leaving it out when [choice] is off. */
+  fun withGenre(genre: Genre, choice: GenreChoice): Filters =
+      copy(genres = if (choice == GenreChoice.Off) genres - genre else genres + (genre to choice))
+
   companion object {
     val Default =
         Filters(
@@ -32,38 +48,3 @@ data class Filters(
         )
   }
 }
-
-internal fun Filters.withoutOffGenres(): Filters =
-    copy(genres = genres.filterValues { it != GenreChoice.Off })
-
-/** The API's genres. */
-val AllGenres =
-    listOf(
-        "Action",
-        "Adventure",
-        "Animation",
-        "Biography",
-        "Comedy",
-        "Crime",
-        "Documentary",
-        "Drama",
-        "Family",
-        "Fantasy",
-        "Film-Noir",
-        "Game-Show",
-        "History",
-        "Horror",
-        "Music",
-        "Musical",
-        "Mystery",
-        "News",
-        "Reality-TV",
-        "Romance",
-        "Sci-Fi",
-        "Short",
-        "Sport",
-        "Talk-Show",
-        "Thriller",
-        "War",
-        "Western",
-    )

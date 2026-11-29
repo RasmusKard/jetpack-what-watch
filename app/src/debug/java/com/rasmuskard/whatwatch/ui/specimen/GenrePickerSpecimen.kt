@@ -13,7 +13,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.data.AllGenres
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
@@ -22,14 +22,14 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 @Composable
 fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
-  var choices by remember { mutableStateOf(emptyMap<String, GenreChoice>()) }
+  var choices by remember { mutableStateOf(emptyMap<Genre, GenreChoice>()) }
   val focusRequester = remember { FocusRequester() }
   LaunchedEffect(Unit) { focusRequester.requestFocus() }
   ScreenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(stringResource(R.string.specimen_button_above), onClick = {})
       GenrePicker(
-          AllGenres,
+          Genre.entries,
           choices,
           onChoiceChange = { genre, choice -> choices = choices + (genre to choice) },
           onClear = { choices = emptyMap() },

@@ -19,10 +19,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.data.AllGenres
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
@@ -83,14 +82,9 @@ internal fun FilterColumn(
     }
     FilterSection(stringResource(R.string.filters_genres)) {
       GenrePicker(
-          AllGenres,
+          Genre.entries,
           filters.genres,
-          onChoiceChange = { genre, choice ->
-            val genres =
-                if (choice == GenreChoice.Off) filters.genres - genre
-                else filters.genres + (genre to choice)
-            onFiltersChange(filters.copy(genres = genres))
-          },
+          onChoiceChange = { genre, choice -> onFiltersChange(filters.withGenre(genre, choice)) },
           onClear = { onFiltersChange(filters.copy(genres = emptyMap())) },
           modifier = toRoll,
       )

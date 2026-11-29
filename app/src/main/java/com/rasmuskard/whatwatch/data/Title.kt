@@ -32,7 +32,7 @@ data class Title(
     val runtimeMinutes: Int?,
     @SerialName("averageRating") val rating: Double,
     @SerialName("numVotes") val votes: Int,
-    val genres: List<String>,
+    @Serializable(with = KnownGenresSerializer::class) val genres: List<Genre>,
     val plot: String?,
     val posterUrl: String?,
     val plexUrl: String?,

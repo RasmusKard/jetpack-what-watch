@@ -27,6 +27,7 @@ import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
@@ -42,17 +43,17 @@ private const val NAMES_PER_SIDE = 3
  */
 @Composable
 fun GenrePicker(
-    genres: List<String>,
-    choices: Map<String, GenreChoice>,
-    onChoiceChange: (genre: String, choice: GenreChoice) -> Unit,
+    genres: List<Genre>,
+    choices: Map<Genre, GenreChoice>,
+    onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
   var open by remember { mutableStateOf(false) }
   val summaryFocus = remember { FocusRequester() }
   GenreSummary(
-      included = genres.filter { choices[it] == GenreChoice.Included },
-      excluded = genres.filter { choices[it] == GenreChoice.Excluded },
+      included = genres.filter { choices[it] == GenreChoice.Included }.map { it.apiName },
+      excluded = genres.filter { choices[it] == GenreChoice.Excluded }.map { it.apiName },
       onClick = { open = true },
       modifier = modifier.focusRequester(summaryFocus),
   )
@@ -143,9 +144,9 @@ private fun spokenSelection(included: List<String>, excluded: List<String>): Str
 
 @Composable
 private fun GenreDialog(
-    genres: List<String>,
-    choices: Map<String, GenreChoice>,
-    onChoiceChange: (genre: String, choice: GenreChoice) -> Unit,
+    genres: List<Genre>,
+    choices: Map<Genre, GenreChoice>,
+    onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
@@ -161,7 +162,7 @@ private fun GenreDialog(
     ChipGroup {
       genres.forEachIndexed { index, genre ->
         GenreChip(
-            genre,
+            genre.apiName,
             choices[genre] ?: GenreChoice.Off,
             onChoiceChange = { onChoiceChange(genre, it) },
             modifier = if (index == 0) Modifier.focusRequester(firstChip) else Modifier,

@@ -43,7 +43,7 @@ class ApiTitleRepositoryTest {
                 runtimeMinutes = 75,
                 rating = 6.0,
                 votes = 52,
-                genres = listOf("Action", "Adventure", "Drama"),
+                genres = listOf(Genre.Action, Genre.Adventure, Genre.Drama),
                 plot =
                     "Thomas Dekker is a diamond cutter attempting to reclaim his right to a " +
                         "portion of a rubber empire in the early part of the twentieth century. " +
@@ -66,7 +66,7 @@ class ApiTitleRepositoryTest {
                 runtimeMinutes = null,
                 rating = 7.7,
                 votes = 11,
-                genres = listOf("History"),
+                genres = listOf(Genre.History),
                 plot = null,
                 posterUrl = null,
                 plexUrl = null,
@@ -146,10 +146,9 @@ class ApiTitleRepositoryTest {
             minVotes = 5_000,
             genres =
                 mapOf(
-                    "Drama" to GenreChoice.Included,
-                    "Horror" to GenreChoice.Excluded,
-                    "Sci-Fi" to GenreChoice.Included,
-                    "War" to GenreChoice.Off,
+                    Genre.Drama to GenreChoice.Included,
+                    Genre.Horror to GenreChoice.Excluded,
+                    Genre.SciFi to GenreChoice.Included,
                 ),
         ),
     )
@@ -426,7 +425,11 @@ class ApiTitleRepositoryTest {
                 ratingTenths = Bounds(min = 50, max = 85),
                 years = Bounds(min = 1965, max = null),
                 minVotes = 5_000,
-                genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
+                genres =
+                    mapOf(
+                        Genre.Drama to GenreChoice.Included,
+                        Genre.Horror to GenreChoice.Excluded,
+                    ),
             )
         val repository = authenticated(FakeDeviceCredentials(storedToken = "jwt"))
         server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
@@ -518,14 +521,26 @@ class ApiTitleRepositoryTest {
     return retried
   }
 
+  @Test
+  fun `keeps a title with a genre this build does not know, leaving that genre out`() = runTest {
+    val unknown = row(tconst = "tt1", genres = """["Drama","Not-A-Genre","Sci-Fi"]""")
+    server.enqueue(MockResponse().setBody("[$unknown]"))
+    server.enqueue(MockResponse().setBody("[]"))
+
+    val titles = repository.randomTitles(unfiltered).titles()
+
+    assertEquals(listOf(listOf(Genre.Drama, Genre.SciFi)), titles.map { it.genres })
+  }
+
   private fun HttpUrl.param(name: String) = checkNotNull(queryParameter(name))
 
   private fun rows(ids: IntRange) = ids.joinToString(",", "[", "]") { row(tconst = "tt$it") }
 
-  private fun row(tconst: String, titleType: String = "movie") =
+  private fun row(tconst: String, titleType: String = "movie", genres: String = "[]") =
       """{"tconst":"$tconst","primaryTitle":"A title","titleType":"$titleType",""" +
           """"startYear":2000,""" +
-          """"runtimeMinutes":90,"averageRating":7.5,"numVotes":100,"genres":[],"rnd":0.5,""" +
+          """"runtimeMinutes":90,"averageRating":7.5,"numVotes":100,"genres":$genres,""" +
+          """"rnd":0.5,""" +
           """"plot":null,"posterUrl":null,"plexUrl":null}"""
 
   private fun ApiResult<List<Title>>.titles(): List<Title> {
@@ -540,12 +555,12 @@ private class FakeDeviceCredentials(
     private val id: String = DEVICE_ID,
     var storedToken: String? = null,
 ) : DeviceCredentialsStore {
-  override fun deviceId(): String = id
+  override fun deviceId(): DeviceId = DeviceId(id)
 
-  override fun token(): String? = storedToken
+  override fun token(): AuthToken? = storedToken?.let(::AuthToken)
 
-  override fun setToken(token: String?) {
-    storedToken = token
+  override fun setToken(token: AuthToken?) {
+    storedToken = token?.value
   }
 }
 
@@ -555,11 +570,11 @@ private class FakeDeviceCredentials(
 private class ReplacedTokenCredentials : DeviceCredentialsStore {
   private var reads = 0
 
-  override fun deviceId(): String = DEVICE_ID
+  override fun deviceId(): DeviceId = DeviceId(DEVICE_ID)
 
-  override fun token(): String? = if (reads++ == 0) "expired" else "replaced"
+  override fun token(): AuthToken = AuthToken(if (reads++ == 0) "expired" else "replaced")
 
-  override fun setToken(token: String?) {
+  override fun setToken(token: AuthToken?) {
     error("Must reuse the stored token")
   }
 }

@@ -31,10 +31,11 @@ class FilterPresetStoreTest {
   }
 
   @Test
-  fun `reads genres stored as off as missing`() {
-    store.add(Filters.Default.copy(genres = withOffGenre))
+  fun `reads genres an older build stored as off, and genres it does not know, as missing`() {
+    val stored = storedDefaultFilters(genres = STORED_OFF_AND_UNKNOWN_GENRES)
+    preferences.edit().putString(PRESETS_KEY, """[{"id":1,"filters":$stored}]""").commit()
 
-    assertEquals(Filters.Default.copy(genres = withoutOffGenre), store.presets().single().filters)
+    assertEquals(Filters.Default.copy(genres = readableGenres), store.presets().single().filters)
   }
 
   @Test

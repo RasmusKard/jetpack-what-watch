@@ -2,6 +2,7 @@ package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.Genre
 
 enum class FilterIcon(@DrawableRes val drawable: Int) {
   Rating(R.drawable.ic_filter_rating),
@@ -12,36 +13,35 @@ enum class FilterIcon(@DrawableRes val drawable: Int) {
   AnyGenre(R.drawable.ic_filter_any_genre),
 }
 
-private val GenreIcons =
-    mapOf(
-        "Action" to R.drawable.ic_genre_action,
-        "Adventure" to R.drawable.ic_genre_adventure,
-        "Animation" to R.drawable.ic_genre_animation,
-        "Biography" to R.drawable.ic_genre_biography,
-        "Comedy" to R.drawable.ic_genre_comedy,
-        "Crime" to R.drawable.ic_genre_crime,
-        "Documentary" to R.drawable.ic_genre_documentary,
-        "Drama" to R.drawable.ic_genre_drama,
-        "Family" to R.drawable.ic_genre_family,
-        "Fantasy" to R.drawable.ic_genre_fantasy,
-        "Film-Noir" to R.drawable.ic_genre_film_noir,
-        "Game-Show" to R.drawable.ic_genre_game_show,
-        "History" to R.drawable.ic_genre_history,
-        "Horror" to R.drawable.ic_genre_horror,
-        "Music" to R.drawable.ic_genre_music,
-        "Musical" to R.drawable.ic_genre_musical,
-        "Mystery" to R.drawable.ic_genre_mystery,
-        "News" to R.drawable.ic_genre_news,
-        "Reality-TV" to R.drawable.ic_genre_reality_tv,
-        "Romance" to R.drawable.ic_genre_romance,
-        "Sci-Fi" to R.drawable.ic_genre_sci_fi,
-        "Short" to R.drawable.ic_genre_short,
-        "Sport" to R.drawable.ic_genre_sport,
-        "Talk-Show" to R.drawable.ic_genre_talk_show,
-        "Thriller" to R.drawable.ic_genre_thriller,
-        "War" to R.drawable.ic_genre_war,
-        "Western" to R.drawable.ic_genre_western,
-    )
-
-/** The icon of an API [genre], or [FilterIcon.AnyGenre]'s for a name it does not know. */
-@DrawableRes fun genreIcon(genre: String): Int = GenreIcons[genre] ?: FilterIcon.AnyGenre.drawable
+/** The icon of [genre]. */
+@DrawableRes
+fun genreIcon(genre: Genre): Int =
+    when (genre) {
+      Genre.Action -> R.drawable.ic_genre_action
+      Genre.Adventure -> R.drawable.ic_genre_adventure
+      Genre.Animation -> R.drawable.ic_genre_animation
+      Genre.Biography -> R.drawable.ic_genre_biography
+      Genre.Comedy -> R.drawable.ic_genre_comedy
+      Genre.Crime -> R.drawable.ic_genre_crime
+      Genre.Documentary -> R.drawable.ic_genre_documentary
+      Genre.Drama -> R.drawable.ic_genre_drama
+      Genre.Family -> R.drawable.ic_genre_family
+      Genre.Fantasy -> R.drawable.ic_genre_fantasy
+      Genre.FilmNoir -> R.drawable.ic_genre_film_noir
+      Genre.GameShow -> R.drawable.ic_genre_game_show
+      Genre.History -> R.drawable.ic_genre_history
+      Genre.Horror -> R.drawable.ic_genre_horror
+      Genre.Music -> R.drawable.ic_genre_music
+      Genre.Musical -> R.drawable.ic_genre_musical
+      Genre.Mystery -> R.drawable.ic_genre_mystery
+      Genre.News -> R.drawable.ic_genre_news
+      Genre.RealityTv -> R.drawable.ic_genre_reality_tv
+      Genre.Romance -> R.drawable.ic_genre_romance
+      Genre.SciFi -> R.drawable.ic_genre_sci_fi
+      Genre.Short -> R.drawable.ic_genre_short
+      Genre.Sport -> R.drawable.ic_genre_sport
+      Genre.TalkShow -> R.drawable.ic_genre_talk_show
+      Genre.Thriller -> R.drawable.ic_genre_thriller
+      Genre.War -> R.drawable.ic_genre_war
+      Genre.Western -> R.drawable.ic_genre_western
+    }

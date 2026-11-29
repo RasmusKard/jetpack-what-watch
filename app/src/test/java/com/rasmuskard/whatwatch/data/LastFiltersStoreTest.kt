@@ -1,9 +1,9 @@
 package com.rasmuskard.whatwatch.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -29,11 +29,29 @@ class LastFiltersStoreTest {
   }
 
   @Test
-  fun `reads genres an older build stored as off as missing`() {
-    val stored = DataModule.json().encodeToString(Filters.Default.copy(genres = withOffGenre))
+  fun `reads genres an older build stored as off, and genres it does not know, as missing`() {
+    val stored = storedDefaultFilters(genres = STORED_OFF_AND_UNKNOWN_GENRES)
     preferences.edit().putString(LAST_FILTERS_KEY, stored).commit()
 
-    assertEquals(Filters.Default.copy(genres = withoutOffGenre), store.filters())
+    assertEquals(Filters.Default.copy(genres = readableGenres), store.filters())
+  }
+
+  @Test
+  fun `stores genres by their API names`() {
+    store.save(Filters.Default.copy(genres = mapOf(Genre.SciFi to GenreChoice.Included)))
+
+    val stored = checkNotNull(preferences.getString(LAST_FILTERS_KEY, null))
+    assertTrue(stored, "\"genres\":{\"Sci-Fi\":\"Included\"}" in stored)
+  }
+
+  @Test
+  fun `has no filters when a stored minimum is above its maximum`() {
+    val stored =
+        storedDefaultFilters(genres = "{}")
+            .replace(""""min":1965,"max":null""", """"min":2000,"max":1990""")
+    preferences.edit().putString(LAST_FILTERS_KEY, stored).commit()
+
+    assertNull(store.filters())
   }
 
   @Test

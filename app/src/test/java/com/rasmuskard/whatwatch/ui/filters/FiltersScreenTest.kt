@@ -28,10 +28,10 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
-import com.rasmuskard.whatwatch.data.AllGenres
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
@@ -214,7 +214,8 @@ class FiltersScreenTest {
   fun `clears every chosen genre in at most 13 presses, and Clear keeps focus`() {
     viewModel.update(
         Filters.Default.copy(
-            genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
+            genres =
+                mapOf(Genre.Drama to GenreChoice.Included, Genre.Horror to GenreChoice.Excluded),
         ),
     )
     showScreen()
@@ -223,7 +224,7 @@ class FiltersScreenTest {
     press(List(6) { Key.DirectionDown } + Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
-    assertEquals(emptyMap<String, GenreChoice>(), viewModel.uiState.value.filters.genres)
+    assertEquals(emptyMap<Genre, GenreChoice>(), viewModel.uiState.value.filters.genres)
 
     press(listOf(Key.DirectionCenter))
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
@@ -324,19 +325,22 @@ class FiltersScreenTest {
     assertGenreTagsFit(fontScale = 1.2f)
   }
 
-  private val longNames = listOf("Documentary", "Film-Noir", "Game-Show", "History")
+  private val longNames = listOf(Genre.Documentary, Genre.FilmNoir, Genre.GameShow, Genre.History)
+
+  private val shortNames =
+      listOf(Genre.Adventure, Genre.Animation, Genre.Biography, Genre.RealityTv)
 
   private val longGenreTags =
       listOf(
-          genreChoices(longNames, listOf("Adventure", "Animation", "Biography", "Reality-TV")),
-          genreChoices(listOf("Adventure", "Animation", "Biography", "Reality-TV"), longNames),
+          genreChoices(longNames, shortNames),
+          genreChoices(shortNames, longNames),
           genreChoices(
-              longNames + AllGenres.drop(AllGenres.indexOf("History") + 1),
-              listOf("Action"),
+              longNames + Genre.entries.drop(Genre.History.ordinal + 1),
+              listOf(Genre.Action),
           ),
       )
 
-  private fun genreChoices(included: List<String>, excluded: List<String>) =
+  private fun genreChoices(included: List<Genre>, excluded: List<Genre>) =
       included.associateWith { GenreChoice.Included } +
           excluded.associateWith { GenreChoice.Excluded }
 
@@ -360,14 +364,18 @@ class FiltersScreenTest {
               .map { choice -> genres.keys.first { genres[it] == choice } }
               .filter {
                 val tag =
-                    composeTestRule.onNodeWithText(it, substring = true, useUnmergedTree = true)
+                    composeTestRule.onNodeWithText(
+                        it.apiName,
+                        substring = true,
+                        useUnmergedTree = true,
+                    )
                 val bounds = tag.getUnclippedBoundsInRoot()
                 tag.textLayout().hasVisualOverflow ||
                     bounds.right > summary.right ||
                     bounds.bottom > summary.bottom
               }
         }
-    assertEquals(emptyList<String>(), cut)
+    assertEquals(emptyList<Genre>(), cut)
   }
 
   @Test
@@ -405,12 +413,10 @@ class FiltersScreenTest {
   }
 
   private val wideGenres =
-      listOf("Adventure", "Animation", "Biography", "Documentary").associateWith {
-        GenreChoice.Included
-      } +
-          listOf("Film-Noir", "Game-Show", "History", "Reality-TV").associateWith {
-            GenreChoice.Excluded
-          }
+      genreChoices(
+          included = listOf(Genre.Adventure, Genre.Animation, Genre.Biography, Genre.Documentary),
+          excluded = listOf(Genre.FilmNoir, Genre.GameShow, Genre.History, Genre.RealityTv),
+      )
 
   private fun Rect.contains(other: Rect) =
       other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
