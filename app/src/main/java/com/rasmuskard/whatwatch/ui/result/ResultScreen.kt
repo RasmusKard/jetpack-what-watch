@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui.result
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,11 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val PosterWidth = 280.dp
 
+enum class ResultLink(@StringRes val noAppMessage: Int) {
+  Trailer(R.string.result_no_youtube_app),
+  Plex(R.string.result_no_plex_app),
+}
+
 @Composable
 fun ResultRoute(
     filters: Filters,
@@ -55,15 +61,15 @@ fun ResultRoute(
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
-  var plexOpenFailed by remember { mutableStateOf(false) }
+  var failedLink by remember { mutableStateOf<ResultLink?>(null) }
   ResultScreen(
       state = state,
-      plexOpenFailed = plexOpenFailed,
+      failedLink = failedLink,
       onRollAgain = {
-        plexOpenFailed = false
+        failedLink = null
         viewModel.rollAgain()
       },
-      onOpenPlex = { plexOpenFailed = !context.openUrl(it) },
+      onOpenLink = { link, url -> failedLink = link.takeUnless { context.openUrl(url) } },
       modifier = modifier,
   )
 }
@@ -79,9 +85,9 @@ private fun Context.openUrl(url: String): Boolean =
 @Composable
 fun ResultScreen(
     state: ResultUiState,
-    plexOpenFailed: Boolean,
+    failedLink: ResultLink?,
     onRollAgain: () -> Unit,
-    onOpenPlex: (url: String) -> Unit,
+    onOpenLink: (ResultLink, url: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
   ScreenFrame(modifier) {
@@ -92,7 +98,7 @@ fun ResultScreen(
           StatusMessage(stringResource(state.error.problem)) {
             InitiallyFocusedButton(stringResource(R.string.result_try_again), onRollAgain)
           }
-      is ResultUiState.Showing -> ShownTitle(state, plexOpenFailed, onRollAgain, onOpenPlex)
+      is ResultUiState.Showing -> ShownTitle(state, failedLink, onRollAgain, onOpenLink)
     }
   }
 }
@@ -100,9 +106,9 @@ fun ResultScreen(
 @Composable
 private fun ShownTitle(
     state: ResultUiState.Showing,
-    plexOpenFailed: Boolean,
+    failedLink: ResultLink?,
     onRollAgain: () -> Unit,
-    onOpenPlex: (url: String) -> Unit,
+    onOpenLink: (ResultLink, url: String) -> Unit,
 ) {
   val title = state.title
   Row(
@@ -119,13 +125,22 @@ private fun ShownTitle(
       TitleText(title)
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         InitiallyFocusedButton(stringResource(R.string.result_roll_again), onRollAgain)
+        state.trailerUrl?.let {
+          AppButton(
+              stringResource(R.string.result_watch_trailer),
+              onClick = { onOpenLink(ResultLink.Trailer, it) },
+          )
+        }
         state.plexUrl?.let {
-          AppButton(stringResource(R.string.result_open_in_plex), onClick = { onOpenPlex(it) })
+          AppButton(
+              stringResource(R.string.result_open_in_plex),
+              onClick = { onOpenLink(ResultLink.Plex, it) },
+          )
         }
       }
-      if (plexOpenFailed) {
+      failedLink?.let {
         Text(
-            stringResource(R.string.result_no_plex_app),
+            stringResource(it.noAppMessage),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
       }
@@ -162,10 +177,11 @@ internal fun ResultScreenPreview() {
                 plexUrl = null,
             ),
             plexUrl = null,
+            trailerUrl = "https://www.youtube.com/watch?v=example",
         ),
-        plexOpenFailed = false,
+        failedLink = null,
         onRollAgain = {},
-        onOpenPlex = {},
+        onOpenLink = { _, _ -> },
     )
   }
 }

@@ -69,6 +69,8 @@
     <string name="presets_name">Preset %1$d</string>
     <string name="result_poster">Poster of %1$s</string>
     <string name="result_roll_again">Roll again</string>
+    <string name="result_watch_trailer">Watch trailer</string>
+    <string name="result_no_youtube_app">No app on this TV can open YouTube links.</string>
     <string name="result_open_in_plex">Open in Plex</string>
     <string name="result_no_plex_app">No app on this TV can open Plex links.</string>
     <string name="result_no_match">No title matches these filters. Press back to change them.</string>

@@ -18,6 +18,7 @@ class ResultViewModelTest {
   private val repository = FakeTitleRepository()
   private val filters = Filters.Default.copy(kinds = TitleKinds.Movies, minVotes = 0)
   private val plexA = "https://watch.plex.tv/movie/a"
+  private val trailerA = "https://www.youtube.com/watch?v=a"
 
   @Test
   fun `loads until the first batch arrives, then shows its first title`() {
@@ -27,7 +28,7 @@ class ResultViewModelTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2))))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), plexA),
+        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerUrl = null),
         viewModel.uiState.value,
     )
     assertEquals(listOf(filters), repository.batchRequests)
@@ -80,7 +81,7 @@ class ResultViewModelTest {
   }
 
   @Test
-  fun `a failed recording is Failed with no Plex request and no shown title`() {
+  fun `a failed recording is Failed with no link lookups and no shown title`() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
     repository.respondSeen(ApiResult.Failure(ApiError.RateLimited))
 
@@ -89,6 +90,7 @@ class ResultViewModelTest {
     assertEquals(ResultUiState.Failed(ApiError.RateLimited), viewModel.uiState.value)
     assertEquals(listOf(TitleId("tt1")), repository.seenRequests)
     assertEquals(emptyList<TitleId>(), repository.plexRequests)
+    assertEquals(emptyList<TitleId>(), repository.trailerRequests)
   }
 
   @Test
@@ -124,12 +126,18 @@ class ResultViewModelTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1), fakeTitle(2), fakeTitle(3))))
     val viewModel = ResultViewModel(filters, repository)
 
-    assertEquals(ResultUiState.Showing(fakeTitle(1), plexUrl = null), viewModel.uiState.value)
+    assertEquals(
+        ResultUiState.Showing(fakeTitle(1), plexUrl = null, trailerUrl = null),
+        viewModel.uiState.value,
+    )
     assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
 
     repository.respondPlex(ApiResult.Success(plexA))
 
-    assertEquals(ResultUiState.Showing(fakeTitle(1), plexA), viewModel.uiState.value)
+    assertEquals(
+        ResultUiState.Showing(fakeTitle(1), plexA, trailerUrl = null),
+        viewModel.uiState.value,
+    )
     assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
   }
 
@@ -148,7 +156,7 @@ class ResultViewModelTest {
       if (index > 0) viewModel.rollAgain()
       repository.respondPlex(answer)
       assertEquals(
-          ResultUiState.Showing(fakeTitle(index), plexUrl = null),
+          ResultUiState.Showing(fakeTitle(index), plexUrl = null, trailerUrl = null),
           viewModel.uiState.value,
       )
     }
@@ -163,9 +171,71 @@ class ResultViewModelTest {
     repository.respondPlex(ApiResult.Success("https://watch.plex.tv/movie/late"))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA),
+        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
         viewModel.uiState.value,
     )
+  }
+
+  @Test
+  fun `looks up the trailer of the shown title and shows it once found`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2))))
+    val viewModel = ResultViewModel(filters, repository)
+    assertEquals(listOf(TitleId("tt1")), repository.trailerRequests)
+
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
+
+    assertEquals(
+        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
+        viewModel.uiState.value,
+    )
+  }
+
+  @Test
+  fun `no trailer or a failed lookup gives no trailer`() {
+    val answers = listOf(ApiResult.Success(null), ApiResult.Failure(ApiError.RateLimited))
+    repository.respond(ApiResult.Success(List(answers.size) { fakeTitle(it, plexUrl = plexA) }))
+    val viewModel = ResultViewModel(filters, repository)
+
+    answers.forEachIndexed { index, answer ->
+      if (index > 0) viewModel.rollAgain()
+      repository.respondTrailer(TitleId("tt$index"), answer)
+      assertEquals(
+          ResultUiState.Showing(fakeTitle(index, plexUrl = plexA), plexA, trailerUrl = null),
+          viewModel.uiState.value,
+      )
+    }
+  }
+
+  @Test
+  fun `keeps both links when the Plex and trailer lookups land in either order`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1), fakeTitle(2))))
+    val viewModel = ResultViewModel(filters, repository)
+
+    repository.respondPlex(ApiResult.Success(plexA))
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
+    assertEquals(ResultUiState.Showing(fakeTitle(1), plexA, trailerA), viewModel.uiState.value)
+
+    viewModel.rollAgain()
+    repository.respondTrailer(TitleId("tt2"), ApiResult.Success(trailerA))
+    repository.respondPlex(ApiResult.Success(plexA))
+    assertEquals(ResultUiState.Showing(fakeTitle(2), plexA, trailerA), viewModel.uiState.value)
+  }
+
+  @Test
+  fun `a trailer found after roll again never shows on the next title`() {
+    repository.respond(
+        ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2, plexUrl = plexA))),
+    )
+    val viewModel = ResultViewModel(filters, repository)
+
+    viewModel.rollAgain()
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
+
+    assertEquals(
+        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
+        viewModel.uiState.value,
+    )
+    assertEquals(listOf(TitleId("tt1"), TitleId("tt2")), repository.trailerRequests)
   }
 
   @Test

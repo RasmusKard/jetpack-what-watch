@@ -5,19 +5,23 @@ import kotlinx.coroutines.channels.Channel
 
 /**
  * Answers each [randomTitles] call with the next result passed to [respond], each [plexUrl] call
- * with the next result passed to [respondPlex], and each [markSeen] call with the next result
- * passed to [respondSeen], or success when none is queued. Records every [markSeen] id in order.
- * [holdSeen] makes the next [markSeen] calls suspend until [releaseSeen].
+ * with the next result passed to [respondPlex], each [trailerUrl] call with the result passed to
+ * [respondTrailer] for its id, and each [markSeen] call with the next result passed to
+ * [respondSeen], or success when none is queued. Records every [markSeen] id in order. [holdSeen]
+ * makes the next [markSeen] calls suspend until [releaseSeen].
  */
 class FakeTitleRepository : TitleRepository {
   private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
   private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
+  private val trailerUrls = mutableMapOf<TitleId, CompletableDeferred<ApiResult<String?>>>()
   private val seenResults = ArrayDeque<ApiResult<Unit>>()
   private var seenGate: CompletableDeferred<Unit>? = null
 
   val batchRequests = mutableListOf<Filters>()
 
   val plexRequests = mutableListOf<TitleId>()
+
+  val trailerRequests = mutableListOf<TitleId>()
 
   val seenRequests = mutableListOf<TitleId>()
 
@@ -27,6 +31,10 @@ class FakeTitleRepository : TitleRepository {
 
   fun respondPlex(result: ApiResult<String?>) {
     plexUrls.trySend(result)
+  }
+
+  fun respondTrailer(id: TitleId, result: ApiResult<String?>) {
+    trailerUrls.getOrPut(id) { CompletableDeferred() }.complete(result)
   }
 
   fun respondSeen(result: ApiResult<Unit>) {
@@ -50,6 +58,11 @@ class FakeTitleRepository : TitleRepository {
   override suspend fun plexUrl(id: TitleId): ApiResult<String?> {
     plexRequests += id
     return plexUrls.receive()
+  }
+
+  override suspend fun trailerUrl(id: TitleId): ApiResult<String?> {
+    trailerRequests += id
+    return trailerUrls.getOrPut(id) { CompletableDeferred() }.await()
   }
 
   override suspend fun markSeen(id: TitleId): ApiResult<Unit> {
