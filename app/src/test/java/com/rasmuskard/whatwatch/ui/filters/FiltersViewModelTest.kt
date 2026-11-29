@@ -7,6 +7,7 @@ import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
+import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleKinds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -26,11 +27,12 @@ class FiltersViewModelTest {
 
   private val store = InMemoryFilterPresetStore()
   private val repository = FakeTitleRepository()
+  private val lastFilters = InMemoryLastFiltersStore()
   private lateinit var viewModel: FiltersViewModel
 
   @Before
   fun createViewModel() {
-    viewModel = FiltersViewModel(store, repository)
+    viewModel = FiltersViewModel(store, repository, lastFilters)
   }
 
   @Test
@@ -139,5 +141,40 @@ class FiltersViewModelTest {
 
     assertEquals(shows, viewModel.uiState.value.filters)
     assertEquals(3, viewModel.uiState.value.matchCount)
+  }
+
+  @Test
+  fun `after a restart the filters are as the viewer left them`() {
+    val left = Filters.Default.copy(kinds = TitleKinds.Shows, minVotes = 50_000)
+    viewModel.update(left)
+
+    val restarted = FiltersViewModel(store, repository, lastFilters)
+
+    assertEquals(left, restarted.uiState.value.filters)
+  }
+
+  @Test
+  fun `after a restart a loaded preset is the filters`() {
+    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
+    viewModel.savePreset()
+    viewModel.update(Filters.Default)
+
+    viewModel.loadPreset(viewModel.uiState.value.presets.single())
+
+    assertEquals(
+        Filters.Default.copy(kinds = TitleKinds.Shows),
+        FiltersViewModel(store, repository, lastFilters).uiState.value.filters,
+    )
+  }
+
+  @Test
+  fun `after a restart reset filters is the defaults`() {
+    viewModel.update(Filters.Default.copy(minVotes = 50_000))
+    viewModel.update(Filters.Default)
+
+    assertEquals(
+        Filters.Default,
+        FiltersViewModel(store, repository, lastFilters).uiState.value.filters,
+    )
   }
 }
