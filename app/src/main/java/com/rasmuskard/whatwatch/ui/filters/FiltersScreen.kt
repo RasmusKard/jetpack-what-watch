@@ -216,26 +216,31 @@ private fun PresetsDialog(
               onClick = onSave,
               modifier = Modifier.focusRequester(saveFocus),
           )
-          if (presets.isEmpty()) {
-            Text(
-                stringResource(R.string.presets_empty),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-          } else {
-            Column(
-                Modifier.heightIn(max = PresetListMaxHeight).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-              presets.forEach { preset ->
-                AppButton(
-                    stringResource(R.string.presets_name, preset.id),
-                    onClick = { onLoad(preset) },
-                )
-              }
-            }
-          }
+          PresetChoices(presets, onLoad)
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun PresetChoices(presets: List<FilterPreset>, onLoad: (FilterPreset) -> Unit) {
+  if (presets.isEmpty()) {
+    Text(
+        stringResource(R.string.presets_empty),
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    return
+  }
+  Column(
+      Modifier.heightIn(max = PresetListMaxHeight).verticalScroll(rememberScrollState()),
+      verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+  ) {
+    presets.forEach { preset ->
+      AppButton(
+          stringResource(R.string.presets_name, preset.id),
+          onClick = { onLoad(preset) },
+      )
     }
   }
 }
