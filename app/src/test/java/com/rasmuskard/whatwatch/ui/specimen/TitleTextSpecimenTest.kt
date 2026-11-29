@@ -2,20 +2,16 @@ package com.rasmuskard.whatwatch.ui.specimen
 
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -118,21 +114,6 @@ class TitleTextSpecimenTest {
           )
           .fetchSemanticsNodes()
           .map { it.config[SemanticsProperties.ContentDescription].joinToString() }
-
-  private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
-    val results = mutableListOf<TextLayoutResult>()
-    fetchSemanticsNode()
-        .config
-        .getOrNull(SemanticsActions.GetTextLayoutResult)
-        ?.action
-        ?.invoke(results)
-    return results.single()
-  }
-
-  private fun SemanticsNodeInteraction.isCutByItsBox(): Boolean {
-    val layout = textLayout()
-    return layout.size.height < layout.multiParagraph.height
-  }
 
   private class Sample(val lines: List<String>, val spoken: List<String>)
 

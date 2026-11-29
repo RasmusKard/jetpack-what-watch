@@ -41,8 +41,8 @@ private const val NO_BREAK_SPACE = '\u00A0'
  * Shows [title] as one left-aligned column at most 600 dp wide: the name, then a line of short
  * facts (rating, year, type, runtime and votes), a line of genres, and the plot. The longer the
  * name, the smaller its display style. A missing runtime, plot or genre list leaves its part out.
- * The name is cut to three lines and the plot to four, each ending in an ellipsis. A screen reader
- * hears the facts as one sentence.
+ * The name is cut to three lines and the plot to four, each ending in an ellipsis. When [modifier]
+ * limits the height, the plot loses lines first. A screen reader hears the facts as one sentence.
  */
 @Composable
 fun TitleText(title: Title, modifier: Modifier = Modifier) {
@@ -80,6 +80,7 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
       Spacer(Modifier.height(Spacing.lg))
       Text(
           it,
+          modifier = Modifier.weight(1f, fill = false),
           style = typography.bodyLarge,
           maxLines = PLOT_MAX_LINES,
           overflow = TextOverflow.Ellipsis,

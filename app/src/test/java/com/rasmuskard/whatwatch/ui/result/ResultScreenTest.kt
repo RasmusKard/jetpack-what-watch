@@ -5,9 +5,12 @@ import android.content.Intent
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -16,9 +19,12 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.ui.pressRemote
+import com.rasmuskard.whatwatch.ui.specimen.isCutByItsBox
+import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -87,7 +93,7 @@ class ResultScreenTest {
   fun `opens the Plex link in 2 presses`() {
     showPlexTitle()
 
-    press(Key.DirectionRight)
+    press(Key.DirectionDown)
     press(Key.DirectionCenter)
 
     assertEquals(plexUrl, openedUrl())
@@ -98,7 +104,7 @@ class ResultScreenTest {
     shadowOf(application).checkActivities(true)
     showPlexTitle()
 
-    press(Key.DirectionRight)
+    press(Key.DirectionDown)
     press(Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("No app on this TV can open Plex links.").assertIsDisplayed()
@@ -113,9 +119,9 @@ class ResultScreenTest {
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
-    press(Key.DirectionRight)
+    press(Key.DirectionDown)
     composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
-    press(Key.DirectionRight)
+    press(Key.DirectionDown)
     composeTestRule.onNodeWithText("Open in Plex").assertIsFocused()
   }
 
@@ -135,7 +141,7 @@ class ResultScreenTest {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
     showPlexTitle()
 
-    press(Key.DirectionRight)
+    press(Key.DirectionDown)
     press(Key.DirectionCenter)
 
     assertEquals(trailerUrl, openedUrl())
@@ -148,12 +154,12 @@ class ResultScreenTest {
     repository.respondTrailer(TitleId("tt0"), ApiResult.Success(trailerUrl))
     showScreen()
 
-    press(Key.DirectionRight)
+    press(Key.DirectionDown)
     press(Key.DirectionCenter)
     composeTestRule.onNodeWithText(noYoutubeApp).assertIsDisplayed()
     composeTestRule.onNodeWithText("No app on this TV can open Plex links.").assertDoesNotExist()
 
-    press(Key.DirectionLeft)
+    press(Key.DirectionUp)
     press(Key.DirectionCenter)
     composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
     composeTestRule.onNodeWithText(noYoutubeApp).assertDoesNotExist()
@@ -183,6 +189,166 @@ class ResultScreenTest {
     composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
   }
 
+  @Test
+  fun `goes back to the previous roll in 1 press`() {
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
+    showScreen()
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
+  fun `shows an earlier roll with the links found for it`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0), fakeTitle(1, plexUrl = plexUrl))))
+    repository.respondTrailer(TitleId("tt0"), ApiResult.Success(trailerUrl))
+    showScreen()
+    repository.respondPlex(ApiResult.Success(plexUrl))
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Watch trailer").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+  }
+
+  @Test
+  fun `rolls after stepping back onto a new title at the end of the history`() {
+    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexUrl) }))
+    showScreen()
+    press(Key.DirectionCenter)
+    press(Key.DirectionLeft)
+
+    press(Key.DirectionCenter)
+
+    composeTestRule.onNodeWithText("Title 2").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(previousArrow).assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(nextArrow).assertDoesNotExist()
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+  }
+
+  @Test
+  fun `shows an arrow only toward earlier or later rolls`() {
+    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexUrl) }))
+    showScreen()
+    composeTestRule.onNodeWithContentDescription(previousArrow).assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription(nextArrow).assertDoesNotExist()
+
+    press(Key.DirectionCenter)
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithContentDescription(previousArrow).assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(nextArrow).assertDoesNotExist()
+
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithContentDescription(previousArrow).assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(nextArrow).assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(previousArrow).assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription(nextArrow).assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+  }
+
+  @Test
+  fun `left and right never move focus between the buttons`() {
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
+    showPlexTitle()
+
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+    press(Key.DirectionDown)
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+  }
+
+  @Test
+  fun `leaves a failed roll with left and comes back to it with right`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexUrl))))
+    repository.respond(ApiResult.Failure(ApiError.RateLimited))
+    showScreen()
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithText(rateLimited).assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText(rateLimited).assertIsDisplayed()
+    composeTestRule.onNodeWithText("Try again").assertIsFocused()
+  }
+
+  @Test
+  fun `steps back while the next roll loads, then forward to it`() {
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
+    showScreen()
+    repository.holdSeen()
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Loading titles…").assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+    repository.releaseSeen()
+    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
+
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
+  fun `fits long titles with every button and arrow inside the safe area at font scale 1_2`() {
+    val long =
+        fakeTitle(1, name = "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb")
+            .copy(
+                runtimeMinutes = 95,
+                genres = listOf("Comedy", "War", "Drama", "Thriller"),
+                plot = "A general who has lost his mind orders a nuclear strike. ".repeat(6),
+            )
+    val usual = long.copy(id = TitleId("tt2"), name = "The Shawshank Redemption: Director's Cut")
+    val short = long.copy(id = TitleId("tt3"), name = "Amazon Quests")
+    repository.respond(ApiResult.Success(listOf(short, usual, long)))
+    listOf(short, usual, long).forEach {
+      repository.respondPlex(ApiResult.Success(plexUrl))
+      repository.respondTrailer(it.id, ApiResult.Success(trailerUrl))
+    }
+    val viewModel = ResultViewModel(Filters.Default, repository)
+    composeTestRule.setContent {
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
+        AppTheme { ResultRoute(Filters.Default, viewModel = viewModel) }
+      }
+    }
+    press(Key.DirectionCenter)
+    press(Key.DirectionCenter)
+    val atEnd = misfits(long, previousArrow)
+    press(Key.DirectionLeft)
+    val inMiddle = misfits(usual, previousArrow, nextArrow)
+    press(Key.DirectionLeft)
+    val atStart = misfits(short, nextArrow)
+
+    assertEquals(emptyList<String>(), atEnd + inMiddle + atStart)
+  }
+
+  private fun misfits(title: Title, vararg arrows: String): List<String> =
+      listOf(title.name, title.plot!!, "Roll again", "Watch trailer", "Open in Plex").filter {
+        val text = composeTestRule.onNodeWithText(it, useUnmergedTree = true)
+        text.isOutsideSafeArea() || text.isCutByItsBox()
+      } + arrows.filter { composeTestRule.onNodeWithContentDescription(it).isOutsideSafeArea() }
+
   private fun showPlexTitle() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
     showScreen()
@@ -202,6 +368,9 @@ class ResultScreenTest {
   }
 
   private val noYoutubeApp = "No app on this TV can open YouTube links."
+  private val rateLimited = "The title server is getting too many requests. Wait a minute."
+  private val previousArrow = "Press left for the title you rolled before"
+  private val nextArrow = "Press right for the title you rolled after"
 
   private fun press(key: Key) = composeTestRule.pressRemote(key)
 }

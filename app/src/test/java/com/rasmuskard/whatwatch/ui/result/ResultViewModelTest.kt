@@ -23,13 +23,13 @@ class ResultViewModelTest {
   @Test
   fun `loads until the first batch arrives, then shows its first title`() {
     val viewModel = ResultViewModel(filters, repository)
-    assertEquals(ResultUiState.Loading, viewModel.uiState.value)
+    assertEquals(ResultPage.Loading, viewModel.uiState.value.page)
 
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2))))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerUrl = null),
-        viewModel.uiState.value,
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerUrl = null),
+        viewModel.uiState.value.page,
     )
     assertEquals(listOf(filters), repository.batchRequests)
   }
@@ -87,7 +87,7 @@ class ResultViewModelTest {
 
     val viewModel = ResultViewModel(filters, repository)
 
-    assertEquals(ResultUiState.Failed(ApiError.RateLimited), viewModel.uiState.value)
+    assertEquals(ResultPage.Failed(ApiError.RateLimited), viewModel.uiState.value.page)
     assertEquals(listOf(TitleId("tt1")), repository.seenRequests)
     assertEquals(emptyList<TitleId>(), repository.plexRequests)
     assertEquals(emptyList<TitleId>(), repository.trailerRequests)
@@ -97,14 +97,14 @@ class ResultViewModelTest {
   fun `an empty batch is NoMatch`() {
     repository.respond(ApiResult.Success(emptyList()))
 
-    assertEquals(ResultUiState.NoMatch, ResultViewModel(filters, repository).uiState.value)
+    assertEquals(ResultPage.NoMatch, ResultViewModel(filters, repository).uiState.value.page)
   }
 
   @Test
   fun `a failed batch is Failed, and roll again retries`() {
     repository.respond(ApiResult.Failure(ApiError.Unreachable))
     val viewModel = ResultViewModel(filters, repository)
-    assertEquals(ResultUiState.Failed(ApiError.Unreachable), viewModel.uiState.value)
+    assertEquals(ResultPage.Failed(ApiError.Unreachable), viewModel.uiState.value.page)
 
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
     viewModel.rollAgain()
@@ -127,16 +127,16 @@ class ResultViewModelTest {
     val viewModel = ResultViewModel(filters, repository)
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(1), plexUrl = null, trailerUrl = null),
-        viewModel.uiState.value,
+        ResultPage.Showing(fakeTitle(1), plexUrl = null, trailerUrl = null),
+        viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
 
     repository.respondPlex(ApiResult.Success(plexA))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(1), plexA, trailerUrl = null),
-        viewModel.uiState.value,
+        ResultPage.Showing(fakeTitle(1), plexA, trailerUrl = null),
+        viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
   }
@@ -156,23 +156,29 @@ class ResultViewModelTest {
       if (index > 0) viewModel.rollAgain()
       repository.respondPlex(answer)
       assertEquals(
-          ResultUiState.Showing(fakeTitle(index), plexUrl = null, trailerUrl = null),
-          viewModel.uiState.value,
+          ResultPage.Showing(fakeTitle(index), plexUrl = null, trailerUrl = null),
+          viewModel.uiState.value.page,
       )
     }
   }
 
   @Test
-  fun `roll again during a lookup drops it and shows the next title`() {
+  fun `a Plex link found after roll again lands on its own title only`() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1), fakeTitle(2, plexUrl = plexA))))
     val viewModel = ResultViewModel(filters, repository)
+    val late = "https://watch.plex.tv/movie/late"
 
     viewModel.rollAgain()
-    repository.respondPlex(ApiResult.Success("https://watch.plex.tv/movie/late"))
+    repository.respondPlex(ApiResult.Success(late))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
-        viewModel.uiState.value,
+        ResultPage.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
+        viewModel.uiState.value.page,
+    )
+    viewModel.showPrevious()
+    assertEquals(
+        ResultPage.Showing(fakeTitle(1), late, trailerUrl = null),
+        viewModel.uiState.value.page,
     )
   }
 
@@ -185,8 +191,8 @@ class ResultViewModelTest {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
-        viewModel.uiState.value,
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
+        viewModel.uiState.value.page,
     )
   }
 
@@ -200,8 +206,8 @@ class ResultViewModelTest {
       if (index > 0) viewModel.rollAgain()
       repository.respondTrailer(TitleId("tt$index"), answer)
       assertEquals(
-          ResultUiState.Showing(fakeTitle(index, plexUrl = plexA), plexA, trailerUrl = null),
-          viewModel.uiState.value,
+          ResultPage.Showing(fakeTitle(index, plexUrl = plexA), plexA, trailerUrl = null),
+          viewModel.uiState.value.page,
       )
     }
   }
@@ -213,16 +219,16 @@ class ResultViewModelTest {
 
     repository.respondPlex(ApiResult.Success(plexA))
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
-    assertEquals(ResultUiState.Showing(fakeTitle(1), plexA, trailerA), viewModel.uiState.value)
+    assertEquals(ResultPage.Showing(fakeTitle(1), plexA, trailerA), viewModel.uiState.value.page)
 
     viewModel.rollAgain()
     repository.respondTrailer(TitleId("tt2"), ApiResult.Success(trailerA))
     repository.respondPlex(ApiResult.Success(plexA))
-    assertEquals(ResultUiState.Showing(fakeTitle(2), plexA, trailerA), viewModel.uiState.value)
+    assertEquals(ResultPage.Showing(fakeTitle(2), plexA, trailerA), viewModel.uiState.value.page)
   }
 
   @Test
-  fun `a trailer found after roll again never shows on the next title`() {
+  fun `a trailer found after roll again lands on its own title only`() {
     repository.respond(
         ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2, plexUrl = plexA))),
     )
@@ -232,10 +238,15 @@ class ResultViewModelTest {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
-        viewModel.uiState.value,
+        ResultPage.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
+        viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1"), TitleId("tt2")), repository.trailerRequests)
+    viewModel.showPrevious()
+    assertEquals(
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
+        viewModel.uiState.value.page,
+    )
   }
 
   @Test
@@ -261,9 +272,105 @@ class ResultViewModelTest {
     assertEquals(listOf(filters), repository.batchRequests)
   }
 
+  @Test
+  fun `steps back and forward through every roll, stopping at both ends`() {
+    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexA) }))
+    val viewModel = ResultViewModel(filters, repository)
+    viewModel.rollAgain()
+    viewModel.rollAgain()
+
+    val back = List(3) { viewModel.showPrevious().let { shownTitle(viewModel) } }
+    val forward = List(3) { viewModel.showNext().let { shownTitle(viewModel) } }
+
+    assertEquals(listOf("tt1", "tt0", "tt0").map(::TitleId), back)
+    assertEquals(listOf("tt1", "tt2", "tt2").map(::TitleId), forward)
+    assertEquals(listOf(filters), repository.batchRequests)
+    assertEquals(listOf("tt0", "tt1", "tt2").map(::TitleId), repository.seenRequests)
+  }
+
+  @Test
+  fun `says whether there are rolls before and after the shown one`() {
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexA) }))
+    val viewModel = ResultViewModel(filters, repository)
+    val ends = { viewModel.uiState.value.let { it.hasPrevious to it.hasNext } }
+    assertEquals(false to false, ends())
+
+    viewModel.rollAgain()
+    assertEquals(true to false, ends())
+
+    viewModel.showPrevious()
+    assertEquals(false to true, ends())
+  }
+
+  @Test
+  fun `roll again after stepping back adds the new title at the end and shows it`() {
+    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexA) }))
+    val viewModel = ResultViewModel(filters, repository)
+    viewModel.rollAgain()
+    viewModel.showPrevious()
+
+    viewModel.rollAgain()
+
+    assertEquals(TitleId("tt2"), shownTitle(viewModel))
+    viewModel.showPrevious()
+    assertEquals(TitleId("tt1"), shownTitle(viewModel))
+    viewModel.showPrevious()
+    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+  }
+
+  @Test
+  fun `a failed roll can be left, and roll again replaces it`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexA))))
+    repository.respond(ApiResult.Failure(ApiError.Unreachable))
+    val viewModel = ResultViewModel(filters, repository)
+    viewModel.rollAgain()
+    assertEquals(ResultPage.Failed(ApiError.Unreachable), viewModel.uiState.value.page)
+
+    viewModel.showPrevious()
+    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
+    viewModel.rollAgain()
+    assertEquals(TitleId("tt1"), shownTitle(viewModel))
+    viewModel.showPrevious()
+    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+    assertEquals(false, viewModel.uiState.value.hasPrevious)
+  }
+
+  @Test
+  fun `a roll that lands while stepped back leaves the earlier title on screen`() {
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexA) }))
+    val viewModel = ResultViewModel(filters, repository)
+    repository.holdSeen()
+    viewModel.rollAgain()
+    viewModel.showPrevious()
+
+    repository.releaseSeen()
+
+    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+    viewModel.showNext()
+    assertEquals(TitleId("tt1"), shownTitle(viewModel))
+  }
+
+  @Test
+  fun `roll again while stepped back during a roll shows that roll without starting another`() {
+    repository.respond(ApiResult.Success(List(3) { fakeTitle(it, plexUrl = plexA) }))
+    val viewModel = ResultViewModel(filters, repository)
+    repository.holdSeen()
+    viewModel.rollAgain()
+    viewModel.showPrevious()
+
+    viewModel.rollAgain()
+    assertEquals(ResultPage.Loading, viewModel.uiState.value.page)
+    repository.releaseSeen()
+
+    assertEquals(TitleId("tt1"), shownTitle(viewModel))
+    assertEquals(listOf("tt0", "tt1").map(::TitleId), repository.seenRequests)
+  }
+
   private fun shownTitle(viewModel: ResultViewModel): TitleId {
-    val state = viewModel.uiState.value
-    check(state is ResultUiState.Showing) { "Expected a shown title, got $state" }
+    val state = viewModel.uiState.value.page
+    check(state is ResultPage.Showing) { "Expected a shown title, got $state" }
     return state.title.id
   }
 }
