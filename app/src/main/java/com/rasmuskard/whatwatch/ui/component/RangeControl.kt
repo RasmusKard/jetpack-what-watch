@@ -4,10 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -139,31 +137,27 @@ private fun WheelsDialog(
 ) {
   AppDialog(
       onClose = onClose,
-      properties =
-          DialogProperties(
-              usePlatformDefaultWidth = false,
-              decorFitsSystemWindows = false,
-              scrimAlpha = 0f,
-          ),
+      title = label,
       modifier = Modifier,
-  ) {
-    val lowerFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { lowerFocus.requestFocus() }
-    Column(
-        Modifier.padding(Spacing.lg),
-        verticalArrangement = Arrangement.spacedBy(Spacing.md),
-    ) {
-      Text(label, style = MaterialTheme.typography.headlineSmall)
-      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Bound.entries.forEach { bound ->
-          Wheel(
-              bound,
-              axisRange,
-              onRangeChange,
-              onClose,
-              if (bound == Bound.Lower) Modifier.focusRequester(lowerFocus) else Modifier,
-          )
-        }
+      options =
+          DialogOptions(
+              properties =
+                  DialogProperties(
+                      usePlatformDefaultWidth = false,
+                      decorFitsSystemWindows = false,
+                      scrimAlpha = 0f,
+                  ),
+          ),
+  ) { lowerFocus ->
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+      Bound.entries.forEach { bound ->
+        Wheel(
+            bound,
+            axisRange,
+            onRangeChange,
+            onClose,
+            if (bound == Bound.Lower) Modifier.focusRequester(lowerFocus) else Modifier,
+        )
       }
     }
   }
