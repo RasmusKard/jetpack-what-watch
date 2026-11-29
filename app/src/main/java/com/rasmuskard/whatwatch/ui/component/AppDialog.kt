@@ -29,22 +29,16 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val SCRIM_ALPHA = 0.6f
 
-/**
- * The optional presentation of an [AppDialog]: its window [properties], the [contentSpacing]
- * between the heading and each control, and a [contentModifier] for the column, such as a scroll.
- */
 class DialogOptions(
     val properties: DialogProperties =
         DialogProperties(usePlatformDefaultWidth = false, scrimAlpha = 0f),
     val contentSpacing: Dp = Spacing.md,
-    val contentModifier: Modifier = Modifier,
+    val columnModifier: Modifier = Modifier,
 )
 
 /**
- * Shows [content] on a centered surface over the screen, below a [title] heading, and calls
- * [onClose] when back is pressed. [content] receives the [FocusRequester] to attach to its first
- * control, which takes focus when the dialog opens. [options] sets the window, spacing and column
- * modifier.
+ * Calls [onClose] when back is pressed. [content] receives the [FocusRequester] for its first
+ * control.
  */
 @Composable
 fun AppDialog(
@@ -82,7 +76,7 @@ fun AppDialog(
         val initialFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { initialFocus.requestFocus() }
         Column(
-            Modifier.padding(Spacing.lg).then(options.contentModifier),
+            Modifier.padding(Spacing.lg).then(options.columnModifier),
             verticalArrangement = Arrangement.spacedBy(options.contentSpacing),
         ) {
           Text(title, style = MaterialTheme.typography.headlineSmall)

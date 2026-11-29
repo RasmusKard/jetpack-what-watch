@@ -154,7 +154,7 @@ private fun GenreDialog(
       options =
           DialogOptions(
               contentSpacing = Spacing.lg,
-              contentModifier = Modifier.verticalScroll(rememberScrollState()),
+              columnModifier = Modifier.verticalScroll(rememberScrollState()),
           ),
   ) { firstChip ->
     ChipGroup {
