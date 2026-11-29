@@ -1,5 +1,7 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
+import android.content.Context
+import android.content.res.Configuration
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.width
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.data.AllGenres
 import com.rasmuskard.whatwatch.data.GenreChoice
@@ -275,6 +278,49 @@ class GenrePickerSpecimenTest {
     assertEquals(emptyList<String>(), outside)
   }
 
+  @Test
+  fun `reaches Clear then Done at text scale 1_2 in at most 8 downs and a right`() {
+    setFontScale(LARGE_TEXT_SCALE)
+    try {
+      showSpecimen()
+
+      press(Key.DirectionCenter)
+      var downs = 0
+      while (downs < ACTION_ROW_DOWNS && !isFocused("Clear")) {
+        press(Key.DirectionDown)
+        downs++
+      }
+
+      composeTestRule.onNodeWithText("Clear").assertIsFocused().assertIsDisplayed()
+      press(Key.DirectionRight)
+      composeTestRule.onNodeWithText("Done").assertIsFocused().assertIsDisplayed()
+      press(Key.DirectionCenter)
+
+      assertDialogClosed()
+      summary.assertIsFocused()
+    } finally {
+      setFontScale(1f)
+    }
+  }
+
+  private fun isFocused(text: String) =
+      composeTestRule
+          .onAllNodes(
+              hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true),
+          )
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+
+  /**
+   * The dialog's own window takes its density from the resources, not from the composition, so a
+   * [androidx.compose.ui.test.DeviceConfigurationOverride] would not reach it.
+   */
+  private fun setFontScale(scale: Float) {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val config = Configuration(context.resources.configuration).apply { fontScale = scale }
+    context.resources.updateConfiguration(config, context.resources.displayMetrics)
+  }
+
   private fun showSpecimen() {
     composeTestRule.setContent { AppTheme { GenrePickerSpecimen() } }
   }
@@ -317,6 +363,8 @@ class GenrePickerSpecimenTest {
 }
 
 private const val GENRE_COLUMNS = 5
+private const val LARGE_TEXT_SCALE = 1.2f
+private const val ACTION_ROW_DOWNS = 8
 
 private fun SemanticsNodeInteraction.assertDescription(spoken: String): SemanticsNodeInteraction =
     assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(spoken)))
