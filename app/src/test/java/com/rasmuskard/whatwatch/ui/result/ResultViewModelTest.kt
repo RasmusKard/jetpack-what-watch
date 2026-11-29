@@ -27,7 +27,7 @@ class ResultViewModelTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2))))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), PlexLink.Url(plexA)),
+        ResultUiState.Showing(fakeTitle(1, plexUrl = plexA), plexA),
         viewModel.uiState.value,
     )
     assertEquals(listOf(filters), repository.batchRequests)
@@ -95,12 +95,12 @@ class ResultViewModelTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1), fakeTitle(2), fakeTitle(3))))
     val viewModel = ResultViewModel(filters, repository)
 
-    assertEquals(ResultUiState.Showing(fakeTitle(1), PlexLink.LookingUp), viewModel.uiState.value)
+    assertEquals(ResultUiState.Showing(fakeTitle(1), plexUrl = null), viewModel.uiState.value)
     assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
 
     repository.respondPlex(ApiResult.Success(plexA))
 
-    assertEquals(ResultUiState.Showing(fakeTitle(1), PlexLink.Url(plexA)), viewModel.uiState.value)
+    assertEquals(ResultUiState.Showing(fakeTitle(1), plexA), viewModel.uiState.value)
     assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
   }
 
@@ -119,7 +119,7 @@ class ResultViewModelTest {
       if (index > 0) viewModel.rollAgain()
       repository.respondPlex(answer)
       assertEquals(
-          ResultUiState.Showing(fakeTitle(index), PlexLink.None),
+          ResultUiState.Showing(fakeTitle(index), plexUrl = null),
           viewModel.uiState.value,
       )
     }
@@ -134,7 +134,7 @@ class ResultViewModelTest {
     repository.respondPlex(ApiResult.Success("https://watch.plex.tv/movie/late"))
 
     assertEquals(
-        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), PlexLink.Url(plexA)),
+        ResultUiState.Showing(fakeTitle(2, plexUrl = plexA), plexA),
         viewModel.uiState.value,
     )
   }

@@ -119,11 +119,8 @@ private fun ShownTitle(
       TitleText(title)
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         InitiallyFocusedButton(stringResource(R.string.result_roll_again), onRollAgain)
-        val openInPlex = stringResource(R.string.result_open_in_plex)
-        when (val plex = state.plex) {
-          PlexLink.LookingUp -> AppButton(openInPlex, onClick = {}, enabled = false)
-          PlexLink.None -> Unit
-          is PlexLink.Url -> AppButton(openInPlex, onClick = { onOpenPlex(plex.url) })
+        state.plexUrl?.let {
+          AppButton(stringResource(R.string.result_open_in_plex), onClick = { onOpenPlex(it) })
         }
       }
       if (plexOpenFailed) {
@@ -164,7 +161,7 @@ internal fun ResultScreenPreview() {
                 posterUrl = null,
                 plexUrl = null,
             ),
-            PlexLink.LookingUp,
+            plexUrl = null,
         ),
         plexOpenFailed = false,
         onRollAgain = {},
