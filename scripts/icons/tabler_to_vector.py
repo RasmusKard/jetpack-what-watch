@@ -41,6 +41,7 @@ ICONS = {
     "ic_genre_thriller": "heartbeat",
     "ic_genre_war": "swords",
     "ic_genre_western": "cactus",
+    "ic_roll_die": "dice-5",
 }
 
 SVG = "{http://www.w3.org/2000/svg}"

@@ -20,7 +20,7 @@ The tests in `AppThemeTest` check each rule and name the styles that break one.
 | `displayMedium` | The rolled title's name at its usual length. |
 | `displaySmall` | The rolled title's name when it is long; a screen's main heading. |
 | `headlineLarge`, `headlineMedium`, `headlineSmall` | The heading of a screen region, a panel, a group inside a panel. |
-| `titleLarge`, `titleMedium`, `titleSmall` | The name of one item: a list row or card, a control's caption, a small caption above a value. |
+| `titleLarge`, `titleMedium`, `titleSmall` | The name of one item: a list row or card, a control's caption, a small caption above a value. `titleLarge` also labels a screen's main action, such as Roll. |
 | `bodyLarge` | Long-form reading: the plot. |
 | `bodyMedium` | Default text: descriptions, messages. |
 | `bodySmall` | Metadata: year, runtime, vote count, attribution. |

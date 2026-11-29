@@ -17,3 +17,6 @@ val sampleFilters =
         minVotes = 50_000,
         genres = mapOf("Drama" to GenreChoice.Included, "Horror" to GenreChoice.Excluded),
     )
+
+val withOffGenre = mapOf("Drama" to GenreChoice.Off, "Horror" to GenreChoice.Excluded)
+val withoutOffGenre = mapOf("Horror" to GenreChoice.Excluded)

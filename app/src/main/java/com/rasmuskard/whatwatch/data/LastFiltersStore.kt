@@ -20,7 +20,7 @@ class SharedPreferencesLastFiltersStore(
 ) : LastFiltersStore {
   override fun filters(): Filters? =
       preferences.getString(LAST_FILTERS_KEY, null)?.let { stored ->
-        runCatching { json.decodeFromString<Filters>(stored) }.getOrNull()
+        runCatching { json.decodeFromString<Filters>(stored) }.getOrNull()?.withoutOffGenres()
       }
 
   override fun save(filters: Filters) {

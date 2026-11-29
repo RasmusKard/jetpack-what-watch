@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -25,6 +26,14 @@ class LastFiltersStoreTest {
     store.save(Filters.Default.copy(minVotes = 50_000))
 
     assertEquals(50_000, store.filters()?.minVotes)
+  }
+
+  @Test
+  fun `reads genres an older build stored as off as missing`() {
+    val stored = DataModule.json().encodeToString(Filters.Default.copy(genres = withOffGenre))
+    preferences.edit().putString(LAST_FILTERS_KEY, stored).commit()
+
+    assertEquals(Filters.Default.copy(genres = withoutOffGenre), store.filters())
   }
 
   @Test
