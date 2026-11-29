@@ -17,10 +17,17 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
 
 interface TitleRepository {
   /** Up to 20 random titles that match [filters], in random order. */
   suspend fun randomTitles(filters: Filters): ApiResult<List<Title>>
+
+  /**
+   * How many titles match [filters] for this device, titles already shown here not counted.
+   * Approximate for a large pool, but zero is exact.
+   */
+  suspend fun matchCount(filters: Filters): ApiResult<Int>
 
   /**
    * Asks Plex for a link to the title [id]. Takes about a second, so ask only for the title on
@@ -61,6 +68,13 @@ constructor(
     (above + below).shuffled()
   }
 
+  override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
+    val url = baseUrl.newBuilder().addPathSegment("title_full").addFilters(filters).build()
+    callAuthorized(Response::total) { token ->
+      Request.Builder().url(url).head().header("Prefer", "count=estimated").bearer(token).build()
+    }
+  }
+
   override suspend fun plexUrl(id: TitleId): ApiResult<String?> = titleLink("rpc/plex_url", id)
 
   override suspend fun trailerUrl(id: TitleId): ApiResult<String?> =
@@ -71,7 +85,7 @@ constructor(
     return apiResult {
       val url = baseUrl.newBuilder().addPathSegment("watched").build()
       val body = json.encodeToString(listOf(WatchedTitle(id.value))).toRequestBody(JsonMediaType)
-      callAuthorized { token ->
+      callAuthorized(Response::text) { token ->
         Request.Builder()
             .url(url)
             .post(body)
@@ -99,33 +113,28 @@ constructor(
             .build()
     return json.decodeFromString(
         ListSerializer(Title.serializer()),
-        callAuthorized { token -> Request.Builder().url(url).bearer(token).build() },
+        callAuthorized(Response::text) { token ->
+          Request.Builder().url(url).bearer(token).build()
+        },
     )
   }
 
   /** Runs [build] with this device's token, replacing the token once when the server rejects it. */
-  private suspend fun callAuthorized(build: (String?) -> Request): String {
-    val credentials = credentials ?: return client.call(build(null))
-    val token = currentToken(credentials)
+  private suspend fun <T> callAuthorized(read: (Response) -> T, build: (String?) -> Request): T {
+    val credentials = credentials ?: return client.call(build(null), read)
+    val current = token(credentials, rejected = null)
     return try {
-      client.call(build(token))
+      client.call(build(current), read)
     } catch (e: HttpStatusException) {
       if (e.code != HTTP_UNAUTHORIZED) throw e
-      client.call(build(replacedToken(credentials, token)))
+      client.call(build(token(credentials, rejected = current)), read)
     }
   }
 
-  private suspend fun currentToken(credentials: DeviceCredentialsStore): String =
+  private suspend fun token(credentials: DeviceCredentialsStore, rejected: String?): String =
       loginLock.withLock {
-        credentials.token() ?: login(credentials)
+        credentials.token()?.takeIf { it != rejected } ?: login(credentials)
       }
-
-  private suspend fun replacedToken(
-      credentials: DeviceCredentialsStore,
-      rejected: String,
-  ): String = loginLock.withLock {
-    credentials.token()?.takeIf { it != rejected } ?: login(credentials)
-  }
 
   private suspend fun login(credentials: DeviceCredentialsStore): String {
     val url = baseUrl.newBuilder().addPathSegments("rpc/device_login").build()
@@ -138,13 +147,20 @@ constructor(
   }
 }
 
-private suspend fun OkHttpClient.call(request: Request): String =
+private suspend fun OkHttpClient.call(request: Request): String = call(request, Response::text)
+
+private suspend fun <T> OkHttpClient.call(request: Request, read: (Response) -> T): T =
     withContext(Dispatchers.IO) {
       newCall(request).execute().use { response ->
         if (!response.isSuccessful) throw HttpStatusException(response.code)
-        checkNotNull(response.body).string()
+        read(response)
       }
     }
+
+private fun Response.text(): String = checkNotNull(body).string()
+
+private fun Response.total(): Int =
+    requireNotNull(header("Content-Range")) { "No Content-Range" }.substringAfterLast('/').toInt()
 
 @Serializable private data class TitleLinkRequest(@SerialName("p_tconst") val id: TitleId)
 

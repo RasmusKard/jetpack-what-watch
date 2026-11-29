@@ -4,20 +4,24 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 
 /**
- * Answers each [randomTitles] call with the next result passed to [respond], each [plexUrl] call
- * with the next result passed to [respondPlex], each [trailerUrl] call with the result passed to
- * [respondTrailer] for its id, and each [markSeen] call with the next result passed to
- * [respondSeen], or success when none is queued. Records every [markSeen] id in order. [holdSeen]
- * makes the next [markSeen] calls suspend until [releaseSeen].
+ * Answers each [randomTitles] call with the next result passed to [respond], each [matchCount] call
+ * with the next result passed to [respondCount], each [plexUrl] call with the next result passed to
+ * [respondPlex], each [trailerUrl] call with the result passed to [respondTrailer] for its id, and
+ * each [markSeen] call with the next result passed to [respondSeen], or success when none is
+ * queued. Records every [markSeen] id in order. [holdSeen] makes the next [markSeen] calls suspend
+ * until [releaseSeen].
  */
 class FakeTitleRepository : TitleRepository {
   private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
+  private val counts = Channel<ApiResult<Int>>(Channel.UNLIMITED)
   private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
   private val trailerUrls = mutableMapOf<TitleId, CompletableDeferred<ApiResult<String?>>>()
   private val seenResults = ArrayDeque<ApiResult<Unit>>()
   private var seenGate: CompletableDeferred<Unit>? = null
 
   val batchRequests = mutableListOf<Filters>()
+
+  val countRequests = mutableListOf<Filters>()
 
   val plexRequests = mutableListOf<TitleId>()
 
@@ -27,6 +31,10 @@ class FakeTitleRepository : TitleRepository {
 
   fun respond(result: ApiResult<List<Title>>) {
     batches.trySend(result)
+  }
+
+  fun respondCount(result: ApiResult<Int>) {
+    counts.trySend(result)
   }
 
   fun respondPlex(result: ApiResult<String?>) {
@@ -53,6 +61,11 @@ class FakeTitleRepository : TitleRepository {
   override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> {
     batchRequests += filters
     return batches.receive()
+  }
+
+  override suspend fun matchCount(filters: Filters): ApiResult<Int> {
+    countRequests += filters
+    return counts.receive()
   }
 
   override suspend fun plexUrl(id: TitleId): ApiResult<String?> {
