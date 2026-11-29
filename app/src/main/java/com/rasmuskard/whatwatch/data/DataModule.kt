@@ -1,9 +1,11 @@
 package com.rasmuskard.whatwatch.data
 
+import android.content.Context
 import com.rasmuskard.whatwatch.BuildConfig
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlinx.serialization.json.Json
@@ -21,4 +23,14 @@ object DataModule {
   @Provides fun apiBaseUrl(): HttpUrl = BuildConfig.API_BASE_URL.toHttpUrl()
 
   @Provides fun titleRepository(repository: ApiTitleRepository): TitleRepository = repository
+
+  @Provides
+  fun filterPresetStore(
+      @ApplicationContext context: Context,
+      json: Json,
+  ): FilterPresetStore =
+      SharedPreferencesFilterPresetStore(
+          context.getSharedPreferences("filter_presets", Context.MODE_PRIVATE),
+          json,
+      )
 }
