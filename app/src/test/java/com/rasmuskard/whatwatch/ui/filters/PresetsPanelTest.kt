@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import android.view.KeyEvent as NativeKeyEvent
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -21,15 +22,19 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.holdRemote
+import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PresetsPanelTest : FiltersScreenHarness() {
   private val drama = Filters.Default.withGenre(Genre.Drama, GenreChoice.Included)
   private val horror = Filters.Default.withGenre(Genre.Horror, GenreChoice.Included)
@@ -45,6 +50,21 @@ class PresetsPanelTest : FiltersScreenHarness() {
     composeTestRule.onNode(isFocused()).assertTextEquals("Drama")
     composeTestRule.onNodeWithContentDescription("Genres: Drama included").assertIsDisplayed()
     assertEquals(drama, viewModel.uiState.value.filters)
+  }
+
+  @Test
+  fun `fills the preset that holds the current filters, as Save as preset is disabled`() {
+    val votes = listOf(20_000, 50_000).map { Filters.Default.copy(minVotes = it) }
+    savePresets(*votes.toTypedArray())
+    viewModel.update(votes[1])
+    showScreen()
+    val pixels = composeTestRule.screenPixels()
+
+    assertEquals(
+        listOf(AppColorScheme.surface, AppColorScheme.secondaryContainer).map { it.toArgb() },
+        listOf("Votes 20,000+", "Votes 50,000+").map { fillOf(it, pixels) },
+    )
+    composeTestRule.onNodeWithText("Save as preset").assertIsNotEnabled()
   }
 
   @Test

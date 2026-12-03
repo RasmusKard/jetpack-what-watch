@@ -195,7 +195,7 @@ private fun Presets(
           style = MaterialTheme.typography.titleSmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
-      PresetList(presets, presetFocus, onLoad = actions.onLoad, onMenu = { menuFor = it })
+      PresetList(presets, state.filters, presetFocus, actions.onLoad) { menuFor = it }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(
@@ -235,6 +235,7 @@ private fun Presets(
 @Composable
 private fun PresetList(
     presets: List<FilterPreset>,
+    filters: Filters,
     presetFocus: Map<Int, FocusRequester>,
     onLoad: (FilterPreset) -> Unit,
     onMenu: (FilterPreset) -> Unit,
@@ -254,7 +255,7 @@ private fun PresetList(
       key(preset.id) {
         FilterValue(
             onClick = { onLoad(preset) },
-            inEffect = false,
+            inEffect = preset.filters == filters,
             Modifier.fillMaxWidth().focusRequester(presetFocus.getValue(preset.id)),
             onLongClick = { onMenu(preset) },
         ) {

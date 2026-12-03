@@ -1,10 +1,14 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import android.graphics.Bitmap
 import android.os.Looper
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
@@ -36,6 +40,15 @@ abstract class FiltersScreenHarness {
   }
 
   protected fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
+
+  /** The fill colour just inside the left edge of the button that shows [text]. */
+  protected fun fillOf(text: String, pixels: Bitmap): Int {
+    val bounds = composeTestRule.onNodeWithText(text).getUnclippedBoundsInRoot()
+    return pixels.getPixel(
+        ((bounds.left + 6.dp).value * 2).toInt(),
+        ((bounds.top + bounds.bottom).value).toInt(),
+    )
+  }
 
   protected fun answerCount(result: ApiResult<Int>) {
     titles.respondCount(result)

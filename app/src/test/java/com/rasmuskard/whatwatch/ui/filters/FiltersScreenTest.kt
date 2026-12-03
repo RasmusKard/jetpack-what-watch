@@ -503,18 +503,9 @@ class FiltersScreenTest : FiltersScreenHarness() {
     showScreen()
     val pixels = composeTestRule.screenPixels()
 
-    val fills =
-        listOf("5.0 or more", "Any").map { value ->
-          val bounds = composeTestRule.onNodeWithText(value).getUnclippedBoundsInRoot()
-          pixels.getPixel(
-              ((bounds.left + 6.dp).value * 2).toInt(),
-              ((bounds.top + bounds.bottom).value).toInt(),
-          )
-        }
-
     assertEquals(
         listOf(AppColorScheme.secondaryContainer, AppColorScheme.background).map { it.toArgb() },
-        fills,
+        listOf("5.0 or more", "Any").map { fillOf(it, pixels) },
     )
   }
 
