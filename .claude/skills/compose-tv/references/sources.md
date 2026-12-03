@@ -1,7 +1,7 @@
 # Sources of the compose-tv rules
 
 This file is for maintaining the skill. Agents do not need it to apply the rules.
-Run `python3 -I .claude/skills/compose-tv/scripts/check_sources.py` from the repo root to fetch every source and confirm that each rule has a row and each quote is in its source.
+Run `node scripts/skills/check-sources.ts .claude/skills/compose-tv` from the repo root to fetch every source and confirm that each rule has a row and each quote is in its source.
 
 One row per rule and source. The quote is a sentence from the source that states the rule. `repo:e9f50b0:<path>` is a file in this repository at the template commit. `Operator decision, <date>` marks a rule the operator decided, with the decision as the quote.
 

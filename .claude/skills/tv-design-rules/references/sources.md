@@ -1,7 +1,7 @@
 # Sources of the tv-design-rules rules
 
 This file is for maintaining the skill. Agents do not need it to apply the rules.
-Run `python3 -I .claude/skills/tv-design-rules/scripts/check_sources.py` from the repo root to fetch every source and confirm that each rule has a row and each quote is in its source.
+Run `node scripts/skills/check-sources.ts .claude/skills/tv-design-rules` from the repo root to fetch every source and confirm that each rule has a row and each quote is in its source.
 
 One row per rule and source. The quote is a sentence from the source that states the rule. `Operator decision, <date>` marks a rule the operator decided, with the decision as the quote.
 
@@ -78,7 +78,7 @@ One row per rule and source. The quote is a sentence from the source that states
 | DD5 | https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md | A CTA says exactly what happens when it is used |
 | DD5 | https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md | An action keeps the same name through the whole flow |
 | DD5 | https://github.com/anthropics/skills/blob/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design/SKILL.md | Explain what went wrong and how to fix it |
-| RV1 | Operator decision, 2026-11-29 | Reviews take their screenshots on a `tv-api36` emulator borrowed with `scripts/device/pool.py run`, using `scripts/review/presses.py`, which presses the remote keys the review names and opens the theme specimen by default. |
+| RV1 | Operator decision, 2026-11-29 | Reviews take their screenshots on a `tv-api36` emulator borrowed with `scripts/device/pool.py run`, using `scripts/review/presses.ts`, which presses the remote keys the review names and opens the theme specimen by default. |
 | RV2 | https://developer.android.com/design/ui/tv/guides/styles/layouts | position the elements with a 5% margin of 48dp on the left and right sides, and 27dp on the top and bottom of a layout |
 | RV2 | https://developer.android.com/training/tv/playback/compose/layouts | 1080p xhdpi |
 | RV2 | https://developer.android.com/training/multiscreen/screendensities | 96x96 (2.0x) for extra-high density (xhdpi) |

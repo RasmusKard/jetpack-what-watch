@@ -107,7 +107,7 @@ python3 -I scripts/device/pool.py renew <token>
 python3 -I scripts/device/pool.py release <token>
 ```
 
-Each borrow starts without the app installed, so install your own build first; `presses.py` and `connectedDebugAndroidTest` already do.
+Each borrow starts without the app installed, so install your own build first; `presses.ts` and `connectedDebugAndroidTest` already do.
 
 If `renew` reports the lease lost, it expired and the emulator may belong to someone else: stop using it and acquire a new one.
 
@@ -115,13 +115,13 @@ If `renew` reports the lease lost, it expired and the emulator may belong to som
 
 ## Review the UI press by press
 
-`scripts/review/presses.py` presses remote keys on a borrowed emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
+`scripts/review/presses.ts` presses remote keys on a borrowed emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
 
 ```bash
-python3 -I scripts/device/pool.py run -- python3 -I scripts/review/presses.py right right center down
+python3 -I scripts/device/pool.py run -- node scripts/review/presses.ts right right center down
 ```
 
-`python3 -I scripts/review/presses.py --help` lists the presses and options.
+`node scripts/review/presses.ts --help` lists the presses and options.
 
 ## Change the colour scheme
 
@@ -149,10 +149,10 @@ The app bundles [Atkinson Hyperlegible Next](https://github.com/googlefonts/atki
 
 ## Icons
 
-The filter and genre icons and Roll's die are [Tabler Icons](https://tabler.io/icons) in the outline style, under the MIT licence, drawn with a 2.5 stroke instead of Tabler's 2 so they hold up beside 16 sp text on a TV. The licence text ships in the app at `app/src/main/assets/licenses/MIT-tabler-icons.txt`. `scripts/icons/tabler_to_vector.py` lists which Tabler icon each `ic_*` drawable is and rewrites the drawables from an unpacked [`@tabler/icons`](https://www.npmjs.com/package/@tabler/icons) package (3.53.0 gave the current ones):
+The filter and genre icons and Roll's die are [Tabler Icons](https://tabler.io/icons) in the outline style, under the MIT licence, drawn with a 2.5 stroke instead of Tabler's 2 so they hold up beside 16 sp text on a TV. The licence text ships in the app at `app/src/main/assets/licenses/MIT-tabler-icons.txt`. `scripts/icons/tabler-to-vector.ts` lists which Tabler icon each `ic_*` drawable is and rewrites the drawables from an unpacked [`@tabler/icons`](https://www.npmjs.com/package/@tabler/icons) package (3.53.0 gave the current ones):
 
 ```bash
-python3 -I scripts/icons/tabler_to_vector.py <path to @tabler/icons>/icons/outline
+node scripts/icons/tabler-to-vector.ts <path to @tabler/icons>/icons/outline
 ```
 
 ## TMDB attribution
@@ -167,7 +167,6 @@ CI runs the same commands:
 ./gradlew spotlessCheck detekt lint test assembleRelease
 npm ci
 npm run check
-python3 -I -m unittest discover -s scripts/review
 python3 -I -m unittest discover -s scripts/device
 ```
 
@@ -178,8 +177,7 @@ python3 -I -m unittest discover -s scripts/device
 | `lint` | Android lint |
 | `test` | Robolectric UI tests |
 | `assembleRelease` | The R8-shrunk release build |
-| `npm run check` | Type-checks the scripts in `scripts` and `.claude/skills`, then runs their tests: `Color.kt` matches its generator, and the generator matches a Theme Builder export |
-| `unittest` of `scripts/review` | The press script's own logic, without an emulator |
+| `npm run check` | Type-checks the scripts in `scripts` and `.claude/skills`, then runs their tests: `Color.kt` matches its generator, the generator matches a Theme Builder export, the contrast ratios and the source check's quote matching are right, and the press script's own logic holds without an emulator |
 | `unittest` of `scripts/device` | The emulator pool's leases, without an emulator |
 
 The instrumented test runs on a borrowed emulator:
