@@ -31,6 +31,26 @@ class FilterPresetStoreTest {
   }
 
   @Test
+  fun `deletes one preset by id, keeps the rest in order, and a new store reads the same`() {
+    store.add(Filters.Default.copy(minVotes = 10_000))
+    store.add(Filters.Default.copy(minVotes = 20_000))
+    store.add(Filters.Default.copy(minVotes = 30_000))
+
+    val left = store.delete(2)
+
+    val reopened = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
+    assertEquals(listOf(1 to 10_000, 3 to 30_000), left.map { it.id to it.filters.minVotes })
+    assertEquals(left, reopened.presets())
+  }
+
+  @Test
+  fun `deleting an id no preset has keeps every preset`() {
+    store.add(sampleFilters)
+
+    assertEquals(listOf(FilterPreset(id = 1, filters = sampleFilters)), store.delete(7))
+  }
+
+  @Test
   fun `reads genres an older build stored as off, and genres it does not know, as missing`() {
     val stored = storedDefaultFilters(genres = STORED_OFF_AND_UNKNOWN_GENRES)
     preferences.edit().putString(PRESETS_KEY, """[{"id":1,"filters":$stored}]""").commit()

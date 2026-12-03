@@ -1,14 +1,24 @@
 package com.rasmuskard.whatwatch.ui
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 
-internal fun SemanticsNodeInteractionsProvider.pressRemote(key: Key) {
+/** Longer than the test input's 500 ms key repeat delay, so the key repeats once at least. */
+private const val HOLD_MILLIS = 600L
+
+internal fun SemanticsNodeInteractionsProvider.pressRemote(key: Key) = sendToTop { pressKey(key) }
+
+internal fun SemanticsNodeInteractionsProvider.holdRemote(key: Key) = sendToTop {
+  pressKey(key, HOLD_MILLIS)
+}
+
+private fun SemanticsNodeInteractionsProvider.sendToTop(input: KeyInjectionScope.() -> Unit) {
   val dialogOpen = onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()
   val target = if (dialogOpen) onNode(isDialog()) else onRoot()
-  target.performKeyInput { pressKey(key) }
+  target.performKeyInput(input)
 }

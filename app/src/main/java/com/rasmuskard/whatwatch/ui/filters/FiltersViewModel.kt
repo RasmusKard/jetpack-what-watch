@@ -25,7 +25,10 @@ data class FiltersUiState(
     val presets: List<FilterPreset> = emptyList(),
     /** How many titles match [filters]; null until known, and when it could not be fetched. */
     val matchCount: Int? = null,
-)
+) {
+  val canSavePreset: Boolean
+    get() = filters != Filters.Default && presets.none { it.filters == filters }
+}
 
 @HiltViewModel
 class FiltersViewModel
@@ -65,11 +68,17 @@ constructor(
   }
 
   fun savePreset() {
+    if (!state.value.canSavePreset) return
     val updated = presetStore.add(state.value.filters)
     state.update { it.copy(presets = updated) }
   }
 
   fun loadPreset(preset: FilterPreset) = update(preset.filters)
+
+  fun deletePreset(preset: FilterPreset) {
+    val updated = presetStore.delete(preset.id)
+    state.update { it.copy(presets = updated) }
+  }
 }
 
 private const val MATCH_COUNT_DEBOUNCE_MILLIS = 300L

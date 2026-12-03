@@ -7,19 +7,25 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Devices
@@ -36,18 +42,26 @@ import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
+import com.rasmuskard.whatwatch.ui.component.DialogOptions
+import com.rasmuskard.whatwatch.ui.component.FilterValue
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
 import com.rasmuskard.whatwatch.ui.component.PosterWall
-import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
+import com.rasmuskard.whatwatch.ui.component.PresetName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val PresetListMaxHeight = 240.dp
+private val PresetMenuWidth = 336.dp
+
+private val FocusGrowthRoom = Spacing.xxs
 
 private val RightHalf = Modifier.fillMaxHeight().fillMaxWidth(fraction = 0.5f)
 
-data class PresetActions(val onSave: () -> Unit, val onLoad: (FilterPreset) -> Unit)
+data class PresetActions(
+    val onSave: () -> Unit,
+    val onLoad: (FilterPreset) -> Unit,
+    val onDelete: (FilterPreset) -> Unit,
+)
 
 @Composable
 fun FiltersRoute(
@@ -62,7 +76,11 @@ fun FiltersRoute(
       onRoll = { onRoll(state.filters) },
       presetActions =
           remember(viewModel) {
-            PresetActions(onSave = viewModel::savePreset, onLoad = viewModel::loadPreset)
+            PresetActions(
+                onSave = viewModel::savePreset,
+                onLoad = viewModel::loadPreset,
+                onDelete = viewModel::deletePreset,
+            )
           },
       modifier = modifier,
   )
@@ -78,7 +96,13 @@ fun FiltersScreen(
 ) {
   val filters = state.filters
   val rollFocus = remember { FocusRequester() }
-  LaunchedEffect(Unit) { rollFocus.requestFocus() }
+  var focusRoll by remember { mutableStateOf(true) }
+  LaunchedEffect(state) {
+    if (focusRoll) {
+      focusRoll = false
+      rollFocus.requestFocus()
+    }
+  }
   ScreenFrame(
       modifier,
       backdrop = { PosterWall(Modifier.align(Alignment.CenterEnd).then(RightHalf)) },
@@ -98,15 +122,22 @@ fun FiltersScreen(
               enabled = state.matchCount != 0,
           )
           MatchCount(state.matchCount)
-          PresetsPicker(state.presets, presetActions)
-          AppButton(
-              stringResource(R.string.filters_reset),
-              onClick = {
-                onFiltersChange(Filters.Default)
-                rollFocus.requestFocus()
-              },
-              enabled = filters != Filters.Default,
-          )
+          Presets(
+              state,
+              presetActions,
+              onDeleteLast = { focusRoll = true },
+              Modifier.weight(1f, fill = false),
+          ) { buttonModifier ->
+            AppButton(
+                stringResource(R.string.filters_reset),
+                onClick = {
+                  focusRoll = true
+                  onFiltersChange(Filters.Default)
+                },
+                modifier = buttonModifier,
+                enabled = filters != Filters.Default,
+            )
+          }
         }
       }
     }
@@ -140,51 +171,75 @@ private fun MatchCount(count: Int?) {
 }
 
 @Composable
-private fun PresetsPicker(
-    presets: List<FilterPreset>,
+private fun Presets(
+    state: FiltersUiState,
     actions: PresetActions,
+    onDeleteLast: () -> Unit,
+    modifier: Modifier = Modifier,
+    besideSave: @Composable (Modifier) -> Unit,
 ) {
-  val dialog = rememberDialogLauncher()
-  AppButton(
-      stringResource(R.string.filters_presets),
-      onClick = dialog::open,
-      modifier = Modifier.focusRequester(dialog.returnFocus),
-  )
-  if (dialog.isOpen) {
-    PresetsDialog(
-        presets,
-        onSave = actions.onSave,
-        onLoad = { preset ->
-          actions.onLoad(preset)
-          dialog.close()
+  val presets = state.presets
+  val presetFocus = remember(presets) { presets.associate { it.id to FocusRequester() } }
+  var menuFor by remember { mutableStateOf<FilterPreset?>(null) }
+  var focusSaved by remember { mutableStateOf(false) }
+  LaunchedEffect(presets) {
+    if (focusSaved) {
+      focusSaved = false
+      presets.lastOrNull()?.let { presetFocus.getValue(it.id).requestFocus() }
+    }
+  }
+  Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    Column(Modifier.weight(1f, fill = false), Arrangement.spacedBy(Spacing.xs)) {
+      Text(
+          stringResource(R.string.presets_heading),
+          style = MaterialTheme.typography.titleSmall,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      PresetList(presets, state.filters, presetFocus, actions.onLoad) { menuFor = it }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+      AppButton(
+          stringResource(R.string.presets_save),
+          onClick = {
+            focusSaved = true
+            actions.onSave()
+          },
+          modifier = Modifier.weight(1f),
+          enabled = state.canSavePreset,
+      )
+      besideSave(Modifier.weight(1f))
+    }
+  }
+  menuFor?.let { preset ->
+    PresetMenu(
+        preset,
+        onDelete = {
+          val index = presets.indexOf(preset)
+          val neighbour = presets.getOrNull(index + 1) ?: presets.getOrNull(index - 1)
+          menuFor = null
+          actions.onDelete(preset)
+          if (neighbour == null) {
+            onDeleteLast()
+          } else {
+            presetFocus.getValue(neighbour.id).requestFocus()
+          }
         },
-        onClose = dialog::close,
+        onClose = {
+          menuFor = null
+          presetFocus[preset.id]?.requestFocus()
+        },
     )
   }
 }
 
 @Composable
-private fun PresetsDialog(
+private fun PresetList(
     presets: List<FilterPreset>,
-    onSave: () -> Unit,
+    filters: Filters,
+    presetFocus: Map<Int, FocusRequester>,
     onLoad: (FilterPreset) -> Unit,
-    onClose: () -> Unit,
+    onMenu: (FilterPreset) -> Unit,
 ) {
-  AppDialog(
-      onClose = onClose,
-      title = stringResource(R.string.presets_heading),
-  ) { saveFocus ->
-    AppButton(
-        stringResource(R.string.presets_save),
-        onClick = onSave,
-        modifier = Modifier.focusRequester(saveFocus),
-    )
-    PresetChoices(presets, onLoad)
-  }
-}
-
-@Composable
-private fun PresetChoices(presets: List<FilterPreset>, onLoad: (FilterPreset) -> Unit) {
   if (presets.isEmpty()) {
     Text(
         stringResource(R.string.presets_empty),
@@ -193,17 +248,50 @@ private fun PresetChoices(presets: List<FilterPreset>, onLoad: (FilterPreset) ->
     return
   }
   Column(
-      Modifier.heightIn(max = PresetListMaxHeight).verticalScroll(rememberScrollState()),
-      verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+      Modifier.verticalScroll(rememberScrollState()).padding(vertical = FocusGrowthRoom),
+      verticalArrangement = Arrangement.spacedBy(Spacing.xs),
   ) {
     presets.forEach { preset ->
-      AppButton(
-          stringResource(R.string.presets_name, preset.id),
-          onClick = { onLoad(preset) },
-      )
+      key(preset.id) {
+        FilterValue(
+            onClick = { onLoad(preset) },
+            inEffect = preset.filters == filters,
+            Modifier.fillMaxWidth().focusRequester(presetFocus.getValue(preset.id)),
+            onLongClick = { onMenu(preset) },
+        ) {
+          PresetName(preset.filters)
+        }
+      }
     }
   }
 }
+
+@Composable
+private fun PresetMenu(preset: FilterPreset, onDelete: () -> Unit, onClose: () -> Unit) {
+  val newPressSeen = remember { mutableStateOf(false) }
+  AppDialog(
+      onClose = onClose,
+      title = stringResource(R.string.preset_menu_heading),
+      modifier = Modifier.ignoreKeysUntilNewPress(newPressSeen),
+      options = DialogOptions(columnModifier = Modifier.width(PresetMenuWidth)),
+  ) { deleteFocus ->
+    PresetName(preset.filters)
+    AppButton(
+        stringResource(R.string.preset_delete),
+        onClick = onDelete,
+        modifier = Modifier.focusRequester(deleteFocus),
+        destructive = true,
+    )
+  }
+}
+
+private fun Modifier.ignoreKeysUntilNewPress(newPressSeen: MutableState<Boolean>) =
+    onPreviewKeyEvent {
+      if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
+        newPressSeen.value = true
+      }
+      !newPressSeen.value
+    }
 
 @Preview(device = Devices.TV_1080p)
 @Composable
@@ -213,7 +301,7 @@ internal fun FiltersScreenPreview() {
         FiltersUiState(),
         onFiltersChange = {},
         onRoll = {},
-        presetActions = PresetActions(onSave = {}, onLoad = {}),
+        presetActions = PresetActions(onSave = {}, onLoad = {}, onDelete = {}),
     )
   }
 }

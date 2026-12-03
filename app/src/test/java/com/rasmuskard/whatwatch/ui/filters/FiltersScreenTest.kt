@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import android.graphics.Bitmap
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -9,11 +8,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties.Text as TextKey
-import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
@@ -23,10 +20,11 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -35,52 +33,35 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.Text
-import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
+import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
-import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
-import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.colorsIn
 import com.rasmuskard.whatwatch.ui.component.POSTER_WALL_TAG
-import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
-import java.time.Duration
 import java.time.Year
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class FiltersScreenTest {
-  @get:Rule
-  val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
-
-  @get:Rule val noWallFromApi = FakeImageLoaderRule(fails = { true })
-
-  private val store = InMemoryFilterPresetStore()
-  private val lastFilters = InMemoryLastFiltersStore()
-  private val titles = FakeTitleRepository()
-  private val viewModel = FiltersViewModel(store, titles, lastFilters)
-  private val rolled = mutableListOf<Filters>()
-
+class FiltersScreenTest : FiltersScreenHarness() {
   @Test
   fun `turns movies off in 3 presses, and 2 more on TV shows, the only kind left, keep it on`() {
     showScreen()
@@ -118,7 +99,7 @@ class FiltersScreenTest {
     composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
     press(listOf(Key.DirectionDown))
     composeTestRule.onNodeWithText("Any genre").assertIsFocused()
-    press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionDown))
+    press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
@@ -249,46 +230,6 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `saves and loads a changed preset in 5 presses without rolling`() {
-    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
-    showScreen()
-
-    press(listOf(Key.DirectionDown, Key.DirectionCenter))
-    composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
-    press(listOf(Key.DirectionCenter))
-    composeTestRule.onNodeWithText("Preset 1").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
-
-    viewModel.update(Filters.Default)
-    composeTestRule.waitForIdle()
-
-    press(listOf(Key.DirectionDown, Key.DirectionCenter))
-
-    composeTestRule.onNodeWithText("Saved presets").assertDoesNotExist()
-    composeTestRule.onNodeWithText("Presets").assertIsFocused()
-    composeTestRule.onNodeWithText("TV shows").assertIsSelected()
-    composeTestRule.onNodeWithText("Movies").assertIsNotSelected()
-    assertEquals(emptyList<Filters>(), rolled)
-  }
-
-  @Test
-  fun `opens an empty presets dialog in 2 presses and back returns focus to Presets`() {
-    showScreen()
-
-    press(listOf(Key.DirectionDown, Key.DirectionCenter))
-
-    composeTestRule.onNodeWithText("Saved presets").assertIsDisplayed()
-    composeTestRule.onNodeWithText("No saved presets yet.").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Save current filters").assertIsFocused()
-
-    press(listOf(Key.Back))
-
-    composeTestRule.onNodeWithText("Saved presets").assertDoesNotExist()
-    composeTestRule.onNodeWithText("Presets").assertIsFocused()
-    assertEquals(Filters.Default, viewModel.uiState.value.filters)
-  }
-
-  @Test
   fun `focuses Roll on launch, rolls in 1 press, and focuses Roll after back from a result`() {
     val backStack = mutableStateListOf<Route>(Route.Filters)
     composeTestRule.setContent {
@@ -359,19 +300,17 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `opened with no matches, focuses Presets, keeps Roll disabled and says why on one line`() {
-    composeTestRule.setContent {
-      AppTheme {
-        FiltersScreen(
-            FiltersUiState(matchCount = 0),
-            onFiltersChange = {},
-            onRoll = {},
-            presetActions = PresetActions(onSave = {}, onLoad = {}),
-        )
-      }
-    }
+  fun `opened with no matches, focuses the first preset, keeps Roll disabled and says why on one line`() {
+    val drama = Filters.Default.withGenre(Genre.Drama, GenreChoice.Included)
+    val horror = Filters.Default.withGenre(Genre.Horror, GenreChoice.Included)
+    showScreenWith(
+        FiltersUiState(
+            presets = listOf(FilterPreset(1, drama), FilterPreset(2, horror)),
+            matchCount = 0,
+        ),
+    )
 
-    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    composeTestRule.onNode(isFocused()).assertTextEquals("Drama")
     composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
     assertEquals(
         1,
@@ -380,7 +319,34 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `with no matches, moves from Rating to Presets in 1 press past the disabled Roll`() {
+  fun `opened with no matches and no presets, focuses Save as preset`() {
+    showScreenWith(
+        FiltersUiState(
+            filters = Filters.Default.copy(kinds = TitleKinds.Shows),
+            matchCount = 0,
+        ),
+    )
+
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
+    composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
+  }
+
+  private fun showScreenWith(state: FiltersUiState) {
+    composeTestRule.setContent {
+      AppTheme {
+        FiltersScreen(
+            state,
+            onFiltersChange = {},
+            onRoll = {},
+            presetActions = PresetActions(onSave = {}, onLoad = {}, onDelete = {}),
+        )
+      }
+    }
+  }
+
+  @Test
+  fun `with no matches, moves from Rating to Save as preset in 1 press past the disabled Roll`() {
+    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
     showScreen()
     answerCount(ApiResult.Success(0))
     press(listOf(Key.DirectionDown))
@@ -388,20 +354,20 @@ class FiltersScreenTest {
 
     press(listOf(Key.DirectionRight))
 
-    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
   }
 
   @Test
-  fun `with no matches, resets the filters and rolls in 6 presses from the first filter`() {
+  fun `with no matches, resets the filters and rolls in 5 presses from the first filter`() {
     viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
     showScreen()
     answerCount(ApiResult.Success(0))
     composeTestRule.onNodeWithText("Movies").assertIsFocused()
 
-    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionDown, Key.DirectionCenter))
-    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter))
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
     composeTestRule.onNodeWithText(NO_MATCH).assertDoesNotExist()
-    press(listOf(Key.DirectionUp, Key.DirectionCenter))
+    press(listOf(Key.DirectionCenter))
 
     assertEquals(listOf(Filters.Default), rolled)
   }
@@ -418,11 +384,11 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `lays out Roll, Presets and Reset filters in the right half, inside the safe area`() {
+  fun `lays out Roll, Save as preset and Reset filters in the right half, inside the safe area`() {
     showScreen()
 
     val misplaced =
-        listOf("Roll", "Presets", "Reset filters").filter {
+        listOf("Roll", "Save as preset", "Reset filters").filter {
           val node = composeTestRule.onNodeWithText(it)
           node.isOutsideSafeArea() || node.getUnclippedBoundsInRoot().left < 480.dp
         }
@@ -537,18 +503,9 @@ class FiltersScreenTest {
     showScreen()
     val pixels = composeTestRule.screenPixels()
 
-    val fills =
-        listOf("5.0 or more", "Any").map { value ->
-          val bounds = composeTestRule.onNodeWithText(value).getUnclippedBoundsInRoot()
-          pixels.getPixel(
-              ((bounds.left + 6.dp).value * 2).toInt(),
-              ((bounds.top + bounds.bottom).value).toInt(),
-          )
-        }
-
     assertEquals(
         listOf(AppColorScheme.secondaryContainer, AppColorScheme.background).map { it.toArgb() },
-        fills,
+        listOf("5.0 or more", "Any").map { fillOf(it, pixels) },
     )
   }
 
@@ -566,7 +523,7 @@ class FiltersScreenTest {
     val rightMargin = pixels.colorsIn(pixels.width - safeAreaWidth until pixels.width, rows(pixels))
     val leftMargin = pixels.colorsIn(0 until safeAreaWidth, rows(pixels))
     val panel =
-        listOf("Roll", "Presets", "Reset filters")
+        listOf("Roll", "Save as preset", "Reset filters")
             .map { composeTestRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
             .reduce { a, b ->
               Rect(
@@ -594,22 +551,6 @@ class FiltersScreenTest {
       other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
 
   private fun rows(pixels: Bitmap) = 0 until pixels.height step 4
-
-  private fun answerCount(result: ApiResult<Int>) {
-    titles.respondCount(result)
-    shadowOf(Looper.getMainLooper()).idleFor(MATCH_COUNT_DEBOUNCE)
-    composeTestRule.waitForIdle()
-  }
-
-  private fun showScreen() {
-    composeTestRule.setContent {
-      AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = viewModel) }
-    }
-  }
-
-  private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
 }
 
 private const val NO_MATCH = "Nothing matches. Loosen a filter to roll."
-
-private val MATCH_COUNT_DEBOUNCE = Duration.ofMillis(300)

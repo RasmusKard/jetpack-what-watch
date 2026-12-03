@@ -11,4 +11,9 @@ class InMemoryFilterPresetStore(
     stored = stored + FilterPreset(id = nextPresetId(stored), filters = filters)
     return stored
   }
+
+  override fun delete(id: Int): List<FilterPreset> {
+    stored = stored.filterNot { it.id == id }
+    return stored
+  }
 }
