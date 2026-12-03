@@ -17,7 +17,6 @@ import java.time.Duration
 import org.junit.Rule
 import org.robolectric.Shadows.shadowOf
 
-/** The filters screen driven by remote keys, with in-memory stores and no poster wall images. */
 abstract class FiltersScreenHarness {
   @get:Rule
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))

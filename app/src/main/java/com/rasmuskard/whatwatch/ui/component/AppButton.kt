@@ -70,8 +70,7 @@ fun MainActionButton(
 
 /**
  * A filter's value as one focus stop. A value [inEffect] narrows the roll and looks like a checked
- * chip; any other value, such as "Any", looks like a chip that is off. Holding OK calls
- * [onLongClick] in place of [onClick].
+ * chip; any other value, such as "Any", looks like a chip that is off.
  */
 @Composable
 internal fun FilterValue(

@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -258,20 +259,13 @@ private fun PresetList(
   }
 }
 
-/** Ignores keys until a new key press, so the end of the OK hold that opened it presses nothing. */
 @Composable
 private fun PresetMenu(preset: FilterPreset, onDelete: () -> Unit, onClose: () -> Unit) {
-  var keyPressed by remember { mutableStateOf(false) }
+  val newPressSeen = remember { mutableStateOf(false) }
   AppDialog(
       onClose = onClose,
       title = stringResource(R.string.preset_menu_heading),
-      modifier =
-          Modifier.onPreviewKeyEvent {
-            if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
-              keyPressed = true
-            }
-            !keyPressed
-          },
+      modifier = Modifier.ignoreKeysUntilNewPress(newPressSeen),
       options = DialogOptions(columnModifier = Modifier.width(PresetMenuWidth)),
   ) { deleteFocus ->
     PresetName(preset.filters)
@@ -283,6 +277,14 @@ private fun PresetMenu(preset: FilterPreset, onDelete: () -> Unit, onClose: () -
     )
   }
 }
+
+private fun Modifier.ignoreKeysUntilNewPress(newPressSeen: MutableState<Boolean>) =
+    onPreviewKeyEvent {
+      if (it.type == KeyEventType.KeyDown && it.nativeKeyEvent.repeatCount == 0) {
+        newPressSeen.value = true
+      }
+      !newPressSeen.value
+    }
 
 @Preview(device = Devices.TV_1080p)
 @Composable

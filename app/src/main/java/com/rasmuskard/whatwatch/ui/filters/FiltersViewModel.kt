@@ -26,7 +26,6 @@ data class FiltersUiState(
     /** How many titles match [filters]; null until known, and when it could not be fetched. */
     val matchCount: Int? = null,
 ) {
-  /** False at the default filters, and when a preset already holds [filters]. */
   val canSavePreset: Boolean
     get() = filters != Filters.Default && presets.none { it.filters == filters }
 }
