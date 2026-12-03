@@ -86,14 +86,14 @@ adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.IconSpecimenActivity
 
 ## Borrow an emulator
 
-Scripts, agents and people that need an Android TV emulator borrow one from `scripts/device/pool.py`. It lends `tv-api36` emulators to one holder at a time, starts each read-only on its own port so several run at once, and keeps it running after it is handed back, so only the first borrow waits for a boot. Every worktree of the repository shares the same leases.
+Scripts, agents and people that need an Android TV emulator borrow one from `scripts/device/pool.ts`. It lends `tv-api36` emulators to one holder at a time, starts each read-only on its own port so several run at once, and keeps it running after it is handed back, so only the first borrow waits for a boot. Every worktree of the repository shares the same leases.
 
 A `tv-api36` emulator started some other way, without `-read-only`, stops the pool from booting its own. Stop it first.
 
 To run one command on a borrowed emulator:
 
 ```bash
-python3 -I scripts/device/pool.py run -- adb shell getprop ro.build.version.release
+node scripts/device/pool.ts run -- adb shell getprop ro.build.version.release
 ```
 
 `run` sets `ANDROID_SERIAL` to the emulator, which `adb` and Gradle use, renews the lease while the command runs, and hands the emulator back when the command exits.
@@ -101,24 +101,24 @@ python3 -I scripts/device/pool.py run -- adb shell getprop ro.build.version.rele
 For a session that spans several commands, take a lease, renew it before it expires, and release it when you are done:
 
 ```bash
-python3 -I scripts/device/pool.py acquire          # prints {"serial": ..., "token": ..., "expires": ...}
+node scripts/device/pool.ts acquire          # prints {"serial": ..., "token": ..., "expires": ...}
 export ANDROID_SERIAL=<serial>
-python3 -I scripts/device/pool.py renew <token>
-python3 -I scripts/device/pool.py release <token>
+node scripts/device/pool.ts renew <token>
+node scripts/device/pool.ts release <token>
 ```
 
 Each borrow starts without the app installed, so install your own build first; `presses.ts` and `connectedDebugAndroidTest` already do.
 
 If `renew` reports the lease lost, it expired and the emulator may belong to someone else: stop using it and acquire a new one.
 
-`status` shows each emulator and who holds it, and `stop` stops every emulator that nobody holds. `python3 -I scripts/device/pool.py --help` lists the options.
+`status` shows each emulator and who holds it, and `stop` stops every emulator that nobody holds. `node scripts/device/pool.ts --help` lists the options.
 
 ## Review the UI press by press
 
 `scripts/review/presses.ts` presses remote keys on a borrowed emulator and saves what the viewer sees after each press. It opens the theme specimen unless you name another activity:
 
 ```bash
-python3 -I scripts/device/pool.py run -- node scripts/review/presses.ts right right center down
+node scripts/device/pool.ts run -- node scripts/review/presses.ts right right center down
 ```
 
 `node scripts/review/presses.ts --help` lists the presses and options.
@@ -167,7 +167,6 @@ CI runs the same commands:
 ./gradlew spotlessCheck detekt lint test assembleRelease
 npm ci
 npm run check
-python3 -I -m unittest discover -s scripts/device
 ```
 
 | Task | Checks |
@@ -177,11 +176,10 @@ python3 -I -m unittest discover -s scripts/device
 | `lint` | Android lint |
 | `test` | Robolectric UI tests |
 | `assembleRelease` | The R8-shrunk release build |
-| `npm run check` | Type-checks the scripts in `scripts` and `.claude/skills`, then runs their tests: `Color.kt` matches its generator, the generator matches a Theme Builder export, the contrast ratios and the source check's quote matching are right, and the press script's own logic holds without an emulator |
-| `unittest` of `scripts/device` | The emulator pool's leases, without an emulator |
+| `npm run check` | Type-checks the scripts in `scripts` and `.claude/skills`, then runs their tests: `Color.kt` matches its generator, the generator matches a Theme Builder export, the contrast ratios and the source check's quote matching are right, and the press script's own logic holds and the emulator pool's leases work, all without an emulator |
 
 The instrumented test runs on a borrowed emulator:
 
 ```bash
-python3 -I scripts/device/pool.py run -- ./gradlew connectedDebugAndroidTest
+node scripts/device/pool.ts run -- ./gradlew connectedDebugAndroidTest
 ```
