@@ -30,7 +30,7 @@ Read this file in full before you design or review UI. How code applies the rule
 
 ## Colour
 
-- **CO1.** Body text contrasts at least 4.5 to 1 with its background, and large text at least 3 to 1. Large text is at least 18 sp, or 14 sp bold. Compute the ratio with `scripts/contrast.py`.
+- **CO1.** Body text contrasts at least 4.5 to 1 with its background, and large text at least 3 to 1. Large text is at least 18 sp, or 14 sp bold. Compute the ratio with `scripts/contrast.ts`.
 - **CO2.** Use a dark colour scheme with light text. Avoid white backgrounds and pure white over large areas.
 - **CO4.** Check highly saturated reds, greens and blues on a real TV before they fill large areas. Avoid very dark or muddy colours, which TV picture settings can make indistinguishable.
 - **CO5.** Never carry information by colour alone. Pair it with text, an icon or a shape.
@@ -45,11 +45,11 @@ Read this file in full before you design or review UI. How code applies the rule
 
 Follow these steps for every theme, component or screen review.
 
-- **RV1.** Take screenshots on a `tv-api36` emulator borrowed from the device pool by running `python3 -I scripts/device/pool.py run -- python3 -I scripts/review/presses.py` from the repo root, naming the remote presses that reach the states you review. It opens the theme specimen unless `--activity` names another screen, saves a screenshot and the layout tree before the first press and after each one, and names the focused element at each step.
+- **RV1.** Take screenshots on a `tv-api36` emulator borrowed from the device pool by running `python3 -I scripts/device/pool.py run -- node scripts/review/presses.ts` from the repo root, naming the remote presses that reach the states you review. It opens the theme specimen unless `--activity` names another screen, saves a screenshot and the layout tree before the first press and after each one, and names the focused element at each step.
   To review the result screen, start `com.rasmuskard.whatwatch/.MainActivity` and press Roll. The debug build talks to the real API: its first Roll creates a device account, and each Roll records the shown title as watched for that device. Both are fine in reviews and tests.
 - **RV2.** Check the safe area on the 1920 by 1080 px screenshot: no text or control within 96 px of the left and right edges or 54 px of the top and bottom.
 - **RV3.** Check each focusable component in its unfocused, focused, pressed and disabled states, against FO2, FO3 and FO5.
-- **RV4.** List every text and background colour pair the screen uses, with its contrast ratio from `scripts/contrast.py`. Take the colours from the theme's hex values, not from screenshot pixels, which anti-aliasing changes.
+- **RV4.** List every text and background colour pair the screen uses, with its contrast ratio from `scripts/contrast.ts`. Take the colours from the theme's hex values, not from screenshot pixels, which anti-aliasing changes.
 - **RV6.** Write the findings per dimension: layout, focus, type, colour and wording. For each, give an observation, the problem and the fix, rated `pass`, `minor issue` or `major issue`. End with one fix list ordered by priority.
 
 ## Read before you work on these
