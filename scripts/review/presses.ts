@@ -17,7 +17,7 @@ Press remote keys on the emulator that ANDROID_SERIAL names and capture what the
 
 Borrow the emulator from the device pool, which sets ANDROID_SERIAL:
 
-  python3 -I scripts/device/pool.py run -- node scripts/review/presses.ts right center
+  node scripts/device/pool.ts run -- node scripts/review/presses.ts right center
 
 Installs and starts the debug build, then saves a screenshot and the layout tree
 before the first press and after each press, and prints the focused element at
@@ -77,7 +77,7 @@ function main(argv: string[]): void {
   const serial = process.env.ANDROID_SERIAL;
   if (!serial) {
     console.error(
-      'ANDROID_SERIAL is not set. Borrow an emulator: python3 -I scripts/device/pool.py run -- node scripts/review/presses.ts ...',
+      'ANDROID_SERIAL is not set. Borrow an emulator: node scripts/device/pool.ts run -- node scripts/review/presses.ts ...',
     );
     process.exit(1);
   }
