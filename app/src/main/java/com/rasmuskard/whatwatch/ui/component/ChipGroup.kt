@@ -1,8 +1,12 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequesterModifierNode
 import androidx.compose.ui.focus.FocusTargetModifierNode
@@ -13,6 +17,11 @@ import androidx.compose.ui.focus.requestFocus
 import androidx.compose.ui.focus.restoreFocusedChild
 import androidx.compose.ui.focus.saveFocusedChild
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.toRect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -20,34 +29,42 @@ import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toRect
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 /**
  * Lays chips out in columns, [Spacing.md] apart, with every chip as wide as the widest one and as
- * many columns as fit. Left and right stop at the ends of a line. Up and down move within a column
- * and leave the group from its first and last line; down from a column with no chip below also
- * leaves the group. Focus comes back to the chip that had it last. A screen reader reads the chips
- * as one group.
+ * many columns as fit. When the lines are taller than the space it has, it shows as many whole
+ * lines as fit and moves by whole lines to show the focused chip. Left and right stop at the ends
+ * of a line. Up and down move within a column and leave the group from its first and last line;
+ * down from a column with no chip below also leaves the group. Focus comes back to the chip that
+ * had it last. A screen reader reads the chips as one group.
  */
 @Composable
 fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-  val chips = remember { ChipBounds() }
+  val chips = remember { ChipLines() }
   Layout(
       content,
       modifier
           .semantics { isTraversalGroup = true }
+          .clip(ShownLinesClip)
           .focusRestorer()
           .then(ColumnFocusElement(chips)),
   ) { measurables, constraints ->
@@ -60,32 +77,58 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         if (constraints.hasBoundedWidth) (constraints.maxWidth + gap) / (chipWidth + gap)
         else measurables.size
     val placeables = measurables.map { it.measure(Constraints.fixedWidth(chipWidth)) }
+    val lines = placeables.chunked(columns.coerceAtLeast(1))
     var y = 0
-    chips.rects =
-        placeables.chunked(columns.coerceAtLeast(1)).flatMap { line ->
-          line
-              .mapIndexed { column, placeable ->
-                IntRect(
-                    IntOffset(column * (chipWidth + gap), y),
-                    IntSize(placeable.width, placeable.height),
-                )
-              }
-              .also { y += line.maxOf { it.height } + gap }
-        }
+    chips.tops = lines.map { line -> y.also { y += line.maxOf { it.height } + gap } }
+    chips.rects = lines.flatMapIndexed { index, line ->
+      line.mapIndexed { column, placeable ->
+        IntRect(
+            IntOffset(column * (chipWidth + gap), chips.tops[index]),
+            IntSize(placeable.width, placeable.height),
+        )
+      }
+    }
+    val bottoms = chips.tops.zip(lines) { top, line -> top + line.maxOf { it.height } }
+    chips.shown =
+        bottoms.count { it <= constraints.maxHeight }.coerceAtLeast(1).coerceAtMost(lines.size)
     layout(
         (chips.rects.maxOfOrNull { it.right } ?: 0).coerceAtLeast(constraints.minWidth),
-        (y - gap).coerceAtLeast(constraints.minHeight),
+        (bottoms.getOrElse(chips.shown - 1) { 0 }).coerceAtLeast(constraints.minHeight),
     ) {
-      placeables.forEachIndexed { index, placeable -> placeable.place(chips.rects[index].topLeft) }
+      val scroll = chips.scroll
+      placeables.forEachIndexed { index, placeable ->
+        placeable.place(chips.rects[index].topLeft - IntOffset(0, scroll))
+      }
     }
   }
 }
 
-private class ChipBounds {
+/** Shows half a gap around the lines, room for a focused chip to grow but not for a hidden line. */
+private val ShownLinesClip =
+    object : Shape {
+      override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
+          Outline.Rectangle(size.toRect().inflate(with(density) { Spacing.md.toPx() } / 2))
+    }
+
+private class ChipLines {
+  /** Each chip's bounds with the first line at the top. */
   var rects: List<IntRect> = emptyList()
+  var tops: List<Int> = emptyList()
+  var shown = 0
+  private var first by mutableIntStateOf(0)
+
+  /** How far the lines are moved up to show the [shown] lines from [first] on. */
+  val scroll: Int
+    get() = tops.getOrElse(first.coerceIn(0, (tops.size - shown).coerceAtLeast(0))) { 0 }
+
+  /** Moves the shown lines the least to show the line at [y] in the group's coordinates. */
+  fun reveal(y: Float) {
+    val line = tops.indexOfLast { it <= y + scroll }
+    if (line >= 0) first = first.coerceIn(line - shown + 1, line)
+  }
 
   fun isLineEnd(focused: Offset, key: Key): Boolean {
-    val chip = rects.firstOrNull { it.toRect().contains(focused) } ?: return false
+    val chip = chipAt(focused) ?: return false
     return rects.none {
       it.top == chip.top &&
           if (key == Key.DirectionRight) it.left > chip.left else it.left < chip.left
@@ -93,13 +136,17 @@ private class ChipBounds {
   }
 
   fun isAboveAGapInTheLastLine(focused: Offset): Boolean {
-    val chip = rects.firstOrNull { it.toRect().contains(focused) } ?: return false
+    val chip = chipAt(focused) ?: return false
     val below = rects.filter { it.top > chip.top }
     return below.isNotEmpty() && below.none { it.left == chip.left }
   }
+
+  private fun chipAt(focused: Offset) = rects.firstOrNull {
+    it.toRect().contains(focused + Offset(0f, scroll.toFloat()))
+  }
 }
 
-private data class ColumnFocusElement(val chips: ChipBounds) :
+private data class ColumnFocusElement(val chips: ChipLines) :
     ModifierNodeElement<ColumnFocusNode>() {
   override fun create() = ColumnFocusNode(chips)
 
@@ -108,10 +155,11 @@ private data class ColumnFocusElement(val chips: ChipBounds) :
   }
 }
 
-private class ColumnFocusNode(var chips: ChipBounds) :
+private class ColumnFocusNode(var chips: ChipLines) :
     DelegatingNode(),
     KeyInputModifierNode,
     FocusRequesterModifierNode,
+    BringIntoViewModifierNode,
     CompositionLocalConsumerModifierNode {
   private val group = delegate(FocusTargetModifierNode(Focusability.Never))
 
@@ -128,6 +176,18 @@ private class ColumnFocusNode(var chips: ChipBounds) :
   }
 
   override fun onKeyEvent(event: KeyEvent) = false
+
+  override suspend fun bringIntoView(
+      childCoordinates: LayoutCoordinates,
+      boundsProvider: () -> Rect?,
+  ) {
+    val origin = requireLayoutCoordinates().localPositionOf(childCoordinates, Offset.Zero)
+    val bounds = boundsProvider()?.translate(origin) ?: return
+    val scroll = chips.scroll
+    chips.reveal(bounds.center.y)
+    val moved = (scroll - chips.scroll).toFloat()
+    bringIntoView { bounds.translate(0f, moved) }
+  }
 
   private fun leaveDownwards(): Boolean {
     saveFocusedChild()

@@ -208,7 +208,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `clears every chosen genre in at most 13 presses, and Clear keeps focus`() {
+  fun `clears every chosen genre in at most 15 presses, and Clear keeps focus`() {
     viewModel.update(
         Filters.Default.copy(
             genres =
@@ -218,7 +218,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     showScreen()
 
     press(listOf(Key.DirectionLeft) + List(4) { Key.DirectionDown } + Key.DirectionCenter)
-    press(List(6) { Key.DirectionDown } + Key.DirectionCenter)
+    press(List(7) { Key.DirectionDown } + Key.DirectionLeft + Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
     assertEquals(emptyMap<Genre, GenreChoice>(), viewModel.uiState.value.filters.genres)

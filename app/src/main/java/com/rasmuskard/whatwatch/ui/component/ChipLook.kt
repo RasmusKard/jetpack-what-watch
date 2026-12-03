@@ -1,9 +1,12 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -16,6 +19,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 internal enum class ChipLook(@DrawableRes val mark: Int, val textDecoration: TextDecoration?) {
   Off(R.drawable.chip_mark_off, null),
@@ -45,6 +49,7 @@ internal fun MarkedChip(
     look: ChipLook,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
 ) {
   val shape = MaterialTheme.shapes.small
   val (container, content, outline) = look.colors()
@@ -55,13 +60,7 @@ internal fun MarkedChip(
       selected = look != ChipLook.Off,
       onClick = onClick,
       modifier = modifier,
-      leadingIcon = {
-        Icon(
-            painterResource(look.mark),
-            contentDescription = null,
-            Modifier.size(FilterChipDefaults.IconSize),
-        )
-      },
+      leadingIcon = { Mark(look) },
       shape = FilterChipDefaults.shape(shape),
       colors =
           FilterChipDefaults.colors(
@@ -87,6 +86,22 @@ internal fun MarkedChip(
               focusedSelectedBorder = Border.None,
           ),
   ) {
-    Text(text, style = MaterialTheme.typography.labelMedium, textDecoration = look.textDecoration)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      if (icon != null) ValueIcon(icon)
+      Text(text, style = MaterialTheme.typography.labelMedium, textDecoration = look.textDecoration)
+    }
   }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun Mark(look: ChipLook) {
+  Icon(
+      painterResource(look.mark),
+      contentDescription = null,
+      Modifier.size(FilterChipDefaults.IconSize),
+  )
 }

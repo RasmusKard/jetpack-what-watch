@@ -14,12 +14,6 @@
     <string name="specimen_long_name">Long name</string>
     <string name="specimen_missing_fields">Missing fields</string>
     <string name="specimen_genre_chip">Genre chip</string>
-    <string name="specimen_action">Action</string>
-    <string name="specimen_comedy">Comedy</string>
-    <string name="specimen_drama">Drama</string>
-    <string name="specimen_horror">Horror</string>
-    <string name="specimen_romance">Romance</string>
-    <string name="specimen_thriller">Thriller</string>
     <string name="specimen_poster_loaded">Loaded</string>
     <string name="specimen_poster_missing">No poster URL</string>
     <string name="specimen_poster_failed">Failed load</string>
