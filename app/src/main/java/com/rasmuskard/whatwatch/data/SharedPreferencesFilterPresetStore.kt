@@ -19,4 +19,10 @@ class SharedPreferencesFilterPresetStore(
     preferences.writeJson(json, PRESETS_KEY, updated)
     return updated
   }
+
+  override fun delete(id: Int): List<FilterPreset> {
+    val updated = presets().filterNot { it.id == id }
+    preferences.writeJson(json, PRESETS_KEY, updated)
+    return updated
+  }
 }

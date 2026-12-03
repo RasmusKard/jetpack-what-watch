@@ -1,0 +1,232 @@
+package com.rasmuskard.whatwatch.ui.filters
+
+import android.view.KeyEvent as NativeKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.data.ApiResult
+import com.rasmuskard.whatwatch.data.Bounds
+import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Genre
+import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.ui.holdRemote
+import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
+import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class PresetsPanelTest : FiltersScreenHarness() {
+  private val drama = Filters.Default.withGenre(Genre.Drama, GenreChoice.Included)
+  private val horror = Filters.Default.withGenre(Genre.Horror, GenreChoice.Included)
+  private val comedy = Filters.Default.withGenre(Genre.Comedy, GenreChoice.Included)
+
+  @Test
+  fun `loads the first preset from Roll in 2 presses`() {
+    savePresets(drama, horror)
+    showScreen()
+
+    press(listOf(Key.DirectionDown, Key.DirectionCenter))
+
+    composeTestRule.onNode(isFocused()).assertTextEquals("Drama")
+    composeTestRule.onNodeWithContentDescription("Genres: Drama included").assertIsDisplayed()
+    assertEquals(drama, viewModel.uiState.value.filters)
+  }
+
+  @Test
+  fun `deletes a preset by holding OK on it and choosing Delete preset, in 3 presses from Roll`() {
+    savePresets(drama, horror)
+    showScreen()
+
+    press(listOf(Key.DirectionDown))
+    composeTestRule.holdRemote(Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Delete preset").assertIsFocused()
+    press(listOf(Key.DirectionCenter))
+
+    composeTestRule.onNodeWithText("Delete preset").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Drama").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Horror").assertIsFocused()
+    assertEquals(listOf(horror), store.presets().map { it.filters })
+  }
+
+  @Test
+  fun `after deleting the last preset in the list, focus lands on the one above it`() {
+    savePresets(drama, horror, comedy)
+    showScreen()
+
+    press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+    deleteFocusedPreset()
+
+    composeTestRule.onNodeWithText("Comedy").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Horror").assertIsFocused()
+  }
+
+  @Test
+  fun `after deleting the only preset, focus lands on Roll and the list says it is empty`() {
+    savePresets(drama)
+    showScreen()
+
+    press(listOf(Key.DirectionDown))
+    deleteFocusedPreset()
+
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+    composeTestRule.onNodeWithText("No saved presets yet.").assertIsDisplayed()
+    assertEquals(emptyList<Filters>(), store.presets().map { it.filters })
+  }
+
+  @Test
+  fun `with no matches, after deleting the only preset, focus lands on Save as preset`() {
+    savePresets(drama)
+    viewModel.update(drama)
+    showScreen()
+    answerCount(ApiResult.Success(0))
+    press(listOf(Key.DirectionRight, Key.DirectionRight))
+    composeTestRule.onNode(isFocused()).assertTextEquals("Drama")
+
+    deleteFocusedPreset()
+
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
+    composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
+  }
+
+  @Test
+  fun `back from the preset menu deletes nothing and returns focus to the preset in 3 presses`() {
+    savePresets(drama, horror)
+    showScreen()
+
+    press(listOf(Key.DirectionDown, Key.DirectionDown))
+    composeTestRule.holdRemote(Key.DirectionCenter)
+    press(listOf(Key.Back))
+
+    composeTestRule.onNodeWithText("Delete preset").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Horror").assertIsFocused()
+    assertEquals(listOf(drama, horror), store.presets().map { it.filters })
+  }
+
+  @Test
+  fun `the release of the OK hold that opened the menu does not delete the preset`() {
+    savePresets(drama)
+    showScreen()
+    press(listOf(Key.DirectionDown))
+    composeTestRule.holdRemote(Key.DirectionCenter)
+
+    val menu =
+        checkNotNull(composeTestRule.onNode(isDialog()).fetchSemanticsNode().root) {
+          "the open menu has no root to send keys to"
+        }
+    composeTestRule.runOnUiThread {
+      val repeat =
+          NativeKeyEvent(0, 0, NativeKeyEvent.ACTION_DOWN, NativeKeyEvent.KEYCODE_DPAD_CENTER, 3)
+      menu.sendKeyEvent(KeyEvent(repeat))
+      menu.sendKeyEvent(
+          KeyEvent(NativeKeyEvent(NativeKeyEvent.ACTION_UP, NativeKeyEvent.KEYCODE_DPAD_CENTER)),
+      )
+    }
+
+    composeTestRule.onNodeWithText("Delete preset").assertIsFocused()
+    assertEquals(listOf(drama), store.presets().map { it.filters })
+  }
+
+  @Test
+  fun `saves changed filters as a preset in 2 presses from Roll, and focus lands on it`() {
+    val votes = Filters.Default.copy(minVotes = 50_000)
+    viewModel.update(votes)
+    showScreen()
+
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
+    press(listOf(Key.DirectionCenter))
+
+    composeTestRule.onNodeWithText("50,000+", substring = true).assertIsFocused()
+    composeTestRule.onNodeWithText("Save as preset").assertIsNotEnabled()
+    assertEquals(listOf(votes), store.presets().map { it.filters })
+  }
+
+  @Test
+  fun `disables Save as preset at the default filters, and Down from Roll then stays on Roll`() {
+    showScreen()
+
+    composeTestRule.onNodeWithText("Save as preset").assertIsNotEnabled()
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+  }
+
+  @Test
+  fun `with 20 presets, brings each into view on the way down, and reaches Save and Reset in 22 presses`() {
+    val years = 2001..2020
+    savePresets(*years.map { Filters.Default.copy(years = Bounds(it, it)) }.toTypedArray())
+    viewModel.update(drama)
+    showScreen()
+
+    years.forEach {
+      press(listOf(Key.DirectionDown))
+      composeTestRule.onNodeWithText("$it", substring = true).assertIsFocused().assertIsDisplayed()
+    }
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
+
+    val offScreen =
+        listOf("Roll", "Save as preset", "Reset filters").filter {
+          composeTestRule.onNodeWithText(it).isOutsideSafeArea()
+        }
+    assertEquals(emptyList<String>(), offScreen)
+  }
+
+  @Test
+  fun `gives a preset's name at least 268 dp at text scale 1_0`() {
+    assertNameWidthAtLeast268Dp(fontScale = 1.0f)
+  }
+
+  @Test
+  fun `gives a preset's name at least 268 dp at text scale 1_2`() {
+    assertNameWidthAtLeast268Dp(fontScale = 1.2f)
+  }
+
+  private fun assertNameWidthAtLeast268Dp(fontScale: Float) {
+    savePresets(drama)
+    composeTestRule.setContent {
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+      }
+    }
+
+    val nameWidth =
+        composeTestRule
+            .onNodeWithText("Drama", useUnmergedTree = true)
+            .textLayout()
+            .layoutInput
+            .constraints
+            .maxWidth
+    val nameWidthDp = with(composeTestRule.density) { nameWidth.toDp() }
+    assertTrue("name gets $nameWidthDp", nameWidthDp >= 268.dp)
+  }
+
+  private fun deleteFocusedPreset() {
+    composeTestRule.holdRemote(Key.DirectionCenter)
+    press(listOf(Key.DirectionCenter))
+  }
+
+  private fun savePresets(vararg presets: Filters) {
+    presets.forEach {
+      viewModel.update(it)
+      viewModel.savePreset()
+    }
+    viewModel.update(Filters.Default)
+  }
+}

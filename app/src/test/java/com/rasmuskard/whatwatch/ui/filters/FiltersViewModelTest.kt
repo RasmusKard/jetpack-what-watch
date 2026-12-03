@@ -5,6 +5,7 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
+import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
@@ -15,7 +16,9 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -69,14 +72,58 @@ class FiltersViewModelTest {
 
   @Test
   fun `loads a preset's filters and keeps every preset`() {
+    val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
+    viewModel.update(shows)
     viewModel.savePreset()
     val preset = viewModel.uiState.value.presets.single()
-    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
+    viewModel.update(Filters.Default.copy(minVotes = 50_000))
 
     viewModel.loadPreset(preset)
 
-    assertEquals(Filters.Default, viewModel.uiState.value.filters)
+    assertEquals(shows, viewModel.uiState.value.filters)
     assertEquals(listOf(preset), viewModel.uiState.value.presets)
+  }
+
+  @Test
+  fun `saves nothing at the default filters`() {
+    assertFalse(viewModel.uiState.value.canSavePreset)
+
+    viewModel.savePreset()
+
+    assertEquals(emptyList<FilterPreset>(), viewModel.uiState.value.presets)
+    assertEquals(emptyList<FilterPreset>(), store.presets())
+  }
+
+  @Test
+  fun `saves changed filters once, and again only after they change`() {
+    val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
+    viewModel.update(shows)
+    assertTrue(viewModel.uiState.value.canSavePreset)
+
+    viewModel.savePreset()
+    assertFalse(viewModel.uiState.value.canSavePreset)
+    viewModel.savePreset()
+    viewModel.update(shows.copy(minVotes = 50_000))
+    assertTrue(viewModel.uiState.value.canSavePreset)
+
+    assertEquals(listOf(shows), store.presets().map { it.filters })
+  }
+
+  @Test
+  fun `deletes a preset from the screen and the store, keeps the filters, and allows saving them again`() {
+    val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
+    val movies = Filters.Default.copy(kinds = TitleKinds.Movies)
+    viewModel.update(movies)
+    viewModel.savePreset()
+    viewModel.update(shows)
+    viewModel.savePreset()
+
+    viewModel.deletePreset(viewModel.uiState.value.presets.last())
+
+    assertEquals(listOf(movies), viewModel.uiState.value.presets.map { it.filters })
+    assertEquals(viewModel.uiState.value.presets, store.presets())
+    assertEquals(shows, viewModel.uiState.value.filters)
+    assertTrue(viewModel.uiState.value.canSavePreset)
   }
 
   @Test

@@ -39,9 +39,8 @@ fun AppButton(
     destructive: Boolean = false,
 ) {
   FocusButton(
-      onClick,
+      onClick.takeIf { enabled },
       modifier,
-      enabled,
       if (destructive) ButtonLook.Destructive else ButtonLook.Action,
   ) {
     Text(text)
@@ -60,7 +59,7 @@ fun MainActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-  FocusButton(onClick, modifier, enabled, ButtonLook.Main) {
+  FocusButton(onClick.takeIf { enabled }, modifier, ButtonLook.Main) {
     Spacer(Modifier.weight(1f))
     Icon(painterResource(icon), contentDescription = null, Modifier.size(MainIconSize))
     Spacer(Modifier.width(Spacing.xs))
@@ -71,17 +70,19 @@ fun MainActionButton(
 
 /**
  * A filter's value as one focus stop. A value [inEffect] narrows the roll and looks like a checked
- * chip; any other value, such as "Any", looks like a chip that is off.
+ * chip; any other value, such as "Any", looks like a chip that is off. Holding OK calls
+ * [onLongClick] in place of [onClick].
  */
 @Composable
 internal fun FilterValue(
     onClick: () -> Unit,
     inEffect: Boolean,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
   val look = if (inEffect) ButtonLook.FilterInEffect else ButtonLook.FilterAny
-  FocusButton(onClick, modifier, look = look, content = content)
+  FocusButton(onClick, modifier, look, onLongClick, content)
 }
 
 private enum class ButtonLook {
@@ -92,14 +93,16 @@ private enum class ButtonLook {
   Main,
 }
 
+/** A null [onClick] disables the button: it takes the disabled look and cannot take focus. */
 @Composable
 private fun FocusButton(
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
     look: ButtonLook = ButtonLook.Action,
+    onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
+  val enabled = onClick != null
   val colors = MaterialTheme.colorScheme
   val destructive = look == ButtonLook.Destructive
   val (restContainer, restContent, restOutline) =
@@ -119,8 +122,9 @@ private fun FocusButton(
         CircleShape
       }
   Button(
-      onClick = onClick,
+      onClick = onClick ?: {},
       modifier = modifier.focusProperties { canFocus = enabled },
+      onLongClick = onLongClick,
       enabled = enabled,
       scale = ButtonDefaults.scale(focusedScale = FOCUSED_SCALE),
       shape = ButtonDefaults.shape(shape),

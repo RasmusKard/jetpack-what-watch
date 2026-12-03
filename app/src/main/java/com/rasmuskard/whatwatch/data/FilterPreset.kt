@@ -12,4 +12,7 @@ interface FilterPresetStore {
 
   /** Saves [filters] as the next numbered preset and returns every preset. */
   fun add(filters: Filters): List<FilterPreset>
+
+  /** Removes the preset with [id], if there is one, and returns every preset left. */
+  fun delete(id: Int): List<FilterPreset>
 }
