@@ -359,7 +359,7 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `opened with no matches, focuses Presets and keeps Roll disabled`() {
+  fun `opened with no matches, focuses Presets, keeps Roll disabled and says why on one line`() {
     composeTestRule.setContent {
       AppTheme {
         FiltersScreen(
@@ -373,7 +373,10 @@ class FiltersScreenTest {
 
     composeTestRule.onNodeWithText("Presets").assertIsFocused()
     composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
-    composeTestRule.onNodeWithText(NO_MATCH).assertIsDisplayed()
+    assertEquals(
+        1,
+        composeTestRule.onNodeWithText(NO_MATCH).assertIsDisplayed().textLayout().lineCount,
+    )
   }
 
   @Test
@@ -607,6 +610,6 @@ class FiltersScreenTest {
   private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
 }
 
-private const val NO_MATCH = "No title matches these filters. Loosen a filter to roll."
+private const val NO_MATCH = "Nothing matches. Loosen a filter to roll."
 
 private val MATCH_COUNT_DEBOUNCE = Duration.ofMillis(300)
