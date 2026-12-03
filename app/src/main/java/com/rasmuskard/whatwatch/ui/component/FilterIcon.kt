@@ -18,7 +18,6 @@ enum class FilterIcon(@DrawableRes val drawable: Int) {
   AnyGenre(R.drawable.ic_filter_any_genre),
 }
 
-/** The size filter and genre icons show at in the filter rows. */
 val FilterIconSize = 20.dp
 
 /** A filter or genre icon at [FilterIconSize], drawn in the text colour around it. */

@@ -17,10 +17,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 
-/**
- * What a chip shows. A chip with focus turns `primary` and keeps its mark. A filter value borrows
- * the [Off] and [Checked] colours.
- */
 internal enum class ChipLook(@DrawableRes val mark: Int, val textDecoration: TextDecoration?) {
   Off(R.drawable.chip_mark_off, null),
   Checked(R.drawable.chip_mark_check, null),

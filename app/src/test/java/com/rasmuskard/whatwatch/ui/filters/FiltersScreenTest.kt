@@ -363,8 +363,8 @@ class FiltersScreenTest {
     var screen by mutableIntStateOf(0)
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
-        // Robolectric keeps stale semantics bounds for a reused node inside a subcomposition that
-        // only moved, though it draws in the right place, so each genre set gets new nodes.
+        // In this test setup a reused node inside a subcomposition that only moved keeps stale
+        // semantics bounds though it draws in the right place, so each genre set gets new nodes.
         key(screen) { AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) } }
       }
     }

@@ -50,7 +50,6 @@ private val WheelMinWidth = 160.dp
  */
 class RangeAxis(val values: IntRange, val valueText: (Int) -> String)
 
-/** A filter a [RangeControl] sets: its [label], its [icon] and the [axis] it ranges over. */
 class RangeFilter(val label: String, val icon: FilterIcon, val axis: RangeAxis)
 
 /**
