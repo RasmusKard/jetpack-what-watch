@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -19,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
@@ -85,15 +87,17 @@ fun FiltersScreen(
       FilterColumn(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
       FiltersPanel(Modifier.weight(1f)) {
         Column(
-            Modifier.padding(Spacing.lg),
+            Modifier.focusRequester(rollFocus).focusGroup().padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
           MainActionButton(
               stringResource(R.string.filters_roll),
               R.drawable.ic_roll_die,
               onClick = onRoll,
-              modifier = Modifier.fillMaxWidth().focusRequester(rollFocus),
+              modifier = Modifier.fillMaxWidth(),
+              enabled = state.matchCount != 0,
           )
+          MatchCount(state.matchCount)
           PresetsPicker(state.presets, presetActions)
           AppButton(
               stringResource(R.string.filters_reset),
@@ -120,6 +124,18 @@ internal fun FiltersPanel(modifier: Modifier = Modifier, content: @Composable Bo
               contentColor = MaterialTheme.colorScheme.onSurface,
           ),
       content = content,
+  )
+}
+
+@Composable
+private fun MatchCount(count: Int?) {
+  Text(
+      when (count) {
+        null -> ""
+        0 -> stringResource(R.string.filters_no_match)
+        else -> pluralStringResource(R.plurals.filters_match_count, count, count)
+      },
+      style = MaterialTheme.typography.bodyLarge,
   )
 }
 
