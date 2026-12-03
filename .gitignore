@@ -11,4 +11,4 @@
 /.claude/*
 !/.claude/skills/
 
-/scripts/theme/node_modules
+/node_modules

@@ -1,0 +1,14 @@
+{
+  "name": "what-watch-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc && node --test",
+    "theme": "node scripts/theme/generate.ts"
+  },
+  "devDependencies": {
+    "@material/material-color-utilities": "0.4.0",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
