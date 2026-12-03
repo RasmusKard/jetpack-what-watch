@@ -29,8 +29,10 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
+import com.rasmuskard.whatwatch.ui.component.RangeFilter
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
@@ -83,7 +85,7 @@ class RangeControlSpecimenTest {
 
     wheel("Maximum 6.2").assertIsFocused()
     assertEquals(listOf(61..62, 62..62), received)
-    composeTestRule.onNodeWithText("Only 6.2").assertIsDisplayed()
+    composeTestRule.onNodeWithText("6.2 only").assertIsDisplayed()
   }
 
   @Test
@@ -209,12 +211,14 @@ class RangeControlSpecimenTest {
     composeTestRule.setContent {
       AppTheme {
         Column {
-          ranges.forEach { range -> RangeControl("Rating", TenthsAxis, range, {}) }
+          ranges.forEach { range ->
+            RangeControl(RangeFilter("Rating", FilterIcon.Rating, TenthsAxis), range, {})
+          }
         }
       }
     }
 
-    listOf("Any", "5.0 or more", "7.0 or less", "Only 7.0", "1.0 to 2.0").forEach {
+    listOf("Any", "5.0 or more", "7.0 or less", "7.0 only", "1.0 to 2.0").forEach {
       composeTestRule.onNodeWithText(it).assertIsDisplayed()
       composeTestRule.onNode(hasContentDescription("Rating, $it")).assertIsDisplayed()
     }
@@ -224,7 +228,7 @@ class RangeControlSpecimenTest {
   fun `rejects a range outside its axis`() {
     assertThrows(IllegalArgumentException::class.java) {
       composeTestRule.setContent {
-        AppTheme { RangeControl("Rating", TenthsAxis, 0..101, {}) }
+        AppTheme { RangeControl(RangeFilter("Rating", FilterIcon.Rating, TenthsAxis), 0..101, {}) }
       }
     }
   }
@@ -276,8 +280,7 @@ class RangeControlSpecimenTest {
       var range by remember { mutableStateOf(start) }
       AppTheme {
         RangeControl(
-            "Rating",
-            TenthsAxis,
+            RangeFilter("Rating", FilterIcon.Rating, TenthsAxis),
             range,
             onRangeChange = {
               received += it

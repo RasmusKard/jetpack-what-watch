@@ -12,8 +12,7 @@ import androidx.tv.material3.Border
  */
 internal const val FOCUSED_SCALE = 1.05f
 
-/** The width of a control's outline without focus, also used by tags drawn like chips. */
-internal val RestBorderWidth = 1.dp
+private val RestBorderWidth = 1.dp
 
 internal fun restBorder(color: Color, shape: Shape): Border =
     Border(BorderStroke(RestBorderWidth, color), shape = shape)

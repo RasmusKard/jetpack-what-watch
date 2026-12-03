@@ -1,25 +1,25 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import android.icu.text.ListFormatter
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.tv.material3.LocalContentColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -27,15 +27,15 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private const val NAMES_PER_SIDE = 3
+private val GenreGap = Spacing.sm
 
 /**
- * The genre filter: one focus stop that shows the included genres in one tag and the excluded
- * genres in another, three names each at most, with the excluded tag on a second line when both
- * don't fit the width and a tag's text wrapping inside the tag when it alone doesn't. A centre
- * press opens a dialog with a [GenreChip] for each of [genres], in that order; "Done" or back
- * closes it, and "Clear" calls [onClear] to turn every genre off. A genre missing from [choices] is
- * off. A screen reader hears the whole selection in words.
+ * The genre filter: one focus stop that names the included genres on one line and the excluded
+ * genres, struck through, on the line below, each with its icon. A line names as many genres as fit
+ * and counts the rest, such as "+3". A centre press opens a dialog with a [GenreChip] for each of
+ * [genres], in that order; "Done" or back closes it, and "Clear" calls [onClear] to turn every
+ * genre off. A genre missing from [choices] is off. A screen reader hears the whole selection in
+ * words.
  */
 @Composable
 fun GenrePicker(
@@ -47,8 +47,8 @@ fun GenrePicker(
 ) {
   val dialog = rememberDialogLauncher()
   GenreSummary(
-      included = genres.filter { choices[it] == GenreChoice.Included }.map { it.apiName },
-      excluded = genres.filter { choices[it] == GenreChoice.Excluded }.map { it.apiName },
+      included = genres.filter { choices[it] == GenreChoice.Included },
+      excluded = genres.filter { choices[it] == GenreChoice.Excluded },
       onClick = dialog::open,
       modifier = modifier.focusRequester(dialog.returnFocus),
   )
@@ -59,61 +59,91 @@ fun GenrePicker(
 
 @Composable
 private fun GenreSummary(
-    included: List<String>,
-    excluded: List<String>,
+    included: List<Genre>,
+    excluded: List<Genre>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
   val description =
-      stringResource(R.string.genre_picker_description, spokenSelection(included, excluded))
-  FilterValue(onClick, modifier.semantics { contentDescription = description }) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
-        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-        itemVerticalAlignment = Alignment.CenterVertically,
-    ) {
-      if (included.isEmpty() && excluded.isEmpty()) {
-        Text(
-            stringResource(R.string.genre_picker_any),
-            style = MaterialTheme.typography.labelMedium,
-        )
+      stringResource(
+          R.string.genre_picker_description,
+          spokenSelection(included.map { it.apiName }, excluded.map { it.apiName }),
+      )
+  val anyGenre = included.isEmpty() && excluded.isEmpty()
+  FilterValue(
+      onClick,
+      inEffect = !anyGenre,
+      modifier.semantics { contentDescription = description },
+  ) {
+    if (anyGenre) {
+      ValueIcon(FilterIcon.AnyGenre.drawable)
+      Spacer(Modifier.width(Spacing.xs))
+      ValueText(valueText(stringResource(R.string.genre_picker_any)))
+    } else {
+      Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+        GenreLine(included, textDecoration = null)
+        GenreLine(excluded, TextDecoration.LineThrough)
       }
-      SummaryTag(ChipLook.Checked, included)
-      SummaryTag(ChipLook.Crossed, excluded)
     }
   }
 }
 
 @Composable
-private fun SummaryTag(look: ChipLook, names: List<String>) {
-  if (names.isEmpty()) return
-  val shown =
-      names.take(NAMES_PER_SIDE).joinToString(stringResource(R.string.genre_picker_separator))
-  val text =
-      if (names.size > NAMES_PER_SIDE) {
-        stringResource(R.string.genre_picker_more, shown, names.size - NAMES_PER_SIDE)
-      } else {
-        shown
-      }
-  val lookColors = look.colors()
-  val shape = MaterialTheme.shapes.extraSmall
-  CompositionLocalProvider(LocalContentColor provides lookColors.content) {
+private fun GenreLine(genres: List<Genre>, textDecoration: TextDecoration?) {
+  if (genres.isEmpty()) return
+  val style = MaterialTheme.typography.labelLarge
+  val measurer = rememberTextMeasurer()
+  val more = stringResource(R.string.genre_picker_more)
+  val density = LocalDensity.current
+  BoxWithConstraints {
+    val shown =
+        with(density) {
+          val iconWidth = (FilterIconSize + Spacing.xxs).roundToPx()
+          shownCount(
+              widths = genres.map { iconWidth + measurer.measure(it.apiName, style).size.width },
+              gap = GenreGap.roundToPx(),
+              maxWidth = constraints.maxWidth,
+              moreWidth = { hidden -> measurer.measure(more.format(hidden), style).size.width },
+          )
+        }
     Row(
-        Modifier.background(lookColors.container, shape)
-            .border(RestBorderWidth, lookColors.border, shape)
-            .padding(horizontal = Spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(GenreGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      ChipMark(look)
-      Text(
-          text,
-          style = MaterialTheme.typography.labelMedium,
-          textDecoration = look.textDecoration,
-      )
+      genres.take(shown).forEach { genre ->
+        GenreName(genre, style, textDecoration)
+      }
+      if (shown < genres.size) Text(more.format(genres.size - shown), style = style)
     }
   }
 }
+
+@Composable
+private fun GenreName(genre: Genre, style: TextStyle, textDecoration: TextDecoration?) {
+  Row(
+      horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    ValueIcon(genre.icon)
+    Text(genre.apiName, style = style, textDecoration = textDecoration)
+  }
+}
+
+/**
+ * The most leading items, [widths] wide and [gap] apart, that fit in [maxWidth] together with the
+ * count of the rest, [moreWidth] wide, when any are left out.
+ */
+private fun shownCount(
+    widths: List<Int>,
+    gap: Int,
+    maxWidth: Int,
+    moreWidth: (hidden: Int) -> Int,
+): Int =
+    (widths.size downTo 1).firstOrNull { shown ->
+      val hidden = widths.size - shown
+      val parts = widths.take(shown) + if (hidden > 0) listOf(moreWidth(hidden)) else emptyList()
+      parts.sum() + gap * (parts.size - 1) <= maxWidth
+    } ?: 0
 
 @Composable
 private fun spokenSelection(included: List<String>, excluded: List<String>): String {

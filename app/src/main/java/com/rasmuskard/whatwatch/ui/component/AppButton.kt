@@ -65,19 +65,26 @@ fun MainActionButton(
   }
 }
 
+/**
+ * A filter's value as one focus stop. A value [inEffect] narrows the roll and looks like a checked
+ * chip; any other value, such as "Any", looks like a chip that is off.
+ */
 @Composable
 internal fun FilterValue(
     onClick: () -> Unit,
+    inEffect: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-  FocusButton(onClick, modifier, look = ButtonLook.FilterValue, content = content)
+  val look = if (inEffect) ButtonLook.FilterInEffect else ButtonLook.FilterAny
+  FocusButton(onClick, modifier, look = look, content = content)
 }
 
 private enum class ButtonLook {
   Action,
   Destructive,
-  FilterValue,
+  FilterAny,
+  FilterInEffect,
   Main,
 }
 
@@ -90,14 +97,22 @@ private fun FocusButton(
     content: @Composable RowScope.() -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
-  val shape = if (look == ButtonLook.FilterValue) MaterialTheme.shapes.small else CircleShape
   val destructive = look == ButtonLook.Destructive
-  val (restContainer, restContent) =
+  val (restContainer, restContent, restOutline) =
       when (look) {
-        ButtonLook.Destructive -> colors.errorContainer to colors.onErrorContainer
-        ButtonLook.Main -> colors.primaryContainer to colors.onPrimaryContainer
-        ButtonLook.Action,
-        ButtonLook.FilterValue -> colors.surfaceVariant to colors.onSurface
+        ButtonLook.Destructive ->
+            ChipLookColors(colors.errorContainer, colors.onErrorContainer, colors.error)
+        ButtonLook.Main ->
+            ChipLookColors(colors.primaryContainer, colors.onPrimaryContainer, colors.border)
+        ButtonLook.Action -> ChipLookColors(colors.surfaceVariant, colors.onSurface, colors.border)
+        ButtonLook.FilterAny -> ChipLook.Off.colors()
+        ButtonLook.FilterInEffect -> ChipLook.Checked.colors()
+      }
+  val shape =
+      if (look == ButtonLook.FilterAny || look == ButtonLook.FilterInEffect) {
+        MaterialTheme.shapes.small
+      } else {
+        CircleShape
       }
   Button(
       onClick = onClick,
@@ -116,7 +131,7 @@ private fun FocusButton(
           ),
       border =
           ButtonDefaults.border(
-              border = restBorder(if (destructive) colors.error else colors.border, shape),
+              border = restBorder(restOutline, shape),
               focusedBorder = Border.None,
               disabledBorder = Border.None,
           ),

@@ -2,7 +2,10 @@ package com.rasmuskard.whatwatch.ui.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.progressSemantics
@@ -27,22 +30,19 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.LocalContentColor
-import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val TrackWidth = 160.dp
 private val TrackThickness = 4.dp
 private val ThumbSize = 16.dp
 
 /**
  * The lowest vote count a title may have, as a slider over [range] in steps of [step].
  *
- * One focus stop that always shows the value and a track with the thumb at it. While it has focus,
- * left lowers and right raises the value by one [step] at once, and a held key keeps stepping. At
- * either end the press does nothing and focus stays. Up and down move focus as usual, and centre
- * and back are not handled. The control keeps its size whatever the value.
+ * One focus stop that always shows the value, its number first, above a track with the thumb at it.
+ * While it has focus, left lowers and right raises the value by one [step] at once, and a held key
+ * keeps stepping. At either end the press does nothing and focus stays. Up and down move focus as
+ * usual, and centre and back are not handled. The control keeps its size whatever the value.
  *
  * [votes] must lie in [range] on a step, and [range] must be a whole number of [step]s long.
  *
@@ -64,6 +64,7 @@ fun VotesSlider(
   }
   FilterValue(
       onClick = {},
+      inEffect = votes != range.first,
       modifier =
           modifier.onPreviewKeyEvent { event ->
             val direction = event.direction()
@@ -74,11 +75,17 @@ fun VotesSlider(
             direction != 0
           },
   ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.width(IntrinsicSize.Max),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
     ) {
-      WidestVotesText(votes, range)
+      Row(
+          horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+          verticalAlignment = Alignment.CenterVertically,
+      ) {
+        ValueIcon(FilterIcon.Votes.drawable)
+        WidestVotesText(votes, range)
+      }
       Track(votes, range, step)
     }
   }
@@ -95,33 +102,21 @@ private fun KeyEvent.direction() =
 private fun WidestVotesText(votes: Int, range: IntRange) {
   val widest = listOf(range.first, range.last).map { votesText(it) }
   Box(contentAlignment = Alignment.CenterStart) {
-    widest.forEach {
-      Text(
-          it,
-          Modifier.alpha(0f).clearAndSetSemantics {},
-          style = MaterialTheme.typography.labelMedium,
-          maxLines = 1,
-      )
-    }
-    Text(
-        votesText(votes),
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.labelMedium,
-        maxLines = 1,
-    )
+    widest.forEach { ValueText(it, Modifier.alpha(0f).clearAndSetSemantics {}) }
+    ValueText(votesText(votes), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
   }
 }
 
 @Composable
 private fun votesText(votes: Int) =
-    if (votes == 0) stringResource(R.string.votes_any)
-    else pluralStringResource(R.plurals.votes_or_more, votes, votes)
+    if (votes == 0) valueText(stringResource(R.string.votes_any))
+    else valueText(pluralStringResource(R.plurals.votes_or_more, votes), votes)
 
 @Composable
 private fun Track(votes: Int, range: IntRange, step: Int) {
   val color = LocalContentColor.current
   Box(
-      Modifier.width(TrackWidth)
+      Modifier.fillMaxWidth()
           .height(ThumbSize)
           .progressSemantics(
               votes.toFloat(),

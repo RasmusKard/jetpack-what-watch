@@ -13,8 +13,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
+import com.rasmuskard.whatwatch.ui.component.RangeFilter
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
@@ -30,15 +32,13 @@ fun RangeControlSpecimen(modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       RangeControl(
-          label = stringResource(R.string.specimen_rating),
-          axis = RatingAxis,
+          RangeFilter(stringResource(R.string.specimen_rating), FilterIcon.Rating, RatingAxis),
           range = rating,
           onRangeChange = { rating = it },
           modifier = Modifier.focusRequester(ratingFocus),
       )
       RangeControl(
-          label = stringResource(R.string.specimen_year),
-          axis = YearAxis,
+          RangeFilter(stringResource(R.string.specimen_year), FilterIcon.Year, YearAxis),
           range = years,
           onRangeChange = { years = it },
       )
