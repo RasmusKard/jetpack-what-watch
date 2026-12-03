@@ -1,5 +1,7 @@
 package com.rasmuskard.whatwatch.data
 
+import androidx.annotation.DrawableRes
+import com.rasmuskard.whatwatch.R
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -14,37 +16,37 @@ import kotlinx.serialization.encoding.Encoder
 
 /**
  * The API's genres, in the order the genre picker lists them. [apiName] is the name the API sends
- * and filters on, which is also the name the app shows.
+ * and filters on, which is also the name the app shows, and [icon] is the icon it shows beside it.
  */
 @Serializable(with = GenreSerializer::class)
-enum class Genre(val apiName: String) {
-  Action("Action"),
-  Adventure("Adventure"),
-  Animation("Animation"),
-  Biography("Biography"),
-  Comedy("Comedy"),
-  Crime("Crime"),
-  Documentary("Documentary"),
-  Drama("Drama"),
-  Family("Family"),
-  Fantasy("Fantasy"),
-  FilmNoir("Film-Noir"),
-  GameShow("Game-Show"),
-  History("History"),
-  Horror("Horror"),
-  Music("Music"),
-  Musical("Musical"),
-  Mystery("Mystery"),
-  News("News"),
-  RealityTv("Reality-TV"),
-  Romance("Romance"),
-  SciFi("Sci-Fi"),
-  Short("Short"),
-  Sport("Sport"),
-  TalkShow("Talk-Show"),
-  Thriller("Thriller"),
-  War("War"),
-  Western("Western");
+enum class Genre(val apiName: String, @DrawableRes val icon: Int) {
+  Action("Action", R.drawable.ic_genre_action),
+  Adventure("Adventure", R.drawable.ic_genre_adventure),
+  Animation("Animation", R.drawable.ic_genre_animation),
+  Biography("Biography", R.drawable.ic_genre_biography),
+  Comedy("Comedy", R.drawable.ic_genre_comedy),
+  Crime("Crime", R.drawable.ic_genre_crime),
+  Documentary("Documentary", R.drawable.ic_genre_documentary),
+  Drama("Drama", R.drawable.ic_genre_drama),
+  Family("Family", R.drawable.ic_genre_family),
+  Fantasy("Fantasy", R.drawable.ic_genre_fantasy),
+  FilmNoir("Film-Noir", R.drawable.ic_genre_film_noir),
+  GameShow("Game-Show", R.drawable.ic_genre_game_show),
+  History("History", R.drawable.ic_genre_history),
+  Horror("Horror", R.drawable.ic_genre_horror),
+  Music("Music", R.drawable.ic_genre_music),
+  Musical("Musical", R.drawable.ic_genre_musical),
+  Mystery("Mystery", R.drawable.ic_genre_mystery),
+  News("News", R.drawable.ic_genre_news),
+  RealityTv("Reality-TV", R.drawable.ic_genre_reality_tv),
+  Romance("Romance", R.drawable.ic_genre_romance),
+  SciFi("Sci-Fi", R.drawable.ic_genre_sci_fi),
+  Short("Short", R.drawable.ic_genre_short),
+  Sport("Sport", R.drawable.ic_genre_sport),
+  TalkShow("Talk-Show", R.drawable.ic_genre_talk_show),
+  Thriller("Thriller", R.drawable.ic_genre_thriller),
+  War("War", R.drawable.ic_genre_war),
+  Western("Western", R.drawable.ic_genre_western);
 
   companion object {
     private val byApiName = entries.associateBy { it.apiName }
