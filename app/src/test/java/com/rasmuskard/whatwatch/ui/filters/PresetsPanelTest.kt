@@ -64,6 +64,18 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
+  fun `after deleting a preset in the middle of the list, focus lands on the one below it`() {
+    savePresets(drama, horror, comedy)
+    showScreen()
+
+    press(listOf(Key.DirectionDown, Key.DirectionDown))
+    deleteFocusedPreset()
+
+    composeTestRule.onNodeWithText("Horror").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Comedy").assertIsFocused()
+  }
+
+  @Test
   fun `after deleting the last preset in the list, focus lands on the one above it`() {
     savePresets(drama, horror, comedy)
     showScreen()
