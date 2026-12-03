@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
@@ -92,17 +93,17 @@ private fun ChipSamples() {
 private fun GenreChipSamples() {
   val genres =
       listOf(
-          R.string.specimen_action to GenreChoice.Off,
-          R.string.specimen_comedy to GenreChoice.Included,
-          R.string.specimen_drama to GenreChoice.Excluded,
-          R.string.specimen_horror to GenreChoice.Off,
-          R.string.specimen_romance to GenreChoice.Included,
-          R.string.specimen_thriller to GenreChoice.Excluded,
+          Genre.Action to GenreChoice.Off,
+          Genre.Comedy to GenreChoice.Included,
+          Genre.Drama to GenreChoice.Excluded,
+          Genre.Horror to GenreChoice.Off,
+          Genre.Romance to GenreChoice.Included,
+          Genre.Thriller to GenreChoice.Excluded,
       )
   ChipGroup {
-    genres.forEach { (name, initialChoice) ->
+    genres.forEach { (genre, initialChoice) ->
       var choice by remember { mutableStateOf(initialChoice) }
-      GenreChip(stringResource(name), choice, onChoiceChange = { choice = it })
+      GenreChip(genre, choice, onChoiceChange = { choice = it })
     }
   }
 }

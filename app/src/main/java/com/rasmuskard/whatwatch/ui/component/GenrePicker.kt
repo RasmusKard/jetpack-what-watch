@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -177,16 +175,12 @@ private fun GenreDialog(
   AppDialog(
       onClose = onClose,
       title = stringResource(R.string.genre_picker_heading),
-      options =
-          DialogOptions(
-              contentSpacing = Spacing.lg,
-              columnModifier = Modifier.verticalScroll(rememberScrollState()),
-          ),
+      options = DialogOptions(contentSpacing = Spacing.lg),
   ) { firstChip ->
-    ChipGroup {
+    ChipGroup(Modifier.weight(1f, fill = false)) {
       genres.forEachIndexed { index, genre ->
         GenreChip(
-            genre.apiName,
+            genre,
             choices[genre] ?: GenreChoice.Off,
             onChoiceChange = { onChoiceChange(genre, it) },
             modifier = if (index == 0) Modifier.focusRequester(firstChip) else Modifier,

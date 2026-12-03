@@ -6,15 +6,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 
 /**
- * A centre press calls [onChoiceChange] with [GenreChoice.next] of [choice]. A screen reader hears
- * the choice by name.
+ * Shows [genre]'s icon and name. A centre press calls [onChoiceChange] with [GenreChoice.next] of
+ * [choice]. A screen reader hears the choice by name.
  */
 @Composable
 fun GenreChip(
-    text: String,
+    genre: Genre,
     choice: GenreChoice,
     onChoiceChange: (GenreChoice) -> Unit,
     modifier: Modifier = Modifier,
@@ -26,9 +27,10 @@ fun GenreChip(
         GenreChoice.Excluded -> ChipLook.Crossed to stringResource(R.string.genre_choice_excluded)
       }
   MarkedChip(
-      text,
+      genre.apiName,
       look,
       onClick = { onChoiceChange(choice.next()) },
       modifier = modifier.semantics { stateDescription = spokenChoice },
+      icon = genre.icon,
   )
 }
