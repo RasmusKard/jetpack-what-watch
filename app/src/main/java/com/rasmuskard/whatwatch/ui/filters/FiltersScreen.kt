@@ -34,7 +34,6 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.MatchCount
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
@@ -43,7 +42,6 @@ import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
-import java.math.MathContext
 
 private val PresetListMaxHeight = 240.dp
 
@@ -97,9 +95,9 @@ fun FiltersScreen(
               R.drawable.ic_roll_die,
               onClick = onRoll,
               modifier = Modifier.fillMaxWidth(),
-              enabled = state.matchCount != MatchCount.Exact(0),
+              enabled = state.matchCount != 0,
           )
-          MatchCountLine(state.matchCount)
+          MatchCount(state.matchCount)
           PresetsPicker(state.presets, presetActions)
           AppButton(
               stringResource(R.string.filters_reset),
@@ -130,22 +128,16 @@ internal fun FiltersPanel(modifier: Modifier = Modifier, content: @Composable Bo
 }
 
 @Composable
-private fun MatchCountLine(count: MatchCount?) {
+private fun MatchCount(count: Int?) {
   Text(
       when (count) {
         null -> ""
-        MatchCount.Exact(0) -> stringResource(R.string.filters_no_match)
-        is MatchCount.Exact ->
-            pluralStringResource(R.plurals.filters_match_count, count.titles, count.titles)
-        is MatchCount.Estimate ->
-            stringResource(R.string.filters_match_estimate, roughly(count.titles))
+        0 -> stringResource(R.string.filters_no_match)
+        else -> pluralStringResource(R.plurals.filters_match_count, count, count)
       },
       style = MaterialTheme.typography.bodyLarge,
   )
 }
-
-/** [titles] to two significant figures, so 20,974 reads as 21,000. */
-private fun roughly(titles: Int): Int = titles.toBigDecimal().round(MathContext(2)).toInt()
 
 @Composable
 private fun PresetsPicker(

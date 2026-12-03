@@ -8,7 +8,6 @@ import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
-import com.rasmuskard.whatwatch.data.MatchCount
 import com.rasmuskard.whatwatch.data.TitleKinds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -83,22 +82,22 @@ class FiltersViewModelTest {
   @Test
   fun `the count follows the filters and is unknown while a change is pending`() {
     val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
-    repository.respondCount(ApiResult.Success(MatchCount.Exact(120)))
-    repository.respondCount(ApiResult.Success(MatchCount.Exact(7)))
+    repository.respondCount(ApiResult.Success(120))
+    repository.respondCount(ApiResult.Success(7))
     dispatcher.scheduler.advanceUntilIdle()
-    assertEquals(MatchCount.Exact(120), viewModel.uiState.value.matchCount)
+    assertEquals(120, viewModel.uiState.value.matchCount)
 
     viewModel.update(shows)
 
     assertNull(viewModel.uiState.value.matchCount)
     dispatcher.scheduler.advanceUntilIdle()
-    assertEquals(MatchCount.Exact(7), viewModel.uiState.value.matchCount)
+    assertEquals(7, viewModel.uiState.value.matchCount)
     assertEquals(listOf(Filters.Default, shows), repository.countRequests)
   }
 
   @Test
   fun `quick filter changes send one request, for the last filters`() {
-    repository.respondCount(ApiResult.Success(MatchCount.Exact(42)))
+    repository.respondCount(ApiResult.Success(42))
     val steps = (1..4).map { Filters.Default.copy(minVotes = it * 1_000) }
 
     steps.forEach {
@@ -110,7 +109,7 @@ class FiltersViewModelTest {
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(listOf(steps.last()), repository.countRequests)
-    assertEquals(MatchCount.Exact(42), viewModel.uiState.value.matchCount)
+    assertEquals(42, viewModel.uiState.value.matchCount)
   }
 
   @Test
@@ -120,12 +119,12 @@ class FiltersViewModelTest {
     viewModel.update(first)
     dispatcher.scheduler.advanceUntilIdle()
     viewModel.update(second)
-    repository.respondCount(ApiResult.Success(MatchCount.Exact(5)))
-    repository.respondCount(ApiResult.Success(MatchCount.Exact(9)))
+    repository.respondCount(ApiResult.Success(5))
+    repository.respondCount(ApiResult.Success(9))
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(listOf(first, second), repository.countRequests)
-    assertEquals(MatchCount.Exact(9), viewModel.uiState.value.matchCount)
+    assertEquals(9, viewModel.uiState.value.matchCount)
   }
 
   @Test
@@ -137,11 +136,11 @@ class FiltersViewModelTest {
 
     val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
     viewModel.update(shows)
-    repository.respondCount(ApiResult.Success(MatchCount.Exact(3)))
+    repository.respondCount(ApiResult.Success(3))
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(shows, viewModel.uiState.value.filters)
-    assertEquals(MatchCount.Exact(3), viewModel.uiState.value.matchCount)
+    assertEquals(3, viewModel.uiState.value.matchCount)
   }
 
   @Test

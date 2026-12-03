@@ -13,7 +13,7 @@ import kotlinx.coroutines.channels.Channel
  */
 class FakeTitleRepository : TitleRepository {
   private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
-  private val counts = Channel<ApiResult<MatchCount>>(Channel.UNLIMITED)
+  private val counts = Channel<ApiResult<Int>>(Channel.UNLIMITED)
   private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
   private val trailerUrls = mutableMapOf<TitleId, CompletableDeferred<ApiResult<String?>>>()
   private val seenResults = ArrayDeque<ApiResult<Unit>>()
@@ -33,7 +33,7 @@ class FakeTitleRepository : TitleRepository {
     batches.trySend(result)
   }
 
-  fun respondCount(result: ApiResult<MatchCount>) {
+  fun respondCount(result: ApiResult<Int>) {
     counts.trySend(result)
   }
 
@@ -63,7 +63,7 @@ class FakeTitleRepository : TitleRepository {
     return batches.receive()
   }
 
-  override suspend fun matchCount(filters: Filters): ApiResult<MatchCount> {
+  override suspend fun matchCount(filters: Filters): ApiResult<Int> {
     countRequests += filters
     return counts.receive()
   }

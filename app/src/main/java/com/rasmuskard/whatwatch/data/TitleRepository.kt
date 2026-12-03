@@ -24,7 +24,7 @@ interface TitleRepository {
   suspend fun randomTitles(filters: Filters): ApiResult<List<Title>>
 
   /** How many titles match [filters] for this device, titles already shown here not counted. */
-  suspend fun matchCount(filters: Filters): ApiResult<MatchCount>
+  suspend fun matchCount(filters: Filters): ApiResult<Int>
 
   /**
    * Asks Plex for a link to the title [id]. Takes about a second, so ask only for the title on
@@ -65,10 +65,10 @@ constructor(
     (above + below).shuffled()
   }
 
-  override suspend fun matchCount(filters: Filters): ApiResult<MatchCount> = apiResult {
+  override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
     val url = baseUrl.titles(filters)
-    callAuthorized(Response::matchCount) { token ->
-      Request.Builder().url(url).head().header("Prefer", "count=estimated").bearer(token).build()
+    callAuthorized(Response::total) { token ->
+      Request.Builder().url(url).head().header("Prefer", "count=exact").bearer(token).build()
     }
   }
 
@@ -159,12 +159,8 @@ private suspend fun <T> OkHttpClient.call(request: Request, read: (Response) -> 
 
 private fun Response.text(): String = checkNotNull(body).string()
 
-/** PostgREST's `count=estimated` counts exactly up to its db-max-rows and estimates above it. */
-private fun Response.matchCount(): MatchCount {
-  val total =
-      requireNotNull(header("Content-Range")) { "No Content-Range" }.substringAfterLast('/').toInt()
-  return if (total <= SERVER_MAX_ROWS) MatchCount.Exact(total) else MatchCount.Estimate(total)
-}
+private fun Response.total(): Int =
+    requireNotNull(header("Content-Range")) { "No Content-Range" }.substringAfterLast('/').toInt()
 
 @Serializable private data class TitleLinkRequest(@SerialName("p_tconst") val id: TitleId)
 
@@ -195,8 +191,6 @@ private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
 
 private const val BATCH_SIZE = 20
 private const val MIN_LIMIT = 2
-/** The API's `PGRST_DB_MAX_ROWS`, set in RasmusKard/what-watch-postgre. */
-private const val SERVER_MAX_ROWS = 200
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private val JsonMediaType = "application/json".toMediaType()

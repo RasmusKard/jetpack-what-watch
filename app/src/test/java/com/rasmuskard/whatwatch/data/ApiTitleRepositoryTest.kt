@@ -408,53 +408,45 @@ class ApiTitleRepositoryTest {
   }
 
   @Test
-  fun `matchCount reads the total from Content-Range, exact up to 200 and estimated above`() =
-      runTest {
-        listOf(
-                "*/0" to MatchCount.Exact(0),
-                "0-199/200" to MatchCount.Exact(200),
-                "0-199/201" to MatchCount.Estimate(201),
-                "0-199/20974" to MatchCount.Estimate(20974),
-            )
-            .forEach { (range, count) ->
-              server.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", range))
+  fun `matchCount reads the total from Content-Range`() = runTest {
+    listOf("0-199/20974" to 20974, "*/0" to 0).forEach { (range, total) ->
+      server.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", range))
 
-              assertEquals(range, ApiResult.Success(count), repository.matchCount(unfiltered))
-            }
-      }
+      assertEquals(range, ApiResult.Success(total), repository.matchCount(unfiltered))
+    }
+  }
 
   @Test
-  fun `matchCount asks for an estimated count of the same filters with the device token`() =
-      runTest {
-        val filters =
-            Filters(
-                kinds = TitleKinds.Shows,
-                ratingTenths = Bounds(min = 50, max = 85),
-                years = Bounds(min = 1965, max = null),
-                minVotes = 5_000,
-                genres =
-                    mapOf(
-                        Genre.Drama to GenreChoice.Included,
-                        Genre.Horror to GenreChoice.Excluded,
-                    ),
-            )
-        val repository = authenticated(FakeDeviceCredentials(storedToken = "jwt"))
-        server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
-        repository.randomTitles(filters)
-        val rolled = server.takeRequest().filterQuery()
-        server.enqueue(MockResponse().setHeader("Content-Range", "0-199/20974"))
+  fun `matchCount asks for an exact count of the same filters with the device token`() = runTest {
+    val filters =
+        Filters(
+            kinds = TitleKinds.Shows,
+            ratingTenths = Bounds(min = 50, max = 85),
+            years = Bounds(min = 1965, max = null),
+            minVotes = 5_000,
+            genres =
+                mapOf(
+                    Genre.Drama to GenreChoice.Included,
+                    Genre.Horror to GenreChoice.Excluded,
+                ),
+        )
+    val repository = authenticated(FakeDeviceCredentials(storedToken = "jwt"))
+    server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
+    repository.randomTitles(filters)
+    val rolled = server.takeRequest().filterQuery()
+    server.enqueue(MockResponse().setHeader("Content-Range", "0-199/20974"))
 
-        repository.matchCount(filters)
+    repository.matchCount(filters)
 
-        val request = server.takeRequest()
-        assertEquals("HEAD", request.method)
-        assertEquals("/title_full", checkNotNull(request.requestUrl).encodedPath)
-        assertEquals("count=estimated", request.getHeader("Prefer"))
-        assertEquals("Bearer jwt", request.getHeader("Authorization"))
-        assertTrue(rolled.isNotEmpty())
-        assertEquals(rolled, request.filterQuery())
-        assertEquals(2, server.requestCount)
-      }
+    val request = server.takeRequest()
+    assertEquals("HEAD", request.method)
+    assertEquals("/title_full", checkNotNull(request.requestUrl).encodedPath)
+    assertEquals("count=exact", request.getHeader("Prefer"))
+    assertEquals("Bearer jwt", request.getHeader("Authorization"))
+    assertTrue(rolled.isNotEmpty())
+    assertEquals(rolled, request.filterQuery())
+    assertEquals(2, server.requestCount)
+  }
 
   @Test
   fun `matchCount fails on a missing or unreadable Content-Range and on errors`() = runTest {
