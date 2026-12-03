@@ -61,7 +61,10 @@ class LiveApiTest {
     val nothing =
         repository.matchCount(Filters.Default.copy(years = Bounds(min = 3000, max = null)))
 
-    assertTrue("Got $everything", everything is ApiResult.Success && everything.value > 200)
-    assertEquals(ApiResult.Success(0), nothing)
+    assertTrue(
+        "Got $everything",
+        everything is ApiResult.Success && everything.value is MatchCount.Estimate,
+    )
+    assertEquals(ApiResult.Success(MatchCount.Exact(0)), nothing)
   }
 }

@@ -6,6 +6,7 @@ import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.LastFiltersStore
+import com.rasmuskard.whatwatch.data.MatchCount
 import com.rasmuskard.whatwatch.data.TitleRepository
 import com.rasmuskard.whatwatch.data.getOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -24,7 +25,7 @@ data class FiltersUiState(
     val filters: Filters = Filters.Default,
     val presets: List<FilterPreset> = emptyList(),
     /** How many titles match [filters]; null until known, and when it could not be fetched. */
-    val matchCount: Int? = null,
+    val matchCount: MatchCount? = null,
 )
 
 @HiltViewModel

@@ -23,11 +23,8 @@ interface TitleRepository {
   /** Up to 20 random titles that match [filters], in random order. */
   suspend fun randomTitles(filters: Filters): ApiResult<List<Title>>
 
-  /**
-   * How many titles match [filters] for this device, titles already shown here not counted.
-   * Approximate for a large pool, but zero is exact.
-   */
-  suspend fun matchCount(filters: Filters): ApiResult<Int>
+  /** How many titles match [filters] for this device, titles already shown here not counted. */
+  suspend fun matchCount(filters: Filters): ApiResult<MatchCount>
 
   /**
    * Asks Plex for a link to the title [id]. Takes about a second, so ask only for the title on
@@ -68,9 +65,9 @@ constructor(
     (above + below).shuffled()
   }
 
-  override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
+  override suspend fun matchCount(filters: Filters): ApiResult<MatchCount> = apiResult {
     val url = baseUrl.titles(filters)
-    callAuthorized(Response::total) { token ->
+    callAuthorized(Response::matchCount) { token ->
       Request.Builder().url(url).head().header("Prefer", "count=estimated").bearer(token).build()
     }
   }
@@ -162,8 +159,12 @@ private suspend fun <T> OkHttpClient.call(request: Request, read: (Response) -> 
 
 private fun Response.text(): String = checkNotNull(body).string()
 
-private fun Response.total(): Int =
-    requireNotNull(header("Content-Range")) { "No Content-Range" }.substringAfterLast('/').toInt()
+/** PostgREST's `count=estimated` counts exactly up to its db-max-rows and estimates above it. */
+private fun Response.matchCount(): MatchCount {
+  val total =
+      requireNotNull(header("Content-Range")) { "No Content-Range" }.substringAfterLast('/').toInt()
+  return if (total <= SERVER_MAX_ROWS) MatchCount.Exact(total) else MatchCount.Estimate(total)
+}
 
 @Serializable private data class TitleLinkRequest(@SerialName("p_tconst") val id: TitleId)
 
@@ -194,6 +195,8 @@ private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
 
 private const val BATCH_SIZE = 20
 private const val MIN_LIMIT = 2
+/** The API's `PGRST_DB_MAX_ROWS`, set in RasmusKard/what-watch-postgre. */
+private const val SERVER_MAX_ROWS = 200
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_TOO_MANY_REQUESTS = 429
 private val JsonMediaType = "application/json".toMediaType()

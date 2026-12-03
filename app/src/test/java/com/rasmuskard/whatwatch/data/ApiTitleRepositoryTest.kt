@@ -408,13 +408,20 @@ class ApiTitleRepositoryTest {
   }
 
   @Test
-  fun `matchCount reads the total from Content-Range`() = runTest {
-    listOf("0-199/20974" to 20974, "*/0" to 0).forEach { (range, total) ->
-      server.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", range))
+  fun `matchCount reads the total from Content-Range, exact up to 200 and estimated above`() =
+      runTest {
+        listOf(
+                "*/0" to MatchCount.Exact(0),
+                "0-199/200" to MatchCount.Exact(200),
+                "0-199/201" to MatchCount.Estimate(201),
+                "0-199/20974" to MatchCount.Estimate(20974),
+            )
+            .forEach { (range, count) ->
+              server.enqueue(MockResponse().setResponseCode(206).setHeader("Content-Range", range))
 
-      assertEquals(range, ApiResult.Success(total), repository.matchCount(unfiltered))
-    }
-  }
+              assertEquals(range, ApiResult.Success(count), repository.matchCount(unfiltered))
+            }
+      }
 
   @Test
   fun `matchCount asks for an estimated count of the same filters with the device token`() =

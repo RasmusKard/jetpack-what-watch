@@ -45,6 +45,7 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
+import com.rasmuskard.whatwatch.data.MatchCount
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.colorsIn
@@ -322,25 +323,34 @@ class FiltersScreenTest {
   @Test
   fun `shows how many titles match, never an older count, and follows a change of Type`() {
     showScreen()
-    answerCount(ApiResult.Success(1_234))
+    answerCount(ApiResult.Success(MatchCount.Exact(1_234)))
     composeTestRule.onNodeWithText("1,234 titles match these filters").assertIsDisplayed()
 
     press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("titles match", substring = true).assertDoesNotExist()
-    answerCount(ApiResult.Success(1))
+    answerCount(ApiResult.Success(MatchCount.Exact(1)))
     composeTestRule.onNodeWithText("1 title matches these filters").assertIsDisplayed()
+  }
+
+  @Test
+  fun `says About before an estimated count, rounded to two figures, and keeps Roll enabled`() {
+    showScreen()
+    answerCount(ApiResult.Success(MatchCount.Estimate(20_974)))
+
+    composeTestRule.onNodeWithText("About 21,000 titles match these filters").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Roll").assertIsEnabled().assertIsFocused()
   }
 
   @Test
   fun `with no matches, disables Roll, says to loosen a filter, and sends focus back to Rating`() {
     showScreen()
-    answerCount(ApiResult.Success(10))
+    answerCount(ApiResult.Success(MatchCount.Exact(10)))
     press(listOf(Key.DirectionLeft, Key.DirectionDown, Key.DirectionCenter))
     press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionRight))
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
 
-    answerCount(ApiResult.Success(0))
+    answerCount(ApiResult.Success(MatchCount.Exact(0)))
 
     composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
     composeTestRule.onNodeWithText(NO_MATCH).assertIsDisplayed()
@@ -352,7 +362,7 @@ class FiltersScreenTest {
     showScreen()
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
 
-    answerCount(ApiResult.Success(0))
+    answerCount(ApiResult.Success(MatchCount.Exact(0)))
 
     composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
     composeTestRule.onNodeWithText("Movies").assertIsFocused()
@@ -363,7 +373,7 @@ class FiltersScreenTest {
     composeTestRule.setContent {
       AppTheme {
         FiltersScreen(
-            FiltersUiState(matchCount = 0),
+            FiltersUiState(matchCount = MatchCount.Exact(0)),
             onFiltersChange = {},
             onRoll = {},
             presetActions = PresetActions(onSave = {}, onLoad = {}),
@@ -379,7 +389,7 @@ class FiltersScreenTest {
   @Test
   fun `with no matches, moves from Rating to Presets in 1 press past the disabled Roll`() {
     showScreen()
-    answerCount(ApiResult.Success(0))
+    answerCount(ApiResult.Success(MatchCount.Exact(0)))
     press(listOf(Key.DirectionDown))
     composeTestRule.onNodeWithText("5.0 or more").assertIsFocused()
 
@@ -392,7 +402,7 @@ class FiltersScreenTest {
   fun `with no matches, resets the filters and rolls in 6 presses from the first filter`() {
     viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
     showScreen()
-    answerCount(ApiResult.Success(0))
+    answerCount(ApiResult.Success(MatchCount.Exact(0)))
     composeTestRule.onNodeWithText("Movies").assertIsFocused()
 
     press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionDown, Key.DirectionCenter))
@@ -592,7 +602,7 @@ class FiltersScreenTest {
 
   private fun rows(pixels: Bitmap) = 0 until pixels.height step 4
 
-  private fun answerCount(result: ApiResult<Int>) {
+  private fun answerCount(result: ApiResult<MatchCount>) {
     titles.respondCount(result)
     shadowOf(Looper.getMainLooper()).idleFor(MATCH_COUNT_DEBOUNCE)
     composeTestRule.waitForIdle()
