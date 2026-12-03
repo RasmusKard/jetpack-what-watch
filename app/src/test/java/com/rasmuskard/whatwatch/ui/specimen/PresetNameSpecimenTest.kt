@@ -84,6 +84,33 @@ class PresetNameSpecimenTest {
   }
 
   @Test
+  fun `reads out the shown parts, with icons by their filter name and excluded genres as excluded`() {
+    composeTestRule.setContent { AppTheme { PresetNameSpecimen() } }
+
+    assertEquals(
+        listOf(
+            "Horror, Movies, Rating 7.0+",
+            "Comedy, TV shows, Year 1990–1999",
+            "Horror, TV shows, Rating 7.0+, Year 1990+",
+            "Action, Adventure +2, Rating 6.5+",
+            "Western, Year up to 1979",
+            "Movies, Rating up to 6.0",
+            "Votes 50,000+",
+            "Romance excluded",
+            "Year Any year",
+        ),
+        composeTestRule
+            .onAllNodes(
+                SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription),
+                useUnmergedTree = true,
+            )
+            .fetchSemanticsNodes()
+            .sortedBy { it.boundsInRoot.top }
+            .flatMap { it.config[SemanticsProperties.ContentDescription] },
+    )
+  }
+
+  @Test
   fun `drops whole parts from the end as the width shrinks, never cutting a word`() {
     var width by mutableStateOf(MAX_WIDTH)
     composeTestRule.setContent {

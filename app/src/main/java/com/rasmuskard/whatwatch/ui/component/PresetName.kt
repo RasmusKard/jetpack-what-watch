@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
@@ -51,9 +53,10 @@ private val IconContent: Map<String, InlineTextContent> =
 /**
  * Names [filters] on one line by what they change from [Filters.Default], in this order: included
  * genres, type, rating, year, votes, excluded genres. Rating, year and votes show their
- * [FilterIcon] in place of their name, and a screen reader hears the name. Fills the width it is
- * given and drops whole parts from the end until the rest fits. Takes its colour and text style
- * from `LocalContentColor` and `LocalTextStyle`, like `Text`.
+ * [FilterIcon] in place of their name, and a screen reader hears the name. Excluded genres are
+ * struck through, and a screen reader hears them as excluded. Fills the width it is given and drops
+ * whole parts from the end until the rest fits. Takes its colour and text style from
+ * `LocalContentColor` and `LocalTextStyle`, like `Text`.
  */
 @Composable
 fun PresetName(filters: Filters, modifier: Modifier = Modifier) {
@@ -64,12 +67,14 @@ fun PresetName(filters: Filters, modifier: Modifier = Modifier) {
   val measurer = rememberTextMeasurer()
   BoxWithConstraints(modifier.fillMaxWidth()) {
     val maxWidth = constraints.maxWidth
-    val name =
+    val shown =
         remember(parts, separator, style, measurer, maxWidth) {
-          fittingName(parts, separator, maxWidth, measurer, style)
+          fittingParts(parts, separator, maxWidth, measurer, style)
         }
+    val spoken = remember(shown, separator, resources) { resources.spokenName(shown, separator) }
     Text(
-        name.text,
+        nameText(shown, separator).text,
+        Modifier.semantics { contentDescription = spoken },
         inlineContent = IconContent,
         maxLines = 1,
         softWrap = false,
@@ -123,17 +128,26 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
   return parts.ifEmpty { listOf(NamePart.Words(resources.getString(R.string.preset_name_default))) }
 }
 
-private fun fittingName(
+private fun fittingParts(
     parts: List<NamePart>,
     separator: String,
     maxWidth: Int,
     measurer: TextMeasurer,
     style: TextStyle,
-): NameText =
+): List<NamePart> =
     (parts.size downTo 2)
         .asSequence()
-        .map { nameText(parts.take(it), separator) }
-        .firstOrNull { it.width(measurer, style) <= maxWidth } ?: nameText(parts.take(1), separator)
+        .map { parts.take(it) }
+        .firstOrNull { nameText(it, separator).width(measurer, style) <= maxWidth } ?: parts.take(1)
+
+private fun Resources.spokenName(parts: List<NamePart>, separator: String): String =
+    parts.joinToString(separator) { part ->
+      when (part) {
+        is NamePart.Words ->
+            if (part.struck) getString(R.string.genre_picker_excluded, part.text) else part.text
+        is NamePart.Measure -> "${part.name} ${part.value}"
+      }
+    }
 
 private data class NameText(
     val text: AnnotatedString,
