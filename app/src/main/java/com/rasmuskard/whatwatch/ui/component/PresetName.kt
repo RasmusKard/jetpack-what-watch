@@ -79,7 +79,6 @@ fun PresetName(filters: Filters, modifier: Modifier = Modifier) {
 }
 
 internal sealed interface NamePart {
-  /** Genre or type names, [struck] through for excluded genres. */
   data class Words(val text: String, val struck: Boolean = false) : NamePart
 
   /** A filter's [value] after its [icon], which stands in for its [name]. */
