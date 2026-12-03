@@ -99,7 +99,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
     press(listOf(Key.DirectionDown))
     composeTestRule.onNodeWithText("Any genre").assertIsFocused()
-    press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionDown))
+    press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
@@ -364,7 +364,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     answerCount(ApiResult.Success(0))
     composeTestRule.onNodeWithText("Movies").assertIsFocused()
 
-    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionDown, Key.DirectionCenter))
+    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter))
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
     composeTestRule.onNodeWithText(NO_MATCH).assertDoesNotExist()
     press(listOf(Key.DirectionCenter))

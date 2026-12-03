@@ -178,7 +178,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `with 20 presets, brings each into view on the way down, and reaches Save and Reset in 22 presses`() {
+  fun `with 20 presets, brings each into view on the way down, reaches Save and Reset beside it in 22 presses`() {
     val years = 2001..2020
     savePresets(*years.map { Filters.Default.copy(years = Bounds(it, it)) }.toTypedArray())
     viewModel.update(drama)
@@ -190,8 +190,10 @@ class PresetsPanelTest : FiltersScreenHarness() {
     }
     press(listOf(Key.DirectionDown))
     composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
-    press(listOf(Key.DirectionDown))
+    press(listOf(Key.DirectionRight))
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
+    press(listOf(Key.DirectionLeft))
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
 
     val offScreen =
         listOf("Roll", "Save as preset", "Reset filters").filter {
@@ -201,16 +203,16 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `gives a preset's name at least 268 dp at text scale 1_0`() {
-    assertNameWidthAtLeast268Dp(fontScale = 1.0f)
+  fun `gives a preset's name at least 268 dp, and Save and Reset one line each, at text scale 1_0`() {
+    assertPanelTextFits(fontScale = 1.0f)
   }
 
   @Test
-  fun `gives a preset's name at least 268 dp at text scale 1_2`() {
-    assertNameWidthAtLeast268Dp(fontScale = 1.2f)
+  fun `gives a preset's name at least 268 dp, and Save and Reset one line each, at text scale 1_2`() {
+    assertPanelTextFits(fontScale = 1.2f)
   }
 
-  private fun assertNameWidthAtLeast268Dp(fontScale: Float) {
+  private fun assertPanelTextFits(fontScale: Float) {
     savePresets(drama)
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
@@ -227,6 +229,12 @@ class PresetsPanelTest : FiltersScreenHarness() {
             .maxWidth
     val nameWidthDp = with(composeTestRule.density) { nameWidth.toDp() }
     assertTrue("name gets $nameWidthDp", nameWidthDp >= 268.dp)
+    assertEquals(
+        listOf(1, 1),
+        listOf("Save as preset", "Reset filters").map {
+          composeTestRule.onNodeWithText(it).textLayout().lineCount
+        },
+    )
   }
 
   private fun deleteFocusedPreset() {

@@ -123,20 +123,21 @@ fun FiltersScreen(
           )
           MatchCount(state.matchCount)
           Presets(
-              state.presets,
-              canSave = state.canSavePreset,
+              state,
               presetActions,
               onDeleteLast = { focusRoll = true },
               Modifier.weight(1f, fill = false),
-          )
-          AppButton(
-              stringResource(R.string.filters_reset),
-              onClick = {
-                focusRoll = true
-                onFiltersChange(Filters.Default)
-              },
-              enabled = filters != Filters.Default,
-          )
+          ) { buttonModifier ->
+            AppButton(
+                stringResource(R.string.filters_reset),
+                onClick = {
+                  focusRoll = true
+                  onFiltersChange(Filters.Default)
+                },
+                modifier = buttonModifier,
+                enabled = filters != Filters.Default,
+            )
+          }
         }
       }
     }
@@ -171,12 +172,13 @@ private fun MatchCount(count: Int?) {
 
 @Composable
 private fun Presets(
-    presets: List<FilterPreset>,
-    canSave: Boolean,
+    state: FiltersUiState,
     actions: PresetActions,
     onDeleteLast: () -> Unit,
     modifier: Modifier = Modifier,
+    besideSave: @Composable (Modifier) -> Unit,
 ) {
+  val presets = state.presets
   val presetFocus = remember(presets) { presets.associate { it.id to FocusRequester() } }
   var menuFor by remember { mutableStateOf<FilterPreset?>(null) }
   var focusSaved by remember { mutableStateOf(false) }
@@ -195,14 +197,18 @@ private fun Presets(
       )
       PresetList(presets, presetFocus, onLoad = actions.onLoad, onMenu = { menuFor = it })
     }
-    AppButton(
-        stringResource(R.string.presets_save),
-        onClick = {
-          focusSaved = true
-          actions.onSave()
-        },
-        enabled = canSave,
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+      AppButton(
+          stringResource(R.string.presets_save),
+          onClick = {
+            focusSaved = true
+            actions.onSave()
+          },
+          modifier = Modifier.weight(1f),
+          enabled = state.canSavePreset,
+      )
+      besideSave(Modifier.weight(1f))
+    }
   }
   menuFor?.let { preset ->
     PresetMenu(
