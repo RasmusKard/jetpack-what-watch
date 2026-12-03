@@ -344,6 +344,29 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
+  fun `stops at line ends and leaves for Done from a gap column with the chips scrolled`() =
+      withFontScale(LARGE_TEXT_SCALE) {
+        showSpecimen()
+
+        press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionRight))
+        press(List(6) { Key.DirectionDown })
+        press(Key.DirectionRight)
+        chip("Western").assertIsFocused()
+        press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft))
+        chip("Thriller").assertIsFocused()
+        press(listOf(Key.DirectionUp, Key.DirectionLeft))
+        chip("Sci-Fi").assertIsFocused()
+        press(List(3) { Key.DirectionRight })
+        chip("Talk-Show").assertIsFocused()
+        press(Key.DirectionRight)
+        chip("Talk-Show").assertIsFocused()
+        assertTrue("Action" !in shownChips())
+        press(Key.DirectionDown)
+
+        composeTestRule.onNodeWithText("Done").assertIsFocused()
+      }
+
+  @Test
   fun `reaches every chip showing only whole lines at text scale 1_0`() = assertReachesEveryChip(1f)
 
   @Test
