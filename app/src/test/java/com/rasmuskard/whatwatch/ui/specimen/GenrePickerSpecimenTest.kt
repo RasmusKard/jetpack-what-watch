@@ -12,6 +12,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
@@ -27,6 +28,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -320,6 +322,25 @@ class GenrePickerSpecimenTest {
     } finally {
       setFontScale(1f)
     }
+  }
+
+  @Test
+  fun `a screen reader scrolls the chips to the hidden lines`() {
+    showSpecimen()
+    press(Key.DirectionCenter)
+    val hidden = Genre.entries.map { it.apiName } - shownChips().toSet()
+    val group =
+        composeTestRule.onNode(
+            hasAnyAncestor(isDialog()) and SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy),
+        )
+
+    group.performSemanticsAction(SemanticsActions.ScrollBy) {
+      it(0f, group.fetchSemanticsNode().size.height.toFloat())
+    }
+
+    assertTrue(hidden.isNotEmpty())
+    assertTrue(shownChips().containsAll(hidden))
+    assertNoChipCut()
   }
 
   @Test

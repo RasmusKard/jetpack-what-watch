@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui.component
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,8 +39,11 @@ import androidx.compose.ui.node.requireLayoutCoordinates
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
+import androidx.compose.ui.semantics.ScrollAxisRange
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.verticalScrollAxisRange
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
@@ -48,6 +52,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toRect
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import kotlin.math.abs
 
 /**
  * Lays chips out in columns, [Spacing.md] apart, with every chip as wide as the widest one and as
@@ -55,7 +60,7 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
  * lines as fit and moves by whole lines to show the focused chip. Left and right stop at the ends
  * of a line. Up and down move within a column and leave the group from its first and last line;
  * down from a column with no chip below also leaves the group. Focus comes back to the chip that
- * had it last. A screen reader reads the chips as one group.
+ * had it last. A screen reader reads the chips as one group and can scroll it by whole lines.
  */
 @Composable
 fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -63,7 +68,17 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   Layout(
       content,
       modifier
-          .semantics { isTraversalGroup = true }
+          .semantics {
+            isTraversalGroup = true
+            if (chips.hiddenLines > 0) {
+              verticalScrollAxisRange =
+                  ScrollAxisRange(
+                      value = { chips.scroll.toFloat() },
+                      maxValue = { chips.maxScroll.toFloat() },
+                  )
+              scrollBy { _, y -> chips.scrollBy(y) }
+            }
+          }
           .clip(ShownLinesClip)
           .focusRestorer()
           .then(ColumnFocusElement(chips)),
@@ -113,12 +128,25 @@ private val ShownLinesClip =
 
 private class ChipLines {
   var unscrolledRects: List<IntRect> = emptyList()
-  var tops: List<Int> = emptyList()
-  var shown = 0
+  var tops by mutableStateOf(emptyList<Int>())
+  var shown by mutableIntStateOf(0)
   private var first by mutableIntStateOf(0)
 
+  val hiddenLines: Int
+    get() = (tops.size - shown).coerceAtLeast(0)
+
   val scroll: Int
-    get() = tops.getOrElse(first.coerceIn(0, (tops.size - shown).coerceAtLeast(0))) { 0 }
+    get() = tops.getOrElse(first.coerceIn(0, hiddenLines)) { 0 }
+
+  val maxScroll: Int
+    get() = tops.getOrElse(hiddenLines) { 0 }
+
+  fun scrollBy(pixels: Float): Boolean {
+    val before = scroll
+    val nearest = tops.indices.minByOrNull { abs(tops[it] - (before + pixels)) } ?: return false
+    first = nearest.coerceIn(0, hiddenLines)
+    return scroll != before
+  }
 
   fun reveal(shownY: Float) {
     val line = tops.indexOfLast { it <= shownY + scroll }
