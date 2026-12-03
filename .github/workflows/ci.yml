@@ -20,7 +20,11 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew spotlessCheck detekt lint test assembleRelease --continue
-      - run: npm --prefix scripts/theme ci
-      - run: npm --prefix scripts/theme test
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run check
       - run: python3 -I -m unittest discover -s scripts/review
       - run: python3 -I -m unittest discover -s scripts/device

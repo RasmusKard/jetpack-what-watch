@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { colorKt, colorKtPath, materialRoles, seeds } from './scheme.mjs';
+import { colorKt, colorKtPath, materialRoles, seeds } from './scheme.ts';
 
 const { Hct, argbFromHex } = await import('@material/material-color-utilities');
 
-const pick = (color, names) => Object.fromEntries(names.map((name) => [name, color(name)]));
-const hue = (hex) => Hct.fromInt(argbFromHex(hex)).hue;
+const pick = (color: (role: string) => string, names: string[]) =>
+  Object.fromEntries(names.map((name) => [name, color(name)]));
+const hue = (hex: string) => Hct.fromInt(argbFromHex(hex)).hue;
 
-test('matches a Material Theme Builder export for seed #B33B15', () => {
+await test('matches a Material Theme Builder export for seed #B33B15', () => {
   const names = ['primary', 'onPrimary', 'surface', 'surfaceContainer'];
   assert.deepEqual(pick(materialRoles({ primary: '#B33B15' }, false), names), {
     primary: '#8F4C38',
@@ -24,7 +25,7 @@ test('matches a Material Theme Builder export for seed #B33B15', () => {
   });
 });
 
-test('a neutral seed sets the background hue and leaves primary alone', () => {
+await test('a neutral seed sets the background hue and leaves primary alone', () => {
   const primaryOnly = materialRoles({ primary: '#B33B15' }, true);
   const withNeutral = materialRoles({ primary: '#B33B15', neutral: '#1B2333' }, true);
 
@@ -35,10 +36,10 @@ test('a neutral seed sets the background hue and leaves primary alone', () => {
   );
 });
 
-test('Color.kt is the generated file; change it with `npm run generate`', () => {
+await test('Color.kt is the generated file; change it with `npm run theme`', () => {
   assert.equal(readFileSync(colorKtPath, 'utf8'), colorKt());
 });
 
-test('rejects a name that is not a colour role', () => {
+await test('rejects a name that is not a colour role', () => {
   assert.throws(() => materialRoles(seeds, true)('outlin'), /Not a Material colour role/);
 });
