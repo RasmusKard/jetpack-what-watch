@@ -21,7 +21,7 @@ const icons: Record<string, string> = {
   ic_genre_comedy: 'mood-happy',
   ic_genre_crime: 'fingerprint',
   ic_genre_documentary: 'camera',
-  ic_genre_drama: 'masks-theater',
+  ic_genre_drama: 'theater',
   ic_genre_family: 'home-heart',
   ic_genre_fantasy: 'wand',
   ic_genre_film_noir: 'spy',

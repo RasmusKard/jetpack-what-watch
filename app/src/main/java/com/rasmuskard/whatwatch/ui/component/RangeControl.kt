@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +26,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.MaterialTheme
@@ -47,39 +50,42 @@ private val WheelMinWidth = 160.dp
  */
 class RangeAxis(val values: IntRange, val valueText: (Int) -> String)
 
+class RangeFilter(val label: String, val icon: FilterIcon, val axis: RangeAxis)
+
 /**
- * A lower and an upper bound on [axis], shown as one focus stop that reads [range] in words. A
- * centre press opens two wheels in a dialog: up and down step the focused bound by one, and each
- * step calls [onRangeChange] at once. A bound at the edge of [axis] means unbounded.
+ * A lower and an upper bound on [filter]'s axis, shown as one focus stop with its icon that reads
+ * [range] in words, its numbers first. The filter's label names it in the dialog and to a screen
+ * reader. A centre press opens two wheels in a dialog: up and down step the focused bound by one,
+ * and each step calls [onRangeChange] at once. A bound at the edge of the axis means unbounded.
  *
- * @throws IllegalArgumentException if [range] is empty or does not lie inside [axis].
+ * @throws IllegalArgumentException if [range] is empty or does not lie inside the axis.
  */
 @Composable
 fun RangeControl(
-    label: String,
-    axis: RangeAxis,
+    filter: RangeFilter,
     range: IntRange,
     onRangeChange: (IntRange) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  val values = axis.values
+  val values = filter.axis.values
   require(!range.isEmpty() && range.first >= values.first && range.last <= values.last) {
     "range $range must lie inside axis $values"
   }
-  val axisRange = AxisRange(values, range, axis.valueText)
+  val axisRange = AxisRange(values, range, filter.axis.valueText)
   val dialog = rememberDialogLauncher()
   val text = rangeText(axisRange)
-  val spoken = stringResource(R.string.range_spoken, label, text)
-  LabelledField(label, modifier) {
-    FilterValue(
-        onClick = dialog::open,
-        Modifier.focusRequester(dialog.returnFocus).semantics { contentDescription = spoken },
-    ) {
-      Text(text, style = MaterialTheme.typography.labelMedium)
-    }
+  val spoken = stringResource(R.string.range_spoken, filter.label, text.text)
+  FilterValue(
+      onClick = dialog::open,
+      inEffect = range != values,
+      modifier.focusRequester(dialog.returnFocus).semantics { contentDescription = spoken },
+  ) {
+    ValueIcon(filter.icon.drawable)
+    Spacer(Modifier.width(Spacing.xs))
+    ValueText(text)
   }
   if (dialog.isOpen) {
-    WheelsDialog(label, axisRange, onRangeChange, onClose = dialog::close)
+    WheelsDialog(filter.label, axisRange, onRangeChange, onClose = dialog::close)
   }
 }
 
@@ -102,17 +108,17 @@ private class AxisRange(val axis: IntRange, val range: IntRange, val valueText: 
 }
 
 @Composable
-private fun rangeText(axisRange: AxisRange): String {
+private fun rangeText(axisRange: AxisRange): AnnotatedString {
   val (lower, upper) = Bound.entries.map(axisRange::valueOf)
   val noMinimum = axisRange.isEdge(Bound.Lower, lower)
   val noMaximum = axisRange.isEdge(Bound.Upper, upper)
   val text = axisRange.valueText
   return when {
-    noMinimum && noMaximum -> stringResource(R.string.range_any)
-    noMaximum -> stringResource(R.string.range_at_least, text(lower))
-    noMinimum -> stringResource(R.string.range_at_most, text(upper))
-    lower == upper -> stringResource(R.string.range_only, text(lower))
-    else -> stringResource(R.string.range_between, text(lower), text(upper))
+    noMinimum && noMaximum -> valueText(stringResource(R.string.range_any))
+    noMaximum -> valueText(stringResource(R.string.range_at_least), text(lower))
+    noMinimum -> valueText(stringResource(R.string.range_at_most), text(upper))
+    lower == upper -> valueText(stringResource(R.string.range_only), text(lower))
+    else -> valueText(stringResource(R.string.range_between), text(lower), text(upper))
   }
 }
 
@@ -173,6 +179,7 @@ private fun Wheel(
       else stringResource(bound.spokenValue, axisRange.valueText(value))
   FilterValue(
       onClick = onClose,
+      inEffect = !axisRange.isEdge(bound, value),
       modifier
           .onFocusChanged { if (!it.isFocused) scope.coroutineContext.cancelChildren() }
           .semantics {

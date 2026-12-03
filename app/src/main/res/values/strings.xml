@@ -30,8 +30,7 @@
     <string name="poster_from_tmdb">Poster from TMDB</string>
     <string name="genre_picker_heading">Genres</string>
     <string name="genre_picker_any">Any genre</string>
-    <string name="genre_picker_more">%1$s +%2$d</string>
-    <string name="genre_picker_separator">" · "</string>
+    <string name="genre_picker_more">+%1$d</string>
     <string name="genre_picker_included">%1$s included</string>
     <string name="genre_picker_excluded">%1$s excluded</string>
     <string name="genre_picker_both">%1$s, %2$s</string>
@@ -47,7 +46,7 @@
     <string name="range_at_least">%1$s or more</string>
     <string name="range_at_most">%1$s or less</string>
     <string name="range_between">%1$s to %2$s</string>
-    <string name="range_only">Only %1$s</string>
+    <string name="range_only">%1$s only</string>
     <string name="range_spoken">%1$s, %2$s</string>
     <string name="range_no_minimum">No minimum</string>
     <string name="range_no_maximum">No maximum</string>

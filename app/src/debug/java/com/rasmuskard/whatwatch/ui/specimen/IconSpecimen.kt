@@ -9,16 +9,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
+import com.rasmuskard.whatwatch.ui.component.FilterIconSize
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val IconSize = 16.dp
 private const val ROWS_PER_COLUMN = 9
 
 private val SpecimenIcons: List<Pair<String, Int>> =
@@ -49,7 +48,7 @@ private fun IconSample(name: String, drawable: Int) {
     Icon(
         painterResource(drawable),
         contentDescription = null,
-        modifier = Modifier.size(IconSize).testTag("icon:$name"),
+        modifier = Modifier.size(FilterIconSize).testTag("icon:$name"),
     )
     Text(name, style = MaterialTheme.typography.bodyMedium)
   }

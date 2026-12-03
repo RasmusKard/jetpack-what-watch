@@ -73,6 +73,7 @@ fun PresetNameSpecimen(modifier: Modifier = Modifier) {
           ReferencePresets.forEachIndexed { index, filters ->
             FilterValue(
                 onClick = {},
+                inEffect = false,
                 Modifier.fillMaxWidth()
                     .then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier),
             ) {

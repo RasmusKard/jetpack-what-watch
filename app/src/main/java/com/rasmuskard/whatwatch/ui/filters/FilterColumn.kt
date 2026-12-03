@@ -15,17 +15,21 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.TitleKinds
+import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.component.LabelledField
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
+import com.rasmuskard.whatwatch.ui.component.RangeFilter
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.component.VotesSlider
+import com.rasmuskard.whatwatch.ui.component.labelWidth
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 import java.time.Year
 
@@ -47,6 +51,12 @@ internal fun FilterColumn(
   val toRoll = remember(rollFocus) { Modifier.focusProperties { right = rollFocus } }
   val newestYear = remember { Year.now().value }
   val yearAxis = remember(newestYear) { RangeAxis(FIRST_YEAR..newestYear, Int::toString) }
+  val type = stringResource(R.string.filters_type)
+  val rating = stringResource(R.string.filters_rating)
+  val year = stringResource(R.string.filters_year)
+  val votes = stringResource(R.string.filters_votes)
+  val genres = stringResource(R.string.filters_genres)
+  val captionWidth = labelWidth(listOf(type, rating, year, votes, genres))
   Column(
       modifier
           .verticalScroll(rememberScrollState())
@@ -55,22 +65,21 @@ internal fun FilterColumn(
           .padding(FocusGrowthRoom),
       verticalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
-    KindsSection(filters.kinds) { onFiltersChange(filters.copy(kinds = it)) }
-    BoundsControl(
-        stringResource(R.string.filters_rating),
-        RatingAxis,
+    LabelledField(type, captionWidth) {
+      KindsSection(filters.kinds) { onFiltersChange(filters.copy(kinds = it)) }
+    }
+    BoundsField(
+        RangeFilter(rating, FilterIcon.Rating, RatingAxis),
+        captionWidth,
         filters.ratingTenths,
-        onBoundsChange = { onFiltersChange(filters.copy(ratingTenths = it)) },
-        modifier = toRoll,
-    )
-    BoundsControl(
-        stringResource(R.string.filters_year),
-        yearAxis,
-        filters.years,
-        onBoundsChange = { onFiltersChange(filters.copy(years = it)) },
-        modifier = toRoll,
-    )
-    LabelledField(stringResource(R.string.filters_votes)) {
+        toRoll,
+    ) {
+      onFiltersChange(filters.copy(ratingTenths = it))
+    }
+    BoundsField(RangeFilter(year, FilterIcon.Year, yearAxis), captionWidth, filters.years, toRoll) {
+      onFiltersChange(filters.copy(years = it))
+    }
+    LabelledField(votes, captionWidth) {
       VotesSlider(
           filters.minVotes,
           onVotesChange = { onFiltersChange(filters.copy(minVotes = it)) },
@@ -78,7 +87,7 @@ internal fun FilterColumn(
           step = VOTES_STEP,
       )
     }
-    LabelledField(stringResource(R.string.filters_genres)) {
+    LabelledField(genres, captionWidth) {
       GenrePicker(
           Genre.entries,
           filters.genres,
@@ -95,14 +104,12 @@ private fun KindsSection(
     kinds: TitleKinds,
     onKindsChange: (TitleKinds) -> Unit,
 ) {
-  LabelledField(stringResource(R.string.filters_type)) {
-    Row(
-        Modifier.focusProperties { up = FocusRequester.Cancel },
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-      KindChip(R.string.filters_movies, TitleKinds.Movies, kinds, onKindsChange)
-      KindChip(R.string.filters_tv_shows, TitleKinds.Shows, kinds, onKindsChange)
-    }
+  Row(
+      Modifier.focusProperties { up = FocusRequester.Cancel },
+      horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+  ) {
+    KindChip(R.string.filters_movies, TitleKinds.Movies, kinds, onKindsChange)
+    KindChip(R.string.filters_tv_shows, TitleKinds.Shows, kinds, onKindsChange)
   }
 }
 
@@ -131,26 +138,26 @@ private fun KindChip(
 }
 
 @Composable
-private fun BoundsControl(
-    label: String,
-    axis: RangeAxis,
+private fun BoundsField(
+    filter: RangeFilter,
+    labelWidth: Dp,
     bounds: Bounds,
-    onBoundsChange: (Bounds) -> Unit,
     modifier: Modifier = Modifier,
+    onBoundsChange: (Bounds) -> Unit,
 ) {
-  val edges = axis.values
-  RangeControl(
-      label = label,
-      axis = axis,
-      range = (bounds.min ?: edges.first)..(bounds.max ?: edges.last),
-      onRangeChange = { range ->
-        onBoundsChange(
-            Bounds(
-                min = range.first.takeIf { it != edges.first },
-                max = range.last.takeIf { it != edges.last },
-            ),
-        )
-      },
-      modifier = modifier,
-  )
+  val edges = filter.axis.values
+  LabelledField(filter.label, labelWidth, modifier) {
+    RangeControl(
+        filter = filter,
+        range = (bounds.min ?: edges.first)..(bounds.max ?: edges.last),
+        onRangeChange = { range ->
+          onBoundsChange(
+              Bounds(
+                  min = range.first.takeIf { it != edges.first },
+                  max = range.last.takeIf { it != edges.last },
+              ),
+          )
+        },
+    )
+  }
 }

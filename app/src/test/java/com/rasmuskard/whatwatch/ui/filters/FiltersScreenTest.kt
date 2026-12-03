@@ -1,11 +1,17 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties.Text as TextKey
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -17,8 +23,9 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -43,9 +50,12 @@ import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import java.time.Year
+import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -316,67 +326,131 @@ class FiltersScreenTest {
   }
 
   @Test
-  fun `shows both genre tags whole inside the filter column at text scale 1_0`() {
-    assertGenreTagsFit(fontScale = 1.0f)
+  fun `keeps a Genres value with many genres included and excluded inside its box at text scale 1_0`() {
+    assertGenreValueFits(fontScale = 1.0f)
   }
 
   @Test
-  fun `shows both genre tags whole inside the filter column at text scale 1_2`() {
-    assertGenreTagsFit(fontScale = 1.2f)
+  fun `keeps a Genres value with many genres included and excluded inside its box at text scale 1_2`() {
+    assertGenreValueFits(fontScale = 1.2f)
   }
+
+  private val wideGenres =
+      genreChoices(
+          included = listOf(Genre.Adventure, Genre.Animation, Genre.Biography, Genre.Documentary),
+          excluded = listOf(Genre.FilmNoir, Genre.GameShow, Genre.History, Genre.RealityTv),
+      )
 
   private val longNames = listOf(Genre.Documentary, Genre.FilmNoir, Genre.GameShow, Genre.History)
 
   private val shortNames =
       listOf(Genre.Adventure, Genre.Animation, Genre.Biography, Genre.RealityTv)
 
-  private val longGenreTags =
+  private val manyGenres =
       listOf(
+          wideGenres,
           genreChoices(longNames, shortNames),
           genreChoices(shortNames, longNames),
-          genreChoices(
-              longNames + Genre.entries.drop(Genre.History.ordinal + 1),
-              listOf(Genre.Action),
-          ),
+          genreChoices(Genre.entries.take(13), Genre.entries.drop(13)),
+          genreChoices(Genre.entries.drop(1), listOf(Genre.Action)),
       )
 
   private fun genreChoices(included: List<Genre>, excluded: List<Genre>) =
       included.associateWith { GenreChoice.Included } +
           excluded.associateWith { GenreChoice.Excluded }
 
-  private fun assertGenreTagsFit(fontScale: Float) {
+  private fun assertGenreValueFits(fontScale: Float) {
+    var screen by mutableIntStateOf(0)
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
-        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+        // In this test setup a reused node inside a subcomposition that only moved keeps stale
+        // semantics bounds though it draws in the right place, so each genre set gets new nodes.
+        key(screen) { AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) } }
       }
     }
     val panelLeft = composeTestRule.onNodeWithText("Roll").getUnclippedBoundsInRoot().left
 
-    val cut =
-        (listOf(wideGenres) + longGenreTags).flatMap { genres ->
-          viewModel.update(Filters.Default.copy(genres = genres))
-          val summary =
-              composeTestRule
-                  .onNodeWithContentDescription("Genres:", substring = true)
-                  .getUnclippedBoundsInRoot()
-          assertTrue(summary.right < panelLeft)
-          listOf(GenreChoice.Included, GenreChoice.Excluded)
-              .map { choice -> genres.keys.first { genres[it] == choice } }
+    manyGenres.forEach { genres ->
+      viewModel.update(Filters.Default.copy(genres = genres))
+      screen++
+      val summary = composeTestRule.onNode(genreSummary)
+      val box = summary.getUnclippedBoundsInRoot()
+      val partNodes =
+          composeTestRule.onAllNodes(
+              hasAnyAncestor(genreSummary) and SemanticsMatcher.keyIsDefined(TextKey),
+              useUnmergedTree = true,
+          )
+      val parts = partNodes.fetchSemanticsNodes()
+      val cut =
+          parts.indices
+              .map { partNodes[it] }
               .filter {
-                val tag =
-                    composeTestRule.onNodeWithText(
-                        it.apiName,
-                        substring = true,
-                        useUnmergedTree = true,
-                    )
-                val bounds = tag.getUnclippedBoundsInRoot()
-                tag.textLayout().hasVisualOverflow ||
-                    bounds.right > summary.right ||
-                    bounds.bottom > summary.bottom
+                val bounds = it.getUnclippedBoundsInRoot()
+                it.textLayout().hasVisualOverflow ||
+                    bounds.left < box.left ||
+                    bounds.right > box.right ||
+                    bounds.top < box.top ||
+                    bounds.bottom > box.bottom
               }
-        }
-    assertEquals(emptyList<Genre>(), cut)
+              .map { it.fetchSemanticsNode().text() }
+      val counted =
+          parts
+              .groupBy { it.boundsInRoot.center.y.roundToInt() }
+              .toSortedMap()
+              .values
+              .map { line -> line.sumOf { it.text().removePrefix("+").toIntOrNull() ?: 1 } }
+
+      assertEquals(emptyList<String>(), cut)
+      assertEquals(GenreChoice.entries.drop(1).map { c -> genres.count { it.value == c } }, counted)
+      assertTrue(box.right < panelLeft)
+      assertFalse(summary.isOutsideSafeArea())
+    }
   }
+
+  @Test
+  fun `includes and excludes a genre at text scale 1_2 in 11 presses, and Back leaves Genres whole on screen`() {
+    composeTestRule.setContent {
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
+        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+      }
+    }
+
+    press(listOf(Key.DirectionLeft) + List(4) { Key.DirectionDown } + Key.DirectionCenter)
+    press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionCenter, Key.DirectionCenter))
+    press(listOf(Key.Back))
+
+    assertEquals(
+        mapOf(Genre.Action to GenreChoice.Included, Genre.Adventure to GenreChoice.Excluded),
+        viewModel.uiState.value.filters.genres,
+    )
+    val summary = composeTestRule.onNode(genreSummary).assertIsFocused()
+    assertFalse(summary.isOutsideSafeArea())
+  }
+
+  @Test
+  fun `fills a value in effect and draws Any as an outline`() {
+    viewModel.update(Filters.Default.copy(years = Bounds(min = null, max = null)))
+    showScreen()
+    val pixels = composeTestRule.screenPixels()
+
+    val fills =
+        listOf("5.0 or more", "Any").map { value ->
+          val bounds = composeTestRule.onNodeWithText(value).getUnclippedBoundsInRoot()
+          pixels.getPixel(
+              ((bounds.left + 6.dp).value * 2).toInt(),
+              ((bounds.top + bounds.bottom).value).toInt(),
+          )
+        }
+
+    assertEquals(
+        listOf(AppColorScheme.secondaryContainer, AppColorScheme.background).map { it.toArgb() },
+        fills,
+    )
+  }
+
+  private val genreSummary = hasContentDescription("Genres:", substring = true)
+
+  private fun SemanticsNode.text() = config[TextKey].single().text
 
   @Test
   fun `shows placeholder posters to the right edge without an API wall, and no text over them outside the panel`() {
@@ -401,22 +475,16 @@ class FiltersScreenTest {
     val wall = composeTestRule.onNodeWithTag(POSTER_WALL_TAG).fetchSemanticsNode().boundsInRoot
     val textOverWall =
         composeTestRule
-            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text))
+            .onAllNodes(SemanticsMatcher.keyIsDefined(TextKey))
             .fetchSemanticsNodes()
             .filter { it.boundsInRoot.overlaps(wall) && !panel.contains(it.boundsInRoot) }
-            .map { it.config[SemanticsProperties.Text] }
+            .map { it.config[TextKey] }
 
     assertTrue("only ${rightMargin.size} colours", rightMargin.size > 2)
     assertEquals(1, leftMargin.size)
     assertEquals(emptyList<Any>(), textOverWall)
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
   }
-
-  private val wideGenres =
-      genreChoices(
-          included = listOf(Genre.Adventure, Genre.Animation, Genre.Biography, Genre.Documentary),
-          excluded = listOf(Genre.FilmNoir, Genre.GameShow, Genre.History, Genre.RealityTv),
-      )
 
   private fun Rect.contains(other: Rect) =
       other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom

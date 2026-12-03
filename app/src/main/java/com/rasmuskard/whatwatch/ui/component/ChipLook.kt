@@ -17,7 +17,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 
-/** What a chip or a summary tag shows. A chip with focus turns `primary` and keeps its mark. */
 internal enum class ChipLook(@DrawableRes val mark: Int, val textDecoration: TextDecoration?) {
   Off(R.drawable.chip_mark_off, null),
   Checked(R.drawable.chip_mark_check, null),
@@ -41,16 +40,6 @@ internal fun ChipLook.colors(): ChipLookColors {
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-internal fun ChipMark(look: ChipLook, modifier: Modifier = Modifier) {
-  Icon(
-      painterResource(look.mark),
-      contentDescription = null,
-      modifier = modifier.size(FilterChipDefaults.IconSize),
-  )
-}
-
-@OptIn(ExperimentalTvMaterial3Api::class)
-@Composable
 internal fun MarkedChip(
     text: String,
     look: ChipLook,
@@ -66,7 +55,13 @@ internal fun MarkedChip(
       selected = look != ChipLook.Off,
       onClick = onClick,
       modifier = modifier,
-      leadingIcon = { ChipMark(look) },
+      leadingIcon = {
+        Icon(
+            painterResource(look.mark),
+            contentDescription = null,
+            Modifier.size(FilterChipDefaults.IconSize),
+        )
+      },
       shape = FilterChipDefaults.shape(shape),
       colors =
           FilterChipDefaults.colors(

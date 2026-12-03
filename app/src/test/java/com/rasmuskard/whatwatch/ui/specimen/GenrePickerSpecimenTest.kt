@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,6 +41,7 @@ import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,23 +89,27 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `names the included genres in one tag`() {
+  fun `names the included genres on one line`() {
     showPicker(mapOf(Genre.Drama to GenreChoice.Included, Genre.Comedy to GenreChoice.Included))
 
-    assertTags("Comedy · Drama")
+    assertTags("Comedy", "Drama")
     summary.assertDescription("Genres: Comedy and Drama included")
   }
 
   @Test
-  fun `names the excluded genres in one tag`() {
+  fun `names the excluded genres struck through`() {
     showPicker(mapOf(Genre.Horror to GenreChoice.Excluded))
 
     assertTags("Horror")
+    assertEquals(
+        TextDecoration.LineThrough,
+        tag("Horror").textLayout().layoutInput.style.textDecoration,
+    )
     summary.assertDescription("Genres: Horror excluded")
   }
 
   @Test
-  fun `names the included genres first, then the excluded ones`() {
+  fun `names the included genres first, then the excluded ones on the line below`() {
     showPicker(
         mapOf(
             Genre.Horror to GenreChoice.Excluded,
@@ -110,19 +118,29 @@ class GenrePickerSpecimenTest {
         ),
     )
 
-    assertTags("Comedy · Drama", "Horror")
+    assertTags("Comedy", "Drama", "Horror")
+    assertEquals(null, tag("Drama").textLayout().layoutInput.style.textDecoration)
+    assertTrue(
+        tag("Horror").getUnclippedBoundsInRoot().top >=
+            tag("Drama").getUnclippedBoundsInRoot().bottom,
+    )
     summary.assertDescription("Genres: Comedy and Drama included, Horror excluded")
   }
 
   @Test
-  fun `names three genres of a side and counts the rest, but speaks them all`() {
+  fun `names the genres that fit and counts the rest, but speaks them all`() {
+    val included = listOf(Genre.Action, Genre.Comedy, Genre.Drama, Genre.Horror, Genre.War)
     showPicker(
-        listOf(Genre.Action, Genre.Comedy, Genre.Drama, Genre.Horror, Genre.War).associateWith {
-          GenreChoice.Included
-        } + (Genre.Western to GenreChoice.Excluded),
+        included.associateWith { GenreChoice.Included } + (Genre.Western to GenreChoice.Excluded),
+        Modifier.width(NARROW_SUMMARY),
     )
 
-    assertTags("Action · Comedy · Drama +2", "Western")
+    val shown = shownTexts()
+    val more = shown[shown.indexOf("Western") - 1]
+    val named = shown.takeWhile { it != more }
+    assertEquals(included.take(named.size).map { it.apiName }, named)
+    assertEquals("+${included.size - named.size}", more)
+    assertTrue(named.isNotEmpty() && named.size < included.size)
     summary.assertDescription(
         "Genres: Action, Comedy, Drama, Horror, and War included, Western excluded",
     )
@@ -325,11 +343,15 @@ class GenrePickerSpecimenTest {
     composeTestRule.setContent { AppTheme { GenrePickerSpecimen() } }
   }
 
-  private fun showPicker(choices: Map<Genre, GenreChoice>) {
+  private fun showPicker(choices: Map<Genre, GenreChoice>, modifier: Modifier = Modifier) {
     composeTestRule.setContent {
-      AppTheme { GenrePicker(Genre.entries, choices, onChoiceChange = { _, _ -> }, onClear = {}) }
+      AppTheme {
+        GenrePicker(Genre.entries, choices, onChoiceChange = { _, _ -> }, onClear = {}, modifier)
+      }
     }
   }
+
+  private fun tag(name: String) = composeTestRule.onNodeWithText(name, useUnmergedTree = true)
 
   private fun press(key: Key) = press(listOf(key))
 
@@ -350,21 +372,23 @@ class GenrePickerSpecimenTest {
   }
 
   private fun assertTags(vararg texts: String) {
-    val shown =
-        composeTestRule
-            .onAllNodes(
-                SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
-                useUnmergedTree = true,
-            )
-            .fetchSemanticsNodes()
-            .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
-    assertEquals(texts.toList(), shown)
+    assertEquals(texts.toList(), shownTexts())
   }
+
+  private fun shownTexts() =
+      composeTestRule
+          .onAllNodes(
+              SemanticsMatcher.keyIsDefined(SemanticsProperties.Text),
+              useUnmergedTree = true,
+          )
+          .fetchSemanticsNodes()
+          .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
 }
 
 private const val GENRE_COLUMNS = 5
 private const val LARGE_TEXT_SCALE = 1.2f
 private const val ACTION_ROW_DOWNS = 8
+private val NARROW_SUMMARY = 260.dp
 
 private fun SemanticsNodeInteraction.assertDescription(spoken: String): SemanticsNodeInteraction =
     assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(spoken)))
