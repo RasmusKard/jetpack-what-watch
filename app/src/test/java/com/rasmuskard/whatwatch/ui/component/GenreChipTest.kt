@@ -43,10 +43,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Finds icons and marks on the chip by shape: each is drawn on its own beside the chip, and the
- * drawing that correlates best with the chip's pixels is the one the chip shows.
- */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class GenreChipTest {
@@ -116,7 +112,6 @@ class GenreChipTest {
     }
   }
 
-  /** Null when the chip shows [genre]'s icon in [look]'s ink, or else what it shows. */
   private fun iconMiss(look: ChipState): String? {
     val pixels = composeTestRule.screenPixels()
     val bounds = composeTestRule.onNodeWithText(genre.apiName).pixelBounds()
@@ -167,11 +162,9 @@ private fun Templates(kind: String, drawables: List<Int>, size: Dp, paper: Color
   }
 }
 
-/** Each pixel's brightness, so shapes match whatever their colours. */
 private class Luma(val width: Int, val height: Int, private val values: FloatArray) {
   operator fun get(x: Int, y: Int) = values[y * width + x]
 
-  /** The top left of the window that correlates best with [template]. */
   fun bestMatch(template: Luma): IntOffset =
       (0..height - template.height)
           .flatMap { y -> (0..width - template.width).map { x -> IntOffset(x, y) } }

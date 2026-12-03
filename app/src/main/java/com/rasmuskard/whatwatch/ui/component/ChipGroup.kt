@@ -80,7 +80,7 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val lines = placeables.chunked(columns.coerceAtLeast(1))
     var y = 0
     chips.tops = lines.map { line -> y.also { y += line.maxOf { it.height } + gap } }
-    chips.rects = lines.flatMapIndexed { index, line ->
+    chips.unscrolledRects = lines.flatMapIndexed { index, line ->
       line.mapIndexed { column, placeable ->
         IntRect(
             IntOffset(column * (chipWidth + gap), chips.tops[index]),
@@ -92,44 +92,42 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     chips.shown =
         bottoms.count { it <= constraints.maxHeight }.coerceAtLeast(1).coerceAtMost(lines.size)
     layout(
-        (chips.rects.maxOfOrNull { it.right } ?: 0).coerceAtLeast(constraints.minWidth),
+        (chips.unscrolledRects.maxOfOrNull { it.right } ?: 0).coerceAtLeast(constraints.minWidth),
         (bottoms.getOrElse(chips.shown - 1) { 0 }).coerceAtLeast(constraints.minHeight),
     ) {
       val scroll = chips.scroll
       placeables.forEachIndexed { index, placeable ->
-        placeable.place(chips.rects[index].topLeft - IntOffset(0, scroll))
+        placeable.place(chips.unscrolledRects[index].topLeft - IntOffset(0, scroll))
       }
     }
   }
 }
 
-/** Shows half a gap around the lines, room for a focused chip to grow but not for a hidden line. */
+private val FocusGrowthRoom = Spacing.md / 2
+
 private val ShownLinesClip =
     object : Shape {
       override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
-          Outline.Rectangle(size.toRect().inflate(with(density) { Spacing.md.toPx() } / 2))
+          Outline.Rectangle(size.toRect().inflate(with(density) { FocusGrowthRoom.toPx() }))
     }
 
 private class ChipLines {
-  /** Each chip's bounds with the first line at the top. */
-  var rects: List<IntRect> = emptyList()
+  var unscrolledRects: List<IntRect> = emptyList()
   var tops: List<Int> = emptyList()
   var shown = 0
   private var first by mutableIntStateOf(0)
 
-  /** How far the lines are moved up to show the [shown] lines from [first] on. */
   val scroll: Int
     get() = tops.getOrElse(first.coerceIn(0, (tops.size - shown).coerceAtLeast(0))) { 0 }
 
-  /** Moves the shown lines the least to show the line at [y] in the group's coordinates. */
-  fun reveal(y: Float) {
-    val line = tops.indexOfLast { it <= y + scroll }
+  fun reveal(shownY: Float) {
+    val line = tops.indexOfLast { it <= shownY + scroll }
     if (line >= 0) first = first.coerceIn(line - shown + 1, line)
   }
 
   fun isLineEnd(focused: Offset, key: Key): Boolean {
     val chip = chipAt(focused) ?: return false
-    return rects.none {
+    return unscrolledRects.none {
       it.top == chip.top &&
           if (key == Key.DirectionRight) it.left > chip.left else it.left < chip.left
     }
@@ -137,11 +135,11 @@ private class ChipLines {
 
   fun isAboveAGapInTheLastLine(focused: Offset): Boolean {
     val chip = chipAt(focused) ?: return false
-    val below = rects.filter { it.top > chip.top }
+    val below = unscrolledRects.filter { it.top > chip.top }
     return below.isNotEmpty() && below.none { it.left == chip.left }
   }
 
-  private fun chipAt(focused: Offset) = rects.firstOrNull {
+  private fun chipAt(focused: Offset) = unscrolledRects.firstOrNull {
     it.toRect().contains(focused + Offset(0f, scroll.toFloat()))
   }
 }

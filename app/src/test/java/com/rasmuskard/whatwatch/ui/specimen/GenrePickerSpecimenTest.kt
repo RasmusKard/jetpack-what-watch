@@ -337,7 +337,6 @@ class GenrePickerSpecimenTest {
   fun `reaches Western in at most 9 presses and Done in 1 more at text scale 1_2`() =
       assertReachesWesternThenDone(LARGE_TEXT_SCALE)
 
-  /** Walks every line, right along one and left along the next, from Action, the first chip. */
   private fun assertReachesEveryChip(fontScale: Float) =
       withFontScale(fontScale) {
         showSpecimen()
@@ -354,11 +353,13 @@ class GenrePickerSpecimenTest {
               }
             }
 
+        assertNoChipCut()
         val reached =
-            listOf(focusedWhole()) +
+            listOf(focusedChip()) +
                 walk.map {
                   press(it)
-                  focusedWhole()
+                  assertNoChipCut()
+                  focusedChip()
                 }
 
         assertEquals(Genre.entries.map { it.apiName }.toSet(), reached.toSet())
@@ -370,14 +371,14 @@ class GenrePickerSpecimenTest {
 
         press(List(3) { if (it == 0) Key.DirectionCenter else Key.DirectionRight })
         press(List(6) { Key.DirectionDown })
-        assertEquals("Western", focusedWhole())
+        assertNoChipCut()
+        assertEquals("Western", focusedChip())
         press(Key.DirectionDown)
 
         composeTestRule.onNodeWithText("Done").assertIsFocused().assertIsDisplayed()
       }
 
-  /** The focused chip's name, after checking it and every other shown chip are drawn whole. */
-  private fun focusedWhole(): String {
+  private fun assertNoChipCut() {
     val cut =
         Genre.entries
             .map { it.apiName }
@@ -388,6 +389,9 @@ class GenrePickerSpecimenTest {
                   (shown.width < node.size.width - 1 || shown.height < node.size.height - 1)
             }
     assertEquals(emptyList<String>(), cut)
+  }
+
+  private fun focusedChip(): String {
     val focused =
         composeTestRule
             .onNode(
