@@ -56,12 +56,17 @@ class LiveApiTest {
   }
 
   @Test
-  fun `production counts titles, and a filter nothing matches counts zero`() = runTest {
-    val everything = repository.matchCount(Filters.Default.copy(minVotes = 0))
+  fun `production counts exactly, so movies and shows add up to both`() = runTest {
+    val (both, movies, shows) =
+        listOf(TitleKinds.Both, TitleKinds.Movies, TitleKinds.Shows).map { kinds ->
+          val count = repository.matchCount(Filters.Default.copy(kinds = kinds))
+          checkNotNull(count.getOrNull()) { "Got $count for $kinds" }
+        }
     val nothing =
         repository.matchCount(Filters.Default.copy(years = Bounds(min = 3000, max = null)))
 
-    assertTrue("Got $everything", everything is ApiResult.Success && everything.value > 200)
+    assertTrue("Got $both", both > 200)
+    assertEquals(both, movies + shows)
     assertEquals(ApiResult.Success(0), nothing)
   }
 }

@@ -23,10 +23,7 @@ interface TitleRepository {
   /** Up to 20 random titles that match [filters], in random order. */
   suspend fun randomTitles(filters: Filters): ApiResult<List<Title>>
 
-  /**
-   * How many titles match [filters] for this device, titles already shown here not counted.
-   * Approximate for a large pool, but zero is exact.
-   */
+  /** How many titles match [filters] for this device, titles already shown here not counted. */
   suspend fun matchCount(filters: Filters): ApiResult<Int>
 
   /**
@@ -71,7 +68,7 @@ constructor(
   override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
     val url = baseUrl.titles(filters)
     callAuthorized(Response::total) { token ->
-      Request.Builder().url(url).head().header("Prefer", "count=estimated").bearer(token).build()
+      Request.Builder().url(url).head().header("Prefer", "count=exact").bearer(token).build()
     }
   }
 

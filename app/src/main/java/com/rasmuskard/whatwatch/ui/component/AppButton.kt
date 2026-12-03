@@ -40,7 +40,7 @@ fun AppButton(
 ) {
   FocusButton(
       onClick,
-      modifier.focusProperties { canFocus = enabled },
+      modifier,
       enabled,
       if (destructive) ButtonLook.Destructive else ButtonLook.Action,
   ) {
@@ -48,15 +48,19 @@ fun AppButton(
   }
 }
 
-/** Fills the width it is given, with [icon] and [text] centred. */
+/**
+ * Fills the width it is given, with [icon] and [text] centred. Like [AppButton], it cannot take
+ * focus while disabled.
+ */
 @Composable
 fun MainActionButton(
     text: String,
     @DrawableRes icon: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-  FocusButton(onClick, modifier, look = ButtonLook.Main) {
+  FocusButton(onClick, modifier, enabled, ButtonLook.Main) {
     Spacer(Modifier.weight(1f))
     Icon(painterResource(icon), contentDescription = null, Modifier.size(MainIconSize))
     Spacer(Modifier.width(Spacing.xs))
@@ -116,7 +120,7 @@ private fun FocusButton(
       }
   Button(
       onClick = onClick,
-      modifier = modifier,
+      modifier = modifier.focusProperties { canFocus = enabled },
       enabled = enabled,
       scale = ButtonDefaults.scale(focusedScale = FOCUSED_SCALE),
       shape = ButtonDefaults.shape(shape),

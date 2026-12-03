@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import android.graphics.Bitmap
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +36,8 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
+import com.rasmuskard.whatwatch.data.ApiError
+import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
@@ -52,6 +55,7 @@ import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import java.time.Duration
 import java.time.Year
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
@@ -60,6 +64,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -72,7 +77,8 @@ class FiltersScreenTest {
 
   private val store = InMemoryFilterPresetStore()
   private val lastFilters = InMemoryLastFiltersStore()
-  private val viewModel = FiltersViewModel(store, FakeTitleRepository(), lastFilters)
+  private val titles = FakeTitleRepository()
+  private val viewModel = FiltersViewModel(store, titles, lastFilters)
   private val rolled = mutableListOf<Filters>()
 
   @Test
@@ -314,6 +320,104 @@ class FiltersScreenTest {
   }
 
   @Test
+  fun `shows how many titles match, never an older count, and follows a change of Type`() {
+    showScreen()
+    answerCount(ApiResult.Success(1_234))
+    composeTestRule.onNodeWithText("1,234 titles match these filters").assertIsDisplayed()
+
+    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
+
+    composeTestRule.onNodeWithText("titles match", substring = true).assertDoesNotExist()
+    answerCount(ApiResult.Success(1))
+    composeTestRule.onNodeWithText("1 title matches these filters").assertIsDisplayed()
+  }
+
+  @Test
+  fun `with no matches, disables Roll, says to loosen a filter, and sends focus back to Rating`() {
+    showScreen()
+    answerCount(ApiResult.Success(10))
+    press(listOf(Key.DirectionLeft, Key.DirectionDown, Key.DirectionCenter))
+    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionRight))
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+
+    answerCount(ApiResult.Success(0))
+
+    composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
+    composeTestRule.onNodeWithText(NO_MATCH).assertIsDisplayed()
+    composeTestRule.onNodeWithText("5.1 or more").assertIsFocused()
+  }
+
+  @Test
+  fun `when the first count finds no matches, moves focus from the disabled Roll to the first filter`() {
+    showScreen()
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+
+    answerCount(ApiResult.Success(0))
+
+    composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Movies").assertIsFocused()
+  }
+
+  @Test
+  fun `opened with no matches, focuses Presets, keeps Roll disabled and says why on one line`() {
+    composeTestRule.setContent {
+      AppTheme {
+        FiltersScreen(
+            FiltersUiState(matchCount = 0),
+            onFiltersChange = {},
+            onRoll = {},
+            presetActions = PresetActions(onSave = {}, onLoad = {}),
+        )
+      }
+    }
+
+    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
+    assertEquals(
+        1,
+        composeTestRule.onNodeWithText(NO_MATCH).assertIsDisplayed().textLayout().lineCount,
+    )
+  }
+
+  @Test
+  fun `with no matches, moves from Rating to Presets in 1 press past the disabled Roll`() {
+    showScreen()
+    answerCount(ApiResult.Success(0))
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("5.0 or more").assertIsFocused()
+
+    press(listOf(Key.DirectionRight))
+
+    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+  }
+
+  @Test
+  fun `with no matches, resets the filters and rolls in 6 presses from the first filter`() {
+    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
+    showScreen()
+    answerCount(ApiResult.Success(0))
+    composeTestRule.onNodeWithText("Movies").assertIsFocused()
+
+    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionDown, Key.DirectionCenter))
+    composeTestRule.onNodeWithText("Presets").assertIsFocused()
+    composeTestRule.onNodeWithText(NO_MATCH).assertDoesNotExist()
+    press(listOf(Key.DirectionUp, Key.DirectionCenter))
+
+    assertEquals(listOf(Filters.Default), rolled)
+  }
+
+  @Test
+  fun `shows no count and keeps Roll enabled when the count cannot be fetched`() {
+    showScreen()
+
+    answerCount(ApiResult.Failure(ApiError.Unreachable))
+
+    composeTestRule.onNodeWithText("titles match", substring = true).assertDoesNotExist()
+    composeTestRule.onNodeWithText(NO_MATCH).assertDoesNotExist()
+    composeTestRule.onNodeWithText("Roll").assertIsEnabled().assertIsFocused()
+  }
+
+  @Test
   fun `lays out Roll, Presets and Reset filters in the right half, inside the safe area`() {
     showScreen()
 
@@ -491,6 +595,12 @@ class FiltersScreenTest {
 
   private fun rows(pixels: Bitmap) = 0 until pixels.height step 4
 
+  private fun answerCount(result: ApiResult<Int>) {
+    titles.respondCount(result)
+    shadowOf(Looper.getMainLooper()).idleFor(MATCH_COUNT_DEBOUNCE)
+    composeTestRule.waitForIdle()
+  }
+
   private fun showScreen() {
     composeTestRule.setContent {
       AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = viewModel) }
@@ -499,3 +609,7 @@ class FiltersScreenTest {
 
   private fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
 }
+
+private const val NO_MATCH = "Nothing matches. Loosen a filter to roll."
+
+private val MATCH_COUNT_DEBOUNCE = Duration.ofMillis(300)
