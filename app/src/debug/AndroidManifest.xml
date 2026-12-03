@@ -26,6 +26,9 @@
         <activity
             android:name=".ui.specimen.IconSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.PresetNameSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -82,15 +83,7 @@ fun FiltersScreen(
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       FilterColumn(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
-      Surface(
-          Modifier.weight(1f),
-          shape = MaterialTheme.shapes.large,
-          colors =
-              SurfaceDefaults.colors(
-                  containerColor = MaterialTheme.colorScheme.surface,
-                  contentColor = MaterialTheme.colorScheme.onSurface,
-              ),
-      ) {
+      FiltersPanel(Modifier.weight(1f)) {
         Column(
             Modifier.padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -114,6 +107,20 @@ fun FiltersScreen(
       }
     }
   }
+}
+
+@Composable
+internal fun FiltersPanel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+  Surface(
+      modifier,
+      shape = MaterialTheme.shapes.large,
+      colors =
+          SurfaceDefaults.colors(
+              containerColor = MaterialTheme.colorScheme.surface,
+              contentColor = MaterialTheme.colorScheme.onSurface,
+          ),
+      content = content,
+  )
 }
 
 @Composable
