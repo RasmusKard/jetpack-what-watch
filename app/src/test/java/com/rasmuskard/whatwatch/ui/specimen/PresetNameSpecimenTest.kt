@@ -84,7 +84,7 @@ class PresetNameSpecimenTest {
   }
 
   @Test
-  fun `reads out the shown parts, with icons by their filter name and excluded genres as excluded`() {
+  fun `reads out the shown parts, icons by filter name unless Any, excluded genres as excluded`() {
     composeTestRule.setContent { AppTheme { PresetNameSpecimen() } }
 
     assertEquals(
@@ -97,7 +97,7 @@ class PresetNameSpecimenTest {
             "Movies, Rating up to 6.0",
             "Votes 50,000+",
             "Romance excluded",
-            "Year Any year",
+            "Any year",
         ),
         composeTestRule
             .onAllNodes(

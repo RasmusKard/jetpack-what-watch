@@ -86,8 +86,16 @@ fun PresetName(filters: Filters, modifier: Modifier = Modifier) {
 internal sealed interface NamePart {
   data class Words(val text: String, val struck: Boolean = false) : NamePart
 
-  /** A filter's [value] after its [icon], which stands in for its [name]. */
-  data class Measure(val icon: FilterIcon, val name: String, val value: String) : NamePart
+  /**
+   * A filter's [value] after its [icon], which stands in for its [name]. A screen reader hears
+   * [spoken].
+   */
+  data class Measure(
+      val icon: FilterIcon,
+      val name: String,
+      val value: String,
+      val spoken: String,
+  ) : NamePart
 }
 
 /** The parts of [filters]' name, most important first, or "Default filters" when none differ. */
@@ -97,28 +105,30 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
       listOfNotNull(
           resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
           kindsName(filters.kinds)?.let { NamePart.Words(resources.getString(it)) },
-          NamePart.Measure(
+          resources
+              .measure(
                   FilterIcon.Rating,
-                  resources.getString(R.string.filters_rating),
-                  resources.boundsText(filters.ratingTenths, R.string.preset_name_any_rating) {
-                    "${it / TENTHS}.${it % TENTHS}"
-                  },
+                  R.string.filters_rating,
+                  resources.boundsText(filters.ratingTenths) { "${it / TENTHS}.${it % TENTHS}" },
+                  R.string.preset_name_any_rating,
               )
               .takeIf { filters.ratingTenths != default.ratingTenths },
-          NamePart.Measure(
+          resources
+              .measure(
                   FilterIcon.Year,
-                  resources.getString(R.string.filters_year),
-                  resources.boundsText(filters.years, R.string.preset_name_any_year, Int::toString),
+                  R.string.filters_year,
+                  resources.boundsText(filters.years, Int::toString),
+                  R.string.preset_name_any_year,
               )
               .takeIf { filters.years != default.years },
-          NamePart.Measure(
+          resources
+              .measure(
                   FilterIcon.Votes,
-                  resources.getString(R.string.filters_votes),
-                  if (filters.minVotes == 0) {
-                    resources.getString(R.string.preset_name_any_votes)
-                  } else {
-                    resources.getString(R.string.preset_name_votes, filters.minVotes)
-                  },
+                  R.string.filters_votes,
+                  filters.minVotes
+                      .takeIf { it > 0 }
+                      ?.let { resources.getString(R.string.preset_name_votes, it) },
+                  R.string.preset_name_any_votes,
               )
               .takeIf { filters.minVotes != default.minVotes },
           resources.genreList(filters, GenreChoice.Excluded)?.let {
@@ -145,7 +155,7 @@ private fun Resources.spokenName(parts: List<NamePart>, separator: String): Stri
       when (part) {
         is NamePart.Words ->
             if (part.struck) getString(R.string.genre_picker_excluded, part.text) else part.text
-        is NamePart.Measure -> "${part.name} ${part.value}"
+        is NamePart.Measure -> part.spoken
       }
     }
 
@@ -206,7 +216,20 @@ private fun kindsName(kinds: TitleKinds): Int? =
       TitleKinds.Both -> null
     }
 
-private fun Resources.boundsText(bounds: Bounds, @StringRes any: Int, value: (Int) -> String) =
+/** [value] heard after its filter's [name], or the [any] text alone when [value] is null. */
+private fun Resources.measure(
+    icon: FilterIcon,
+    @StringRes name: Int,
+    value: String?,
+    @StringRes any: Int,
+): NamePart.Measure {
+  val filterName = getString(name)
+  if (value == null) return getString(any).let { NamePart.Measure(icon, filterName, it, it) }
+  return NamePart.Measure(icon, filterName, value, "$filterName $value")
+}
+
+/** [bounds] as text, or null when they are unbounded. */
+private fun Resources.boundsText(bounds: Bounds, value: (Int) -> String): String? =
     when {
       bounds.min != null && bounds.max != null ->
           if (bounds.min == bounds.max) {
@@ -216,5 +239,5 @@ private fun Resources.boundsText(bounds: Bounds, @StringRes any: Int, value: (In
           }
       bounds.min != null -> getString(R.string.preset_name_at_least, value(bounds.min))
       bounds.max != null -> getString(R.string.preset_name_at_most, value(bounds.max))
-      else -> getString(any)
+      else -> null
     }
