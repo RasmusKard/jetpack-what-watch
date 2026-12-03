@@ -113,7 +113,9 @@ private fun GenreLine(genres: List<Genre>, textDecoration: TextDecoration?) {
       genres.take(shown).forEach { genre ->
         GenreName(genre, style, textDecoration)
       }
-      if (shown < genres.size) Text(more.format(genres.size - shown), style = style)
+      if (shown < genres.size) {
+        Text(more.format(genres.size - shown), style = style, maxLines = 1, softWrap = false)
+      }
     }
   }
 }
@@ -125,7 +127,13 @@ private fun GenreName(genre: Genre, style: TextStyle, textDecoration: TextDecora
       verticalAlignment = Alignment.CenterVertically,
   ) {
     ValueIcon(genre.icon)
-    Text(genre.apiName, style = style, textDecoration = textDecoration)
+    Text(
+        genre.apiName,
+        style = style,
+        textDecoration = textDecoration,
+        maxLines = 1,
+        softWrap = false,
+    )
   }
 }
 
