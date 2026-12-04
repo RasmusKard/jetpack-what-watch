@@ -48,8 +48,8 @@ class LanguageToggleTest : FiltersScreenHarness() {
   fun `shows the filters in Estonian and switches back to English in 7 presses`() {
     showScreen()
 
-    composeTestRule.onNodeWithText("Loosi").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Hinne").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Soovita").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Reiting").assertIsDisplayed()
     composeTestRule.onNodeWithText("alates 5,0").assertIsDisplayed()
     composeTestRule.onNodeWithText("Kõik žanrid").assertIsDisplayed()
 

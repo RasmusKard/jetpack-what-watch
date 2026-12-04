@@ -5,8 +5,8 @@
         <item quantity="one">%1$,d hääl</item>
         <item quantity="other">%1$,d häält</item>
     </plurals>
-    <string name="title_facts">%2$s aastast %1$d, %3$d min. Hinne %4$.1f (%5$s).</string>
-    <string name="title_facts_no_runtime">%2$s aastast %1$d. Hinne %3$.1f (%4$s).</string>
+    <string name="title_facts">%2$s aastast %1$d, %3$d min. Reiting %4$.1f (%5$s).</string>
+    <string name="title_facts_no_runtime">%2$s aastast %1$d. Reiting %3$.1f (%4$s).</string>
     <string name="title_rating">★ %1$.1f</string>
     <string name="title_runtime_minutes">%1$d min</string>
     <string name="title_runtime_hours">%1$d h</string>
@@ -17,7 +17,7 @@
     </plurals>
     <string name="title_fact_separator">"\u00A0· "</string>
     <string name="genre_choice_off">Valimata</string>
-    <string name="genre_choice_included">Kaasatud</string>
+    <string name="genre_choice_included">Valitud</string>
     <string name="genre_choice_excluded">Välistatud</string>
     <string name="title_type_movie">Film</string>
     <string name="title_type_tv_series">Telesari</string>
@@ -58,13 +58,13 @@
     <string name="genre_picker_heading">Žanrid</string>
     <string name="genre_picker_any">Kõik žanrid</string>
     <string name="genre_picker_more">+%1$d</string>
-    <string name="genre_picker_included">kaasatud %1$s</string>
+    <string name="genre_picker_included">valitud %1$s</string>
     <string name="genre_picker_excluded">välistatud %1$s</string>
     <string name="genre_picker_both">%1$s, %2$s</string>
     <string name="genre_picker_description">Žanrid: %1$s</string>
     <string name="genre_picker_done">Valmis</string>
-    <string name="genre_picker_clear">Tühjenda</string>
-    <string name="votes_any">Häälte arv pole oluline</string>
+    <string name="genre_picker_clear">Lähtesta</string>
+    <string name="votes_any">Ükskõik mitu häält</string>
     <plurals name="votes_or_more">
         <item quantity="one">vähemalt %1$,d hääl</item>
         <item quantity="other">vähemalt %1$,d häält</item>
@@ -82,17 +82,17 @@
     <string name="filters_type">Tüüp</string>
     <string name="filters_movies">Filmid</string>
     <string name="filters_tv_shows">Sarjad</string>
-    <string name="filters_rating">Hinne</string>
+    <string name="filters_rating">Reiting</string>
     <string name="filters_year">Aasta</string>
     <string name="filters_votes">Hääled</string>
     <string name="filters_genres">Žanrid</string>
-    <string name="filters_roll">Loosi</string>
+    <string name="filters_roll">Soovita</string>
     <string name="filters_reset">Lähtesta filtrid</string>
     <plurals name="filters_match_count">
         <item quantity="one">Filtritele vastab %1$,d film või sari</item>
         <item quantity="other">Filtritele vastab %1$,d filmi või sarja</item>
     </plurals>
-    <string name="filters_no_match">Filtritele ei vasta midagi. Loosimiseks muuda filtreid.</string>
+    <string name="filters_no_match">Filtritele ei vasta midagi, muuda filtreid.</string>
     <string name="presets_heading">Salvestatud valikud</string>
     <string name="presets_save">Salvesta valik</string>
     <string name="presets_empty">Salvestatud valikuid veel pole.</string>
@@ -104,12 +104,12 @@
     <string name="preset_name_at_least">%1$s+</string>
     <string name="preset_name_at_most">kuni %1$s</string>
     <string name="preset_name_between">%1$s–%2$s</string>
-    <string name="preset_name_any_rating">Kõik hinded</string>
+    <string name="preset_name_any_rating">Kõik reitingud</string>
     <string name="preset_name_any_year">Kõik aastad</string>
-    <string name="preset_name_any_votes">Häälte arv pole oluline</string>
+    <string name="preset_name_any_votes">Ükskõik mitu häält</string>
     <string name="preset_name_votes">%1$,d+</string>
     <string name="result_poster">Plakat: %1$s</string>
-    <string name="result_roll_again">Loosi uuesti</string>
+    <string name="result_roll_again">Soovita uuesti</string>
     <string name="result_watch_trailer">Vaata treilerit</string>
     <string name="result_no_youtube_app">Selles teleris pole rakendust, mis avaks YouTube\'i linke.</string>
     <string name="trailer_player">Treiler. OK-nupp peatab või jätkab, nool vasakule või paremale kerib 10 sekundit tagasi või edasi.</string>
