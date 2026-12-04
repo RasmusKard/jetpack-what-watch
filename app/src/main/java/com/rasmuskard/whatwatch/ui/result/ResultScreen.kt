@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,14 +67,15 @@ data class ResultActions(
     val onOpenLink: (ResultLink, url: String) -> Unit,
 )
 
-enum class ResultLink(@StringRes val noAppMessage: Int) {
-  Trailer(R.string.result_no_youtube_app),
-  Plex(R.string.result_no_plex_app),
+enum class ResultLink(@StringRes val label: Int, @StringRes val noAppMessage: Int) {
+  Trailer(R.string.result_watch_trailer, R.string.result_no_youtube_app),
+  Plex(R.string.result_open_in_plex, R.string.result_no_plex_app),
 }
 
 @Composable
 fun ResultRoute(
     filters: Filters,
+    onWatchTrailer: (url: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ResultViewModel =
         hiltViewModel<ResultViewModel, ResultViewModel.Factory> { it.create(filters) },
@@ -81,15 +83,23 @@ fun ResultRoute(
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
   var failedLink by remember(state.index) { mutableStateOf<ResultLink?>(null) }
+  var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
   ResultScreen(
       state = state,
+      openedLink = openedLink,
       failedLink = failedLink,
       actions =
           ResultActions(
               onRollAgain = viewModel::rollAgain,
               onPrevious = viewModel::showPrevious,
               onNext = viewModel::showNext,
-              onOpenLink = { link, url -> failedLink = link.takeUnless { context.openUrl(url) } },
+              onOpenLink = { link, url ->
+                openedLink = link
+                when (link) {
+                  ResultLink.Trailer -> onWatchTrailer(url)
+                  ResultLink.Plex -> failedLink = link.takeUnless { context.openUrl(url) }
+                }
+              },
           ),
       modifier = modifier,
   )
@@ -97,11 +107,12 @@ fun ResultRoute(
 
 /**
  * Left and right only call [ResultActions.onPrevious] and [ResultActions.onNext]. Each page starts
- * with focus on its first button.
+ * with focus on the button of [openedLink] when it shows one, and on its first button otherwise.
  */
 @Composable
 fun ResultScreen(
     state: ResultUiState,
+    openedLink: ResultLink?,
     failedLink: ResultLink?,
     actions: ResultActions,
     modifier: Modifier = Modifier,
@@ -127,7 +138,7 @@ fun ResultScreen(
     ) {
       HistoryArrow(R.drawable.result_arrow_previous, R.string.result_previous, state.hasPrevious)
       Box(Modifier.weight(1f)) {
-        key(state.index) { Page(state.page, failedLink, actions) }
+        key(state.index) { Page(state.page, openedLink, failedLink, actions) }
       }
       HistoryArrow(R.drawable.result_arrow_next, R.string.result_next, state.hasNext)
     }
@@ -152,7 +163,12 @@ private fun HistoryArrow(
 }
 
 @Composable
-private fun Page(page: ResultPage, failedLink: ResultLink?, actions: ResultActions) {
+private fun Page(
+    page: ResultPage,
+    openedLink: ResultLink?,
+    failedLink: ResultLink?,
+    actions: ResultActions,
+) {
   when (page) {
     ResultPage.Loading -> StatusMessage(stringResource(R.string.loading_titles))
     ResultPage.NoMatch -> StatusMessage(stringResource(R.string.result_no_match))
@@ -160,13 +176,28 @@ private fun Page(page: ResultPage, failedLink: ResultLink?, actions: ResultActio
         StatusMessage(stringResource(page.error.problem)) {
           InitiallyFocusedButton(stringResource(R.string.result_try_again), actions.onRollAgain)
         }
-    is ResultPage.Showing -> ShownTitle(page, failedLink, actions)
+    is ResultPage.Showing -> ShownTitle(page, openedLink, failedLink, actions)
   }
 }
 
 @Composable
-private fun ShownTitle(page: ResultPage.Showing, failedLink: ResultLink?, actions: ResultActions) {
+private fun ShownTitle(
+    page: ResultPage.Showing,
+    openedLink: ResultLink?,
+    failedLink: ResultLink?,
+    actions: ResultActions,
+) {
   val title = page.title
+  val links =
+      listOfNotNull(
+          page.trailerUrl?.let { ResultLink.Trailer to it },
+          page.plexUrl?.let { ResultLink.Plex to it },
+      )
+  val focused = openedLink.takeIf { opened -> links.any { it.first == opened } }
+  val focusRequester = remember { FocusRequester() }
+  LaunchedEffect(Unit) { focusRequester.requestFocus() }
+  fun Modifier.initialFocus(link: ResultLink?) =
+      if (link == focused) focusRequester(focusRequester) else this
   Row(
       Modifier.fillMaxSize(),
       horizontalArrangement = Arrangement.spacedBy(Spacing.xxl),
@@ -180,18 +211,19 @@ private fun ShownTitle(page: ResultPage.Showing, failedLink: ResultLink?, action
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       TitleText(title, Modifier.weight(1f, fill = false))
       Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        InitiallyFocusedButton(stringResource(R.string.result_roll_again), actions.onRollAgain)
-        page.trailerUrl?.let {
-          AppButton(
-              stringResource(R.string.result_watch_trailer),
-              onClick = { actions.onOpenLink(ResultLink.Trailer, it) },
-          )
-        }
-        page.plexUrl?.let {
-          AppButton(
-              stringResource(R.string.result_open_in_plex),
-              onClick = { actions.onOpenLink(ResultLink.Plex, it) },
-          )
+        AppButton(
+            stringResource(R.string.result_roll_again),
+            actions.onRollAgain,
+            Modifier.initialFocus(null),
+        )
+        links.forEach { (link, url) ->
+          key(link) {
+            AppButton(
+                stringResource(link.label),
+                onClick = { actions.onOpenLink(link, url) },
+                modifier = Modifier.initialFocus(link),
+            )
+          }
         }
       }
       failedLink?.let {
@@ -241,6 +273,7 @@ internal fun ResultScreenPreview() {
             last = null,
             index = 0,
         ),
+        openedLink = null,
         failedLink = null,
         actions =
             ResultActions(onRollAgain = {}, onPrevious = {}, onNext = {}, onOpenLink = { _, _ -> }),

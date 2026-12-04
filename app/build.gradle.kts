@@ -96,6 +96,7 @@ dependencies {
   implementation(libs.kotlinx.serialization.core)
   implementation(libs.kotlinx.serialization.json)
   implementation(libs.okhttp)
+  implementation(libs.android.youtube.player)
   implementation(libs.hilt.android)
   implementation(libs.hilt.lifecycle.viewmodel.compose)
   ksp(libs.hilt.compiler)
