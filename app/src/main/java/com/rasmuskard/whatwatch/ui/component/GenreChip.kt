@@ -27,7 +27,7 @@ fun GenreChip(
         GenreChoice.Excluded -> ChipLook.Crossed to stringResource(R.string.genre_choice_excluded)
       }
   MarkedChip(
-      genre.apiName,
+      stringResource(genre.label),
       look,
       onClick = { onChoiceChange(choice.next()) },
       modifier = modifier.semantics { stateDescription = spokenChoice },

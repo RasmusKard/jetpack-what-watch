@@ -198,7 +198,7 @@ private fun nameText(parts: List<NamePart>, separator: String): NameText {
 }
 
 private fun Resources.genreList(filters: Filters, choice: GenreChoice): String? {
-  val names = Genre.entries.filter { filters.genres[it] == choice }.map { it.apiName }
+  val names = Genre.entries.filter { filters.genres[it] == choice }.map { getString(it.label) }
   if (names.isEmpty()) return null
   val shown = names.take(GENRE_NAMES_SHOWN).joinToString(getString(R.string.preset_name_separator))
   return if (names.size > GENRE_NAMES_SHOWN) {
