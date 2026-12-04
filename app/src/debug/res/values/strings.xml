@@ -1,25 +1,25 @@
 <resources>
-    <string name="specimen_size_sp">%1$s sp</string>
-    <string name="specimen_token_dp">%1$s %2$s dp</string>
-    <string name="specimen_button">Button</string>
-    <string name="specimen_roll">Roll</string>
-    <string name="specimen_reset">Reset</string>
-    <string name="specimen_open_in_plex">Open in Plex</string>
-    <string name="specimen_last_pressed">Last pressed: %1$s</string>
-    <string name="specimen_chip">Chip</string>
-    <string name="specimen_movies">Movies</string>
-    <string name="specimen_tv_shows">TV shows</string>
-    <string name="specimen_short_name">Short name</string>
-    <string name="specimen_usual_name">Usual name</string>
-    <string name="specimen_long_name">Long name</string>
-    <string name="specimen_missing_fields">Missing fields</string>
-    <string name="specimen_genre_chip">Genre chip</string>
-    <string name="specimen_poster_loaded">Loaded</string>
-    <string name="specimen_poster_missing">No poster URL</string>
-    <string name="specimen_poster_failed">Failed load</string>
-    <string name="specimen_poster_description">Sample poster, %1$s</string>
-    <string name="specimen_button_above">Button above</string>
-    <string name="specimen_button_below">Button below</string>
-    <string name="specimen_rating">Rating</string>
-    <string name="specimen_year">Year</string>
+    <string name="specimen_size_sp" translatable="false">%1$s sp</string>
+    <string name="specimen_token_dp" translatable="false">%1$s %2$s dp</string>
+    <string name="specimen_button" translatable="false">Button</string>
+    <string name="specimen_roll" translatable="false">Roll</string>
+    <string name="specimen_reset" translatable="false">Reset</string>
+    <string name="specimen_open_in_plex" translatable="false">Open in Plex</string>
+    <string name="specimen_last_pressed" translatable="false">Last pressed: %1$s</string>
+    <string name="specimen_chip" translatable="false">Chip</string>
+    <string name="specimen_movies" translatable="false">Movies</string>
+    <string name="specimen_tv_shows" translatable="false">TV shows</string>
+    <string name="specimen_short_name" translatable="false">Short name</string>
+    <string name="specimen_usual_name" translatable="false">Usual name</string>
+    <string name="specimen_long_name" translatable="false">Long name</string>
+    <string name="specimen_missing_fields" translatable="false">Missing fields</string>
+    <string name="specimen_genre_chip" translatable="false">Genre chip</string>
+    <string name="specimen_poster_loaded" translatable="false">Loaded</string>
+    <string name="specimen_poster_missing" translatable="false">No poster URL</string>
+    <string name="specimen_poster_failed" translatable="false">Failed load</string>
+    <string name="specimen_poster_description" translatable="false">Sample poster, %1$s</string>
+    <string name="specimen_button_above" translatable="false">Button above</string>
+    <string name="specimen_button_below" translatable="false">Button below</string>
+    <string name="specimen_rating" translatable="false">Rating</string>
+    <string name="specimen_year" translatable="false">Year</string>
 </resources>

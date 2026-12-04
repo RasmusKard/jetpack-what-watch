@@ -30,6 +30,7 @@ import com.rasmuskard.whatwatch.ui.component.RangeFilter
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.component.VotesSlider
 import com.rasmuskard.whatwatch.ui.component.labelWidth
+import com.rasmuskard.whatwatch.ui.component.ratingText
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 import java.time.Year
 
@@ -37,12 +38,27 @@ private const val FIRST_YEAR = 1894
 private const val MAX_VOTES = 200_000
 private const val VOTES_STEP = 5_000
 
-private val RatingAxis = RangeAxis(values = 0..100, valueText = { "${it / 10}.${it % 10}" })
+private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
 
-private val FocusGrowthRoom = Spacing.sm
+internal val FilterColumnFocusRoom = Spacing.sm
 
 @Composable
-internal fun FilterColumn(
+internal fun FiltersSide(
+    filters: Filters,
+    onFiltersChange: (Filters) -> Unit,
+    rollFocus: FocusRequester,
+    modifier: Modifier = Modifier,
+) {
+  Column(modifier) {
+    FilterColumn(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
+    LanguageToggle(
+        Modifier.padding(FilterColumnFocusRoom).focusProperties { right = rollFocus },
+    )
+  }
+}
+
+@Composable
+private fun FilterColumn(
     filters: Filters,
     onFiltersChange: (Filters) -> Unit,
     rollFocus: FocusRequester,
@@ -62,7 +78,7 @@ internal fun FilterColumn(
           .verticalScroll(rememberScrollState())
           .focusRestorer()
           .focusGroup()
-          .padding(FocusGrowthRoom),
+          .padding(FilterColumnFocusRoom),
       verticalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
     LabelledField(type, captionWidth) {

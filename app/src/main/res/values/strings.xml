@@ -1,5 +1,8 @@
 <resources>
-    <string name="app_name">what.watch</string>
+    <string name="app_name" translatable="false">what.watch</string>
+    <string name="language_tag">en</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_estonian" translatable="false">Eesti keel</string>
     <string name="loading_titles">Loading titles…</string>
     <plurals name="votes">
         <item quantity="one">%1$,d vote</item>
