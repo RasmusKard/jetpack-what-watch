@@ -67,9 +67,9 @@ data class ResultActions(
     val onOpenLink: (ResultLink, url: String) -> Unit,
 )
 
-enum class ResultLink(@StringRes val label: Int, @StringRes val noAppMessage: Int) {
-  Trailer(R.string.result_watch_trailer, R.string.result_no_youtube_app),
-  Plex(R.string.result_open_in_plex, R.string.result_no_plex_app),
+enum class ResultLink(@StringRes val label: Int) {
+  Trailer(R.string.result_watch_trailer),
+  Plex(R.string.result_open_in_plex),
 }
 
 @Composable
@@ -82,12 +82,12 @@ fun ResultRoute(
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
   val context = LocalContext.current
-  var failedLink by remember(state.index) { mutableStateOf<ResultLink?>(null) }
+  var plexFailed by remember(state.index) { mutableStateOf(false) }
   var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
   ResultScreen(
       state = state,
       openedLink = openedLink,
-      failedLink = failedLink,
+      plexFailed = plexFailed,
       actions =
           ResultActions(
               onRollAgain = viewModel::rollAgain,
@@ -97,7 +97,7 @@ fun ResultRoute(
                 openedLink = link
                 when (link) {
                   ResultLink.Trailer -> onWatchTrailer(url)
-                  ResultLink.Plex -> failedLink = link.takeUnless { context.openUrl(url) }
+                  ResultLink.Plex -> plexFailed = !context.openUrl(url)
                 }
               },
           ),
@@ -113,7 +113,7 @@ fun ResultRoute(
 fun ResultScreen(
     state: ResultUiState,
     openedLink: ResultLink?,
-    failedLink: ResultLink?,
+    plexFailed: Boolean,
     actions: ResultActions,
     modifier: Modifier = Modifier,
 ) {
@@ -138,7 +138,7 @@ fun ResultScreen(
     ) {
       HistoryArrow(R.drawable.result_arrow_previous, R.string.result_previous, state.hasPrevious)
       Box(Modifier.weight(1f)) {
-        key(state.index) { Page(state.page, openedLink, failedLink, actions) }
+        key(state.index) { Page(state.page, openedLink, plexFailed, actions) }
       }
       HistoryArrow(R.drawable.result_arrow_next, R.string.result_next, state.hasNext)
     }
@@ -166,7 +166,7 @@ private fun HistoryArrow(
 private fun Page(
     page: ResultPage,
     openedLink: ResultLink?,
-    failedLink: ResultLink?,
+    plexFailed: Boolean,
     actions: ResultActions,
 ) {
   when (page) {
@@ -176,7 +176,7 @@ private fun Page(
         StatusMessage(stringResource(page.error.problem)) {
           InitiallyFocusedButton(stringResource(R.string.result_try_again), actions.onRollAgain)
         }
-    is ResultPage.Showing -> ShownTitle(page, openedLink, failedLink, actions)
+    is ResultPage.Showing -> ShownTitle(page, openedLink, plexFailed, actions)
   }
 }
 
@@ -184,7 +184,7 @@ private fun Page(
 private fun ShownTitle(
     page: ResultPage.Showing,
     openedLink: ResultLink?,
-    failedLink: ResultLink?,
+    plexFailed: Boolean,
     actions: ResultActions,
 ) {
   val title = page.title
@@ -226,9 +226,9 @@ private fun ShownTitle(
           }
         }
       }
-      failedLink?.let {
+      if (plexFailed) {
         Text(
-            stringResource(it.noAppMessage),
+            stringResource(R.string.result_no_plex_app),
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
       }
@@ -274,7 +274,7 @@ internal fun ResultScreenPreview() {
             index = 0,
         ),
         openedLink = null,
-        failedLink = null,
+        plexFailed = false,
         actions =
             ResultActions(onRollAgain = {}, onPrevious = {}, onNext = {}, onOpenLink = { _, _ -> }),
     )
