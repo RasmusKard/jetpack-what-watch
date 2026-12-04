@@ -124,7 +124,7 @@ class AppUpdaterTest {
   }
 
   @Test
-  fun `when Android needs the viewer, opens its dialog and keeps waiting`() {
+  fun `when Android needs the viewer, opens its dialog and makes the update installable again`() {
     installCommitted()
     val confirm = Intent("android.content.pm.action.CONFIRM_INSTALL").setPackage("installer")
 
@@ -136,7 +136,18 @@ class AppUpdaterTest {
     assertEquals(confirm.action, started.action)
     assertEquals(confirm.`package`, started.`package`)
     assertTrue(started.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
-    assertEquals(InstallState.InProgress, updater.state.value?.install)
+    assertEquals(AvailableUpdate(release, InstallState.NotStarted), updater.state.value)
+  }
+
+  @Test
+  fun `when Android needs the viewer but gives no dialog, the update can be installed again`() {
+    installCommitted()
+
+    updater.onInstallStatus(status(PackageInstaller.STATUS_PENDING_USER_ACTION))
+
+    server.enqueue(MockResponse().setBody("apk"))
+    installAndWait()
+    assertEquals(2, server.requestCount)
   }
 
   private fun installCommitted() {

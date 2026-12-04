@@ -31,7 +31,7 @@ data class AvailableUpdate(
 enum class InstallState {
   NotStarted,
 
-  /** Downloading, or waiting for Android to install. */
+  /** Downloading, or handing the download to Android. */
   InProgress,
   Failed,
 }
@@ -68,24 +68,25 @@ class AppUpdater(
     }
   }
 
-  /** Handles the install status that Android sends to [InstallStatusReceiver]. */
+  /**
+   * Handles the install status that Android sends to [InstallStatusReceiver]. Once Android's
+   * confirm dialog opens, the update is installable again, since a viewer who leaves the dialog
+   * with Home gets no further status.
+   */
   fun onInstallStatus(intent: Intent) {
-    when (
-        val status =
-            intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-    ) {
-      PackageInstaller.STATUS_PENDING_USER_ACTION ->
-          IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
-            context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    val after =
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+          PackageInstaller.STATUS_SUCCESS -> return
+          PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+            IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let {
+              context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            InstallState.NotStarted
           }
-      PackageInstaller.STATUS_SUCCESS -> Unit
-      else -> {
-        val after =
-            if (status == PackageInstaller.STATUS_FAILURE_ABORTED) InstallState.NotStarted
-            else InstallState.Failed
-        update.update { it?.copy(install = after) }
-      }
-    }
+          PackageInstaller.STATUS_FAILURE_ABORTED -> InstallState.NotStarted
+          else -> InstallState.Failed
+        }
+    update.update { it?.copy(install = after) }
   }
 
   private fun downloadAndCommit(apkUrl: HttpUrl) {
