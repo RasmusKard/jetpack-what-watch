@@ -114,7 +114,7 @@ private fun TrailerPlayer(videoId: String, onError: () -> Unit, modifier: Modifi
   }
 }
 
-private class Playback : AbstractYouTubePlayerListener() {
+internal class Playback : AbstractYouTubePlayerListener() {
   private var player: YouTubePlayer? = null
   private var state = PlayerConstants.PlayerState.UNKNOWN
   private var second = 0f
