@@ -28,6 +28,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -40,7 +43,6 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.Release
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.DialogOptions
@@ -51,6 +53,8 @@ import com.rasmuskard.whatwatch.ui.component.PresetName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import com.rasmuskard.whatwatch.update.AvailableUpdate
+import com.rasmuskard.whatwatch.update.InstallState
 
 private val PresetMenuWidth = 336.dp
 
@@ -58,10 +62,11 @@ private val FocusGrowthRoom = Spacing.xxs
 
 private val RightHalf = Modifier.fillMaxHeight().fillMaxWidth(fraction = 0.5f)
 
-data class PresetActions(
+data class PanelActions(
     val onSave: () -> Unit,
     val onLoad: (FilterPreset) -> Unit,
     val onDelete: (FilterPreset) -> Unit,
+    val onInstallUpdate: () -> Unit,
 )
 
 @Composable
@@ -75,12 +80,13 @@ fun FiltersRoute(
       state = state,
       onFiltersChange = viewModel::update,
       onRoll = { onRoll(state.filters) },
-      presetActions =
+      actions =
           remember(viewModel) {
-            PresetActions(
+            PanelActions(
                 onSave = viewModel::savePreset,
                 onLoad = viewModel::loadPreset,
                 onDelete = viewModel::deletePreset,
+                onInstallUpdate = viewModel::installUpdate,
             )
           },
       modifier = modifier,
@@ -92,7 +98,7 @@ fun FiltersScreen(
     state: FiltersUiState,
     onFiltersChange: (Filters) -> Unit,
     onRoll: () -> Unit,
-    presetActions: PresetActions,
+    actions: PanelActions,
     modifier: Modifier = Modifier,
 ) {
   val filters = state.filters
@@ -125,7 +131,7 @@ fun FiltersScreen(
           MatchCount(state.matchCount)
           Presets(
               state,
-              presetActions,
+              actions,
               onDeleteLast = { focusRoll = true },
               Modifier.weight(1f, fill = false),
           ) { buttonModifier ->
@@ -139,7 +145,15 @@ fun FiltersScreen(
                 enabled = filters != Filters.Default,
             )
           }
-          state.newerRelease?.let { NewerRelease(it) }
+          state.update?.let {
+            UpdateButton(
+                it,
+                onClick = {
+                  focusRoll = true
+                  actions.onInstallUpdate()
+                },
+            )
+          }
         }
       }
     }
@@ -173,18 +187,38 @@ private fun MatchCount(count: Int?) {
 }
 
 @Composable
-private fun NewerRelease(release: Release) {
-  Text(
-      stringResource(R.string.filters_newer_release, release.version.toString()),
-      style = MaterialTheme.typography.bodyMedium,
-      color = MaterialTheme.colorScheme.onSurfaceVariant,
-  )
+private fun UpdateButton(update: AvailableUpdate, onClick: () -> Unit) {
+  val installing = update.install == InstallState.InProgress
+  val focus = remember { FocusRequester() }
+  var pressed by remember { mutableStateOf(false) }
+  LaunchedEffect(installing) {
+    if (pressed && !installing) focus.requestFocus()
+  }
+  Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    AppButton(
+        if (installing) stringResource(R.string.filters_updating)
+        else stringResource(R.string.filters_update, update.release.version.toString()),
+        onClick = {
+          pressed = true
+          onClick()
+        },
+        modifier = Modifier.fillMaxWidth().focusRequester(focus),
+        enabled = !installing,
+    )
+    if (update.install == InstallState.Failed) {
+      Text(
+          stringResource(R.string.filters_update_failed),
+          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+          style = MaterialTheme.typography.bodyMedium,
+      )
+    }
+  }
 }
 
 @Composable
 private fun Presets(
     state: FiltersUiState,
-    actions: PresetActions,
+    actions: PanelActions,
     onDeleteLast: () -> Unit,
     modifier: Modifier = Modifier,
     besideSave: @Composable (Modifier) -> Unit,
@@ -312,7 +346,7 @@ internal fun FiltersScreenPreview() {
         FiltersUiState(),
         onFiltersChange = {},
         onRoll = {},
-        presetActions = PresetActions(onSave = {}, onLoad = {}, onDelete = {}),
+        actions = PanelActions(onSave = {}, onLoad = {}, onDelete = {}, onInstallUpdate = {}),
     )
   }
 }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
@@ -36,7 +37,6 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Bounds
-import com.rasmuskard.whatwatch.data.FakeReleaseRepository
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
@@ -52,6 +52,9 @@ import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.update.AvailableUpdate
+import com.rasmuskard.whatwatch.update.InstallState
+import com.rasmuskard.whatwatch.update.testAppUpdater
 import java.time.Year
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
@@ -127,8 +130,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
   fun `rolls the restored filters from launch in 1 press`() {
     val restored = Filters.Default.copy(kinds = TitleKinds.Shows, minVotes = 50_000)
     lastFilters.save(restored)
-    val restarted =
-        FiltersViewModel(store, FakeTitleRepository(), lastFilters, FakeReleaseRepository())
+    val restarted = FiltersViewModel(store, FakeTitleRepository(), lastFilters, testAppUpdater())
     composeTestRule.setContent {
       AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = restarted) }
     }
@@ -335,28 +337,72 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `with a newer release, says which version is out, inside the safe area`() {
-    showScreenWith(FiltersUiState(newerRelease = fakeRelease("0.2.0")))
+  fun `with a newer release, starts its install in 2 presses from launch, inside the safe area`() {
+    var installs = 0
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) { installs++ }
 
-    val line = composeTestRule.onNodeWithText("Version 0.2.0 is out").assertIsDisplayed()
-    assertFalse(line.isOutsideSafeArea())
+    press(listOf(Key.DirectionDown))
+    val button = composeTestRule.onNodeWithText("Update to 0.2.0").assertIsFocused()
+    press(listOf(Key.DirectionCenter))
+
+    assertEquals(1, installs)
+    assertFalse(button.isOutsideSafeArea())
   }
 
   @Test
-  fun `without a newer release, says nothing about versions`() {
-    showScreenWith(FiltersUiState(newerRelease = null))
-
-    composeTestRule.onNodeWithText("is out", substring = true).assertDoesNotExist()
-  }
-
-  private fun showScreenWith(state: FiltersUiState) {
+  fun `while updating, the button says so and is disabled, with focus on Roll`() {
+    var state by mutableStateOf(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"))))
     composeTestRule.setContent {
       AppTheme {
         FiltersScreen(
             state,
             onFiltersChange = {},
             onRoll = {},
-            presetActions = PresetActions(onSave = {}, onLoad = {}, onDelete = {}),
+            actions =
+                PanelActions(onSave = {}, onLoad = {}, onDelete = {}) {
+                  state = state.withInstall(InstallState.InProgress)
+                },
+        )
+      }
+    }
+
+    press(listOf(Key.DirectionDown, Key.DirectionCenter))
+
+    composeTestRule.onNodeWithText("Updating…").assertIsDisplayed().assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+
+    state = state.withInstall(InstallState.NotStarted)
+
+    composeTestRule.onNodeWithText("Update to 0.2.0").assertIsEnabled().assertIsFocused()
+    composeTestRule.onNodeWithText("Update failed", substring = true).assertDoesNotExist()
+  }
+
+  @Test
+  fun `after a failed update, says so below an enabled button`() {
+    showScreenWith(
+        FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"), InstallState.Failed)),
+    )
+
+    composeTestRule.onNodeWithText("Update to 0.2.0").assertIsEnabled()
+    val message = composeTestRule.onNodeWithText("Update failed. Try again.").assertIsDisplayed()
+    assertFalse(message.isOutsideSafeArea())
+  }
+
+  @Test
+  fun `without a newer release, shows no update button`() {
+    showScreenWith(FiltersUiState(update = null))
+
+    composeTestRule.onNodeWithText("Update", substring = true).assertDoesNotExist()
+  }
+
+  private fun showScreenWith(state: FiltersUiState, onInstallUpdate: () -> Unit = {}) {
+    composeTestRule.setContent {
+      AppTheme {
+        FiltersScreen(
+            state,
+            onFiltersChange = {},
+            onRoll = {},
+            actions = PanelActions(onSave = {}, onLoad = {}, onDelete = {}, onInstallUpdate),
         )
       }
     }
@@ -572,3 +618,6 @@ class FiltersScreenTest : FiltersScreenHarness() {
 }
 
 private const val NO_MATCH = "Nothing matches. Loosen a filter to roll."
+
+private fun FiltersUiState.withInstall(install: InstallState) =
+    copy(update = update?.copy(install = install))

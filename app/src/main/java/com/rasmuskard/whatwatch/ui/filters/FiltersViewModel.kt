@@ -6,10 +6,10 @@ import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.LastFiltersStore
-import com.rasmuskard.whatwatch.data.Release
-import com.rasmuskard.whatwatch.data.ReleaseRepository
 import com.rasmuskard.whatwatch.data.TitleRepository
 import com.rasmuskard.whatwatch.data.getOrNull
+import com.rasmuskard.whatwatch.update.AppUpdater
+import com.rasmuskard.whatwatch.update.AvailableUpdate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -27,8 +27,8 @@ data class FiltersUiState(
     val presets: List<FilterPreset> = emptyList(),
     /** How many titles match [filters]; null until known, and when it could not be fetched. */
     val matchCount: Int? = null,
-    /** The latest release when it is newer than this build; null when not, or not known. */
-    val newerRelease: Release? = null,
+    /** A release newer than this build; null when there is none, or it is not known yet. */
+    val update: AvailableUpdate? = null,
 ) {
   val canSavePreset: Boolean
     get() = filters != Filters.Default && presets.none { it.filters == filters }
@@ -41,7 +41,7 @@ constructor(
     private val presetStore: FilterPresetStore,
     private val titles: TitleRepository,
     private val lastFiltersStore: LastFiltersStore,
-    private val releases: ReleaseRepository,
+    private val updater: AppUpdater,
 ) : ViewModel() {
   private val state =
       MutableStateFlow(
@@ -54,8 +54,7 @@ constructor(
 
   init {
     viewModelScope.launch {
-      val release = releases.newerRelease().getOrNull()
-      state.update { it.copy(newerRelease = release) }
+      updater.state.collect { update -> state.update { it.copy(update = update) } }
     }
     viewModelScope.launch {
       state
@@ -81,6 +80,8 @@ constructor(
     val updated = presetStore.add(state.value.filters)
     state.update { it.copy(presets = updated) }
   }
+
+  fun installUpdate() = updater.install()
 
   fun loadPreset(preset: FilterPreset) = update(preset.filters)
 

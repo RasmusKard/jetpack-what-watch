@@ -11,13 +11,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiResult
-import com.rasmuskard.whatwatch.data.FakeReleaseRepository
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.update.testAppUpdater
 import java.time.Duration
 import org.junit.Rule
 import org.robolectric.Shadows.shadowOf
@@ -31,7 +31,7 @@ abstract class FiltersScreenHarness {
   protected val store = InMemoryFilterPresetStore()
   protected val lastFilters = InMemoryLastFiltersStore()
   protected val titles = FakeTitleRepository()
-  protected val viewModel = FiltersViewModel(store, titles, lastFilters, FakeReleaseRepository())
+  protected val viewModel = FiltersViewModel(store, titles, lastFilters, testAppUpdater())
   protected val rolled = mutableListOf<Filters>()
 
   protected fun showScreen() {

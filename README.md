@@ -83,6 +83,12 @@ It needs these repository secrets (`gh secret set`), with the key under the alia
 
 **Back up the keystore.** Without it, installed apps can't update to a new version, and every device gets a new seen history, because `ANDROID_ID` depends on the signing key.
 
-Release builds ask GitHub for the latest release when the filters screen opens, and the filters panel says "Version X.Y.Z is out" when it is newer than the installed one. A TV starts checking only after one manual install of a version that has the check. Debug builds check only when built with `-PreleasesUrl=<latest-release API URL>`.
+Release builds ask GitHub for the latest release when the app starts. When it is newer than the installed one, the filters panel shows an "Update to X.Y.Z" button. Pressing it downloads the release APK and asks Android to install it:
+
+- The first time, Android says the TV isn't allowed to install unknown apps from this source. Choose Settings and turn on the toggle for what.watch. Android then asks to update.
+- Android asks "Do you want to update this app?". Cancel has the focus: press Left, then Center for Update.
+- After the update the app closes. Open it again to use the new version. After the first update the TV stays on the "Install unknown apps" page; press Back or Home.
+
+A TV gets the button only after one manual install of a version that has the updater. Debug builds check only when built with `-PreleasesUrl=<latest-release API URL>`.
 
 Local and CI builds without a tag are version `0.0.0`, code 1, and unsigned unless `SIGNING_KEYSTORE_PATH`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` are set.
