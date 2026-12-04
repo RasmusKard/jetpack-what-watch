@@ -64,16 +64,13 @@ node scripts/device/pool.ts run -- ./gradlew connectedDebugAndroidTest
 
 ## Release a version
 
-Push a tag `vX.Y.Z`:
+Merge the release PR. [release-please](https://github.com/googleapis/release-please) keeps it open on `main`, with the next version and `CHANGELOG.md` worked out from the Conventional Commit PR titles merged since the last release: `fix:` bumps the patch version, `feat:` the minor one, and while the version is below 1.0.0 a breaking `!` also bumps the minor one.
 
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
+Merging it tags `vX.Y.Z` and creates a draft release. The [release workflow](.github/workflows/release.yml) then runs the checks, builds the APK signed and versioned from the tag, attaches it and publishes the release. X, Y and Z must each be 0 to 999, since the version code is `X * 1 000 000 + Y * 1 000 + Z`.
 
-The [release workflow](.github/workflows/release.yml) runs the checks, builds the APK signed and versioned from the tag, and publishes a GitHub release with the APK and notes from the merged PRs. X, Y and Z must each be 0 to 999, since the version code is `X * 1 000 000 + Y * 1 000 + Z`.
+release-please acts as the `rkard-release-please` GitHub App, so that CI runs on its PR. The App must be installed on this repository, and the `release` environment, limited to `main`, holds its client ID as the variable `RELEASE_APP_CLIENT_ID` and its private key as the secret `RELEASE_APP_PRIVATE_KEY`.
 
-It needs these repository secrets (`gh secret set`), with the key under the alias `release`. If one is missing, the release fails without publishing.
+Signing needs these repository secrets (`gh secret set`), with the key under the alias `release`. If one is missing, the release stays a draft without the APK.
 
 | Secret | Holds |
 |---|---|
