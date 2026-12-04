@@ -1,7 +1,5 @@
 name: Release
 
-# Merging release-please's PR creates a draft release, builds and attaches the signed APK, then un-drafts the release.
-# The app updates from the latest release, so it must not see one without its APK.
 on:
   push:
     branches: [main]
@@ -15,7 +13,6 @@ concurrency:
 jobs:
   release-please:
     runs-on: ubuntu-latest
-    # Holds the App key; limited to main.
     environment: release
     outputs:
       created: ${{ steps.release.outputs.release_created }}
@@ -37,7 +34,7 @@ jobs:
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
 
-  apk:
+  publish-apk:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
     runs-on: ubuntu-latest
@@ -47,7 +44,6 @@ jobs:
     env:
       TAG: ${{ needs.release-please.outputs.tag }}
     steps:
-      # release-please releases main's head, which can be newer than the commit that triggered this run.
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.release-please.outputs.tag }}
