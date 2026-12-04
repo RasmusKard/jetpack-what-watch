@@ -66,7 +66,9 @@
         <item quantity="other">%1$,d titles match these filters</item>
     </plurals>
     <string name="filters_no_match">Nothing matches. Loosen a filter to roll.</string>
-    <string name="filters_newer_release">Version %1$s is out</string>
+    <string name="filters_update">Update to %1$s</string>
+    <string name="filters_updating">Updating…</string>
+    <string name="filters_update_failed">Update failed. Try again.</string>
     <string name="presets_heading">Saved presets</string>
     <string name="presets_save">Save as preset</string>
     <string name="presets_empty">No saved presets yet.</string>

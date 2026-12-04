@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.MainDispatcherRule
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
@@ -12,6 +13,8 @@ import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.data.fakeRelease
+import com.rasmuskard.whatwatch.update.AvailableUpdate
+import com.rasmuskard.whatwatch.update.testAppUpdater
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -24,7 +27,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class FiltersViewModelTest {
   private val dispatcher = StandardTestDispatcher()
@@ -37,7 +42,7 @@ class FiltersViewModelTest {
 
   @Before
   fun createViewModel() {
-    viewModel = FiltersViewModel(store, repository, lastFilters, FakeReleaseRepository())
+    viewModel = FiltersViewModel(store, repository, lastFilters, testAppUpdater())
   }
 
   @Test
@@ -197,7 +202,7 @@ class FiltersViewModelTest {
     val left = Filters.Default.copy(kinds = TitleKinds.Shows, minVotes = 50_000)
     viewModel.update(left)
 
-    val restarted = FiltersViewModel(store, repository, lastFilters, FakeReleaseRepository())
+    val restarted = FiltersViewModel(store, repository, lastFilters, testAppUpdater())
 
     assertEquals(left, restarted.uiState.value.filters)
   }
@@ -212,10 +217,7 @@ class FiltersViewModelTest {
 
     assertEquals(
         Filters.Default.copy(kinds = TitleKinds.Shows),
-        FiltersViewModel(store, repository, lastFilters, FakeReleaseRepository())
-            .uiState
-            .value
-            .filters,
+        FiltersViewModel(store, repository, lastFilters, testAppUpdater()).uiState.value.filters,
     )
   }
 
@@ -226,41 +228,23 @@ class FiltersViewModelTest {
 
     assertEquals(
         Filters.Default,
-        FiltersViewModel(store, repository, lastFilters, FakeReleaseRepository())
-            .uiState
-            .value
-            .filters,
+        FiltersViewModel(store, repository, lastFilters, testAppUpdater()).uiState.value.filters,
     )
   }
 
   @Test
-  fun `exposes a newer release once the check answers`() {
+  fun `exposes the update the updater found`() {
     val release = fakeRelease("0.2.0")
-    val checked =
+    val withUpdate =
         FiltersViewModel(
             store,
             repository,
             lastFilters,
-            FakeReleaseRepository(ApiResult.Success(release)),
+            testAppUpdater(FakeReleaseRepository(ApiResult.Success(release))),
         )
 
     dispatcher.scheduler.advanceUntilIdle()
 
-    assertEquals(release, checked.uiState.value.newerRelease)
-  }
-
-  @Test
-  fun `a failed release check leaves no newer release`() {
-    val checked =
-        FiltersViewModel(
-            store,
-            repository,
-            lastFilters,
-            FakeReleaseRepository(ApiResult.Failure(ApiError.RateLimited)),
-        )
-
-    dispatcher.scheduler.advanceUntilIdle()
-
-    assertNull(checked.uiState.value.newerRelease)
+    assertEquals(AvailableUpdate(release), withUpdate.uiState.value.update)
   }
 }
