@@ -7,6 +7,16 @@ plugins {
   alias(libs.plugins.detekt)
 }
 
+val versionNameProperty = providers.gradleProperty("versionName").orNull
+val signing =
+    listOf(
+            "SIGNING_KEYSTORE_PATH",
+            "SIGNING_STORE_PASSWORD",
+            "SIGNING_KEY_ALIAS",
+            "SIGNING_KEY_PASSWORD",
+        )
+        .associateWith { providers.environmentVariable(it).orNull.orEmpty() }
+
 android {
   namespace = "com.rasmuskard.whatwatch"
   compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -20,16 +30,28 @@ android {
     applicationId = "com.rasmuskard.whatwatch"
     minSdk = 26
     targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = versionNameProperty?.let(::versionCodeOf) ?: 1
+    versionName = versionNameProperty ?: "0.0.0"
 
     testInstrumentationRunner = "com.rasmuskard.whatwatch.HiltTestRunner"
 
     buildConfigField("String", "API_BASE_URL", "\"https://api.rkard.ee\"")
   }
 
+  signingConfigs {
+    if (signing.values.all { it.isNotEmpty() }) {
+      create("release") {
+        storeFile = file(signing.getValue("SIGNING_KEYSTORE_PATH"))
+        storePassword = signing.getValue("SIGNING_STORE_PASSWORD")
+        keyAlias = signing.getValue("SIGNING_KEY_ALIAS")
+        keyPassword = signing.getValue("SIGNING_KEY_PASSWORD")
+      }
+    }
+  }
+
   buildTypes {
     release {
+      signingConfig = signingConfigs.findByName("release")
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(
@@ -97,4 +119,14 @@ dependencies {
   kspAndroidTest(libs.hilt.compiler)
 
   detektPlugins(libs.compose.detekt.rules)
+}
+
+fun versionCodeOf(versionName: String): Int {
+  val match =
+      Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})""").matchEntire(versionName)
+          ?: throw GradleException(
+              "-PversionName must be X.Y.Z, three numbers from 0 to 999, but was '$versionName'",
+          )
+  val (major, minor, patch) = match.destructured.toList().map(String::toInt)
+  return major * 1_000_000 + minor * 1_000 + patch
 }

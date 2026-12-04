@@ -17,7 +17,7 @@ The app is in early development. It opens on the filters screen, where you choos
 | Code style | [Spotless](https://github.com/diffplug/spotless) with [ktfmt](https://github.com/facebook/ktfmt), [detekt](https://detekt.dev/) with the [Compose rules](https://mrmans0n.github.io/compose-rules/) |
 | Release build | [R8 and resource shrinking](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization) |
 | Scripts | TypeScript, run by [Node.js](https://nodejs.org/) as it is (the version in [`.node-version`](.node-version)) and type-checked by `tsc`. `npm ci` installs what they need. |
-| CI | [GitHub Actions](.github/workflows/ci.yml) |
+| CI | [GitHub Actions](.github/workflows/ci.yml), and a [release workflow](.github/workflows/release.yml) for [version tags](#release-a-version) |
 
 Versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
@@ -183,3 +183,29 @@ The instrumented test runs on a borrowed emulator:
 ```bash
 node scripts/device/pool.ts run -- ./gradlew connectedDebugAndroidTest
 ```
+
+## Release a version
+
+Pushing a tag `vX.Y.Z` runs the [release workflow](.github/workflows/release.yml). It runs the checks, builds the release APK signed with the release key and versioned from the tag, and publishes a GitHub release for the tag with the APK attached and notes generated from the merged pull requests.
+
+It needs four repository secrets, set with `gh secret set`:
+
+| Secret | Holds |
+|---|---|
+| `SIGNING_KEYSTORE_BASE64` | The release keystore file, base64-encoded |
+| `SIGNING_STORE_PASSWORD` | The keystore's password |
+| `SIGNING_KEY_ALIAS` | The alias of the signing key in the keystore |
+| `SIGNING_KEY_PASSWORD` | The signing key's password |
+
+If one is missing, the release fails without publishing anything.
+
+Keep a backup of the keystore. Without it, a new version can't be signed with the same key, so installed apps can't update to it, and every device gets a new seen-history account, because `ANDROID_ID` depends on the signing key.
+
+To release, tag the commit and push the tag:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The version comes from the Gradle property `versionName`, which the workflow sets from the tag. The version code is `X * 1 000 000 + Y * 1 000 + Z`, so each of X, Y and Z must be from 0 to 999; anything else fails the build. Without the property, as in CI and local builds, the version is `0.0.0` with code 1 and the release build is unsigned unless the signing values are in the environment: `SIGNING_KEYSTORE_PATH` (the keystore file), `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD`.
