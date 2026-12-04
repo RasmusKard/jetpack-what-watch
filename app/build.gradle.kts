@@ -72,6 +72,7 @@ android {
       )
     }
   }
+  androidResources { generateLocaleConfig = true }
   buildFeatures {
     buildConfig = true
     compose = true
@@ -95,6 +96,7 @@ detekt {
 
 dependencies {
   implementation(libs.core.ktx)
+  implementation(libs.appcompat)
   implementation(platform(libs.compose.bom))
   implementation(libs.compose.ui.tooling.preview)
   implementation(libs.activity.compose)
