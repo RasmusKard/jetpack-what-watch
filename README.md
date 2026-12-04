@@ -197,7 +197,7 @@ It needs four repository secrets, set with `gh secret set`:
 | `SIGNING_KEY_ALIAS` | The alias of the signing key in the keystore |
 | `SIGNING_KEY_PASSWORD` | The signing key's password |
 
-If one is missing, the build is unsigned and the release fails without publishing anything.
+If one is missing, the release fails without publishing anything.
 
 Keep a backup of the keystore. Without it, a new version can't be signed with the same key, so installed apps can't update to it, and every device gets a new seen-history account, because `ANDROID_ID` depends on the signing key.
 
