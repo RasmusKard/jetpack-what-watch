@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
@@ -84,7 +85,11 @@ private fun TrailerPlayer(videoId: String, onError: () -> Unit, modifier: Modifi
             initialize(
                 object : AbstractYouTubePlayerListener() {
                   override fun onReady(youTubePlayer: YouTubePlayer) {
-                    youTubePlayer.loadVideo(videoId, 0f)
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                      youTubePlayer.loadVideo(videoId, 0f)
+                    } else {
+                      youTubePlayer.cueVideo(videoId, 0f)
+                    }
                   }
 
                   override fun onError(
