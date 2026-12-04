@@ -1,6 +1,6 @@
 # Theme reference
 
-What each token of the what.watch theme means, so a component picks the token by its job. The values live in [`ui/theme`](../app/src/main/java/com/rasmuskard/whatwatch/ui/theme), and the [theme specimen](../README.md#see-the-theme) shows them on a TV.
+What each token of the what.watch theme means, so a component picks the token by its job. The values live in [`ui/theme`](../app/src/main/java/com/rasmuskard/whatwatch/ui/theme), and the [theme specimen](../README.md#debug-specimens) shows them on a TV.
 
 ## Line box
 
