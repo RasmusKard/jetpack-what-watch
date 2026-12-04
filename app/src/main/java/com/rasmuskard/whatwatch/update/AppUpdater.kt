@@ -22,7 +22,6 @@ import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/** A release newer than this build, and how far installing it has got. */
 data class AvailableUpdate(
     val release: Release,
     val install: InstallState = InstallState.NotStarted,
@@ -30,8 +29,6 @@ data class AvailableUpdate(
 
 enum class InstallState {
   NotStarted,
-
-  /** Downloading, or handing the download to Android. */
   InProgress,
   Failed,
 }
@@ -55,7 +52,6 @@ class AppUpdater(
     scope.launch { update.value = releases.newerRelease().getOrNull()?.let(::AvailableUpdate) }
   }
 
-  /** Downloads the newer release into an install session and commits it. */
   fun install() {
     val available = update.value?.takeIf { it.install != InstallState.InProgress } ?: return
     update.value = available.copy(install = InstallState.InProgress)
