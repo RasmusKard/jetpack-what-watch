@@ -32,8 +32,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstan
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.utils.YouTubePlayerTracker
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.utils.loadOrCueVideo
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.StatusMessage
@@ -64,8 +62,7 @@ fun TrailerRoute(url: String, onDone: () -> Unit, modifier: Modifier = Modifier)
 private fun TrailerPlayer(videoId: String, onError: () -> Unit, modifier: Modifier = Modifier) {
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val currentOnError by rememberUpdatedState(onError)
-  val tracker = remember { YouTubePlayerTracker() }
-  var player by remember { mutableStateOf<YouTubePlayer?>(null) }
+  val playback = remember { Playback() }
   val focusRequester = remember { FocusRequester() }
   LaunchedEffect(Unit) { focusRequester.requestFocus() }
   val description = stringResource(R.string.trailer_player)
@@ -74,10 +71,7 @@ private fun TrailerPlayer(videoId: String, onError: () -> Unit, modifier: Modifi
           .fillMaxSize()
           .semantics { contentDescription = description }
           .focusRequester(focusRequester)
-          .onKeyEvent { event ->
-            val ready = player ?: return@onKeyEvent false
-            event.type == KeyEventType.KeyDown && ready.handle(event.key, tracker)
-          }
+          .onKeyEvent { event -> event.type == KeyEventType.KeyDown && playback.handle(event.key) }
           .focusable(),
   ) {
     AndroidView(
@@ -86,12 +80,11 @@ private fun TrailerPlayer(videoId: String, onError: () -> Unit, modifier: Modifi
             enableAutomaticInitialization = false
             descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
             lifecycle.addObserver(this)
-            addYouTubePlayerListener(tracker)
+            addYouTubePlayerListener(playback)
             initialize(
                 object : AbstractYouTubePlayerListener() {
                   override fun onReady(youTubePlayer: YouTubePlayer) {
-                    player = youTubePlayer
-                    youTubePlayer.loadOrCueVideo(lifecycle, videoId, 0f)
+                    youTubePlayer.loadVideo(videoId, 0f)
                   }
 
                   override fun onError(
@@ -116,17 +109,41 @@ private fun TrailerPlayer(videoId: String, onError: () -> Unit, modifier: Modifi
   }
 }
 
-private fun YouTubePlayer.handle(key: Key, tracker: YouTubePlayerTracker): Boolean {
-  when (key) {
-    Key.DirectionCenter,
-    Key.Enter,
-    Key.MediaPlayPause ->
-        if (tracker.state == PlayerConstants.PlayerState.PLAYING) pause() else play()
-    Key.MediaPlay -> play()
-    Key.MediaPause -> pause()
-    Key.DirectionLeft -> seekTo((tracker.currentSecond - SEEK_STEP_SECONDS).coerceAtLeast(0f))
-    Key.DirectionRight -> seekTo(tracker.currentSecond + SEEK_STEP_SECONDS)
-    else -> return false
+private class Playback : AbstractYouTubePlayerListener() {
+  private var player: YouTubePlayer? = null
+  private var state = PlayerConstants.PlayerState.UNKNOWN
+  private var second = 0f
+
+  override fun onReady(youTubePlayer: YouTubePlayer) {
+    player = youTubePlayer
   }
-  return true
+
+  override fun onStateChange(youTubePlayer: YouTubePlayer, state: PlayerConstants.PlayerState) {
+    this.state = state
+  }
+
+  override fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float) {
+    this.second = second
+  }
+
+  fun handle(key: Key): Boolean = player?.handle(key) ?: false
+
+  private fun YouTubePlayer.handle(key: Key): Boolean {
+    when (key) {
+      Key.DirectionCenter,
+      Key.Enter,
+      Key.MediaPlayPause -> if (state == PlayerConstants.PlayerState.PLAYING) pause() else play()
+      Key.MediaPlay -> play()
+      Key.MediaPause -> pause()
+      Key.DirectionLeft -> seekBy(-SEEK_STEP_SECONDS)
+      Key.DirectionRight -> seekBy(SEEK_STEP_SECONDS)
+      else -> return false
+    }
+    return true
+  }
+
+  private fun YouTubePlayer.seekBy(seconds: Float) {
+    second = (second + seconds).coerceAtLeast(0f)
+    seekTo(second)
+  }
 }
