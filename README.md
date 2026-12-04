@@ -188,13 +188,12 @@ node scripts/device/pool.ts run -- ./gradlew connectedDebugAndroidTest
 
 Pushing a tag `vX.Y.Z` runs the [release workflow](.github/workflows/release.yml). It runs the checks, builds the release APK signed with the release key and versioned from the tag, and publishes a GitHub release for the tag with the APK attached and notes generated from the merged pull requests.
 
-It needs four repository secrets, set with `gh secret set`:
+It needs three repository secrets, set with `gh secret set`. The workflow expects the signing key under the alias `release`.
 
 | Secret | Holds |
 |---|---|
 | `SIGNING_KEYSTORE_BASE64` | The release keystore file, base64-encoded |
 | `SIGNING_STORE_PASSWORD` | The keystore's password |
-| `SIGNING_KEY_ALIAS` | The alias of the signing key in the keystore |
 | `SIGNING_KEY_PASSWORD` | The signing key's password |
 
 If one is missing, the release fails without publishing anything.
