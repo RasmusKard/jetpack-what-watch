@@ -1,8 +1,5 @@
 package com.rasmuskard.whatwatch.ui.result
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.focusable
@@ -38,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
@@ -54,6 +50,7 @@ import com.rasmuskard.whatwatch.ui.StatusMessage
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.Poster
 import com.rasmuskard.whatwatch.ui.component.TitleText
+import com.rasmuskard.whatwatch.ui.openUrl
 import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
@@ -97,14 +94,6 @@ fun ResultRoute(
       modifier = modifier,
   )
 }
-
-private fun Context.openUrl(url: String): Boolean =
-    try {
-      startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-      true
-    } catch (_: ActivityNotFoundException) {
-      false
-    }
 
 /**
  * Left and right only call [ResultActions.onPrevious] and [ResultActions.onNext]. Each page starts
