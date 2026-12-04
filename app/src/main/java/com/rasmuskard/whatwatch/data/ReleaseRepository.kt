@@ -63,7 +63,6 @@ class GitHubReleaseRepository(
   }
 }
 
-/** Null when the tag is not a version or no `.apk` asset has a valid URL. */
 private fun LatestRelease.toRelease(): Release? {
   val version = AppVersion.parse(tagName)
   val apkUrl = assets.firstOrNull { it.name.endsWith(".apk") }?.downloadUrl?.toHttpUrlOrNull()

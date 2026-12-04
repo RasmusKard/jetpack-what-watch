@@ -96,7 +96,6 @@ class GitHubReleaseRepositoryTest {
 
 private val APK = "app-release.apk" to "https://example.com/app-release.apk"
 
-/** A latest-release body in the shape GitHub's API returns, trimmed to the fields that matter. */
 private fun release(tag: String, vararg assets: Pair<String, String>) =
     """
     {
