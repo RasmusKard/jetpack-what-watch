@@ -11,6 +11,7 @@ import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.result.ResultRoute
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.trailer.TrailerRoute
 
 @Composable
 fun App(modifier: Modifier = Modifier) {
@@ -30,7 +31,12 @@ fun App(modifier: Modifier = Modifier) {
               entry<Route.Filters> {
                 FiltersRoute(onRoll = { backStack.add(Route.Result(it)) })
               }
-              entry<Route.Result> { ResultRoute(it.filters) }
+              entry<Route.Result> {
+                ResultRoute(it.filters, onWatchTrailer = { backStack.add(Route.Trailer(it)) })
+              }
+              entry<Route.Trailer> {
+                TrailerRoute(it.url, onDone = { backStack.removeLastOrNull() })
+              }
             },
     )
   }

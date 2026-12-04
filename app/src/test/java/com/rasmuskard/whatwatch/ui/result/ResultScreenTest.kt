@@ -2,6 +2,10 @@ package com.rasmuskard.whatwatch.ui.result
 
 import android.app.Application
 import android.content.Intent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -28,6 +32,7 @@ import com.rasmuskard.whatwatch.ui.specimen.isCutByItsBox
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +51,7 @@ class ResultScreenTest {
   private val plexUrl = "https://watch.plex.tv/movie/a"
   private val trailerUrl = "https://www.youtube.com/watch?v=a"
   private val application = ApplicationProvider.getApplicationContext<Application>()
+  private val watchedTrailers = mutableListOf<String>()
 
   @Test
   fun `rolls through a batch into the next one in 3 presses`() {
@@ -138,32 +144,44 @@ class ResultScreenTest {
   }
 
   @Test
-  fun `opens the trailer in 2 presses`() {
+  fun `plays the trailer in the app in 2 presses`() {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
     showPlexTitle()
 
     press(Key.DirectionDown)
     press(Key.DirectionCenter)
 
-    assertEquals(trailerUrl, openedUrl())
+    assertEquals(listOf(trailerUrl), watchedTrailers)
+    assertNull(shadowOf(application).nextStartedActivity)
   }
 
   @Test
-  fun `says so when no app opens the trailer, until the next roll`() {
-    shadowOf(application).checkActivities(true)
-    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
-    repository.respondTrailer(TitleId("tt0"), ApiResult.Success(trailerUrl))
-    showScreen()
-
+  fun `comes back from the trailer with focus on Watch trailer`() {
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
+    val viewModel = ResultViewModel(Filters.Default, repository)
+    var watching by mutableStateOf(false)
+    composeTestRule.setContent {
+      val saveableStateHolder = rememberSaveableStateHolder()
+      AppTheme {
+        if (!watching) {
+          saveableStateHolder.SaveableStateProvider("result") {
+            ResultRoute(
+                Filters.Default,
+                onWatchTrailer = { watching = true },
+                viewModel = viewModel,
+            )
+          }
+        }
+      }
+    }
     press(Key.DirectionDown)
     press(Key.DirectionCenter)
-    composeTestRule.onNodeWithText(noYoutubeApp).assertIsDisplayed()
-    composeTestRule.onNodeWithText("No app on this TV can open Plex links.").assertDoesNotExist()
+    composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
 
-    press(Key.DirectionUp)
-    press(Key.DirectionCenter)
-    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
-    composeTestRule.onNodeWithText(noYoutubeApp).assertDoesNotExist()
+    watching = false
+
+    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
   }
 
   @Test
@@ -330,7 +348,7 @@ class ResultScreenTest {
     val viewModel = ResultViewModel(Filters.Default, repository)
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
-        AppTheme { ResultRoute(Filters.Default, viewModel = viewModel) }
+        AppTheme { ResultRoute(Filters.Default, onWatchTrailer = {}, viewModel = viewModel) }
       }
     }
     press(Key.DirectionCenter)
@@ -365,11 +383,16 @@ class ResultScreenTest {
   private fun showScreen() {
     val viewModel = ResultViewModel(Filters.Default, repository)
     composeTestRule.setContent {
-      AppTheme { ResultRoute(Filters.Default, viewModel = viewModel) }
+      AppTheme {
+        ResultRoute(
+            Filters.Default,
+            onWatchTrailer = { watchedTrailers += it },
+            viewModel = viewModel,
+        )
+      }
     }
   }
 
-  private val noYoutubeApp = "No app on this TV can open YouTube links."
   private val rateLimited = "The title server is getting too many requests. Wait a minute."
   private val previousArrow = "Press left for the title you rolled before"
   private val nextArrow = "Press right for the title you rolled after"

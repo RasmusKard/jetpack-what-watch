@@ -29,6 +29,9 @@
         <activity
             android:name=".ui.specimen.PresetNameSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.TrailerSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

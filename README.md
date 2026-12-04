@@ -155,6 +155,10 @@ The filter and genre icons and Roll's die are [Tabler Icons](https://tabler.io/i
 node scripts/icons/tabler-to-vector.ts <path to @tabler/icons>/icons/outline
 ```
 
+## Trailer player
+
+Trailers play in the app through [android-youtube-player](https://github.com/PierfrancescoSoffritti/android-youtube-player), under the MIT licence. The licence text ships in the app at `app/src/main/assets/licenses/MIT-android-youtube-player.txt`.
+
 ## TMDB attribution
 
 Posters come from [TMDB](https://www.themoviedb.org/). The `Poster` component draws the TMDB logo under every poster, so no screen can leave it out, and a screen reader names it "Poster from TMDB". Section 3 of the [TMDB API terms of use](https://www.themoviedb.org/api-terms-of-use) asks for both the TMDB logo and the notice "This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB." The app does not show that notice: the owner decided the logo is enough. `app/src/main/res/drawable/tmdb_logo.xml` is the "Alt short" logo from TMDB's [logos and attribution page](https://www.themoviedb.org/about/logos-attribution), converted from SVG to a vector drawable without changes.
