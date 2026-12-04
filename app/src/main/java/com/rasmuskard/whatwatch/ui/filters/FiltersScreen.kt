@@ -40,6 +40,7 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Release
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.DialogOptions
@@ -138,6 +139,7 @@ fun FiltersScreen(
                 enabled = filters != Filters.Default,
             )
           }
+          state.newerRelease?.let { NewerRelease(it) }
         }
       }
     }
@@ -167,6 +169,15 @@ private fun MatchCount(count: Int?) {
         else -> pluralStringResource(R.plurals.filters_match_count, count, count)
       },
       style = MaterialTheme.typography.bodyLarge,
+  )
+}
+
+@Composable
+private fun NewerRelease(release: Release) {
+  Text(
+      stringResource(R.string.filters_newer_release, release.version.toString()),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
   )
 }
 

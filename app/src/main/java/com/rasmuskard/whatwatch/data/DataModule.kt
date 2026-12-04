@@ -11,6 +11,7 @@ import javax.inject.Singleton
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 
 @Module
@@ -25,6 +26,16 @@ object DataModule {
   @Provides
   @Singleton
   fun titleRepository(repository: ApiTitleRepository): TitleRepository = repository
+
+  @Provides
+  @Singleton
+  fun releaseRepository(client: OkHttpClient, json: Json): ReleaseRepository =
+      GitHubReleaseRepository(
+          client,
+          json,
+          BuildConfig.RELEASES_URL.toHttpUrlOrNull(),
+          checkNotNull(AppVersion.parse(BuildConfig.VERSION_NAME)),
+      )
 
   @Provides
   @Singleton

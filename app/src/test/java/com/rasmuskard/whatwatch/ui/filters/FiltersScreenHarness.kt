@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiResult
+import com.rasmuskard.whatwatch.data.FakeReleaseRepository
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
@@ -30,7 +31,7 @@ abstract class FiltersScreenHarness {
   protected val store = InMemoryFilterPresetStore()
   protected val lastFilters = InMemoryLastFiltersStore()
   protected val titles = FakeTitleRepository()
-  protected val viewModel = FiltersViewModel(store, titles, lastFilters)
+  protected val viewModel = FiltersViewModel(store, titles, lastFilters, FakeReleaseRepository())
   protected val rolled = mutableListOf<Filters>()
 
   protected fun showScreen() {

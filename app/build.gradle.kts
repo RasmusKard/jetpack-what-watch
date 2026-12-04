@@ -50,7 +50,19 @@ android {
   }
 
   buildTypes {
+    debug {
+      buildConfigField(
+          "String",
+          "RELEASES_URL",
+          "\"${providers.gradleProperty("releasesUrl").orNull.orEmpty()}\"",
+      )
+    }
     release {
+      buildConfigField(
+          "String",
+          "RELEASES_URL",
+          "\"https://api.github.com/repos/RasmusKard/jetpack-what-watch/releases/latest\"",
+      )
       signingConfig = signingConfigs.findByName("release")
       isMinifyEnabled = true
       isShrinkResources = true
