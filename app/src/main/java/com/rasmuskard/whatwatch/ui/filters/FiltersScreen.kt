@@ -21,7 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -59,6 +61,12 @@ import com.rasmuskard.whatwatch.update.InstallState
 private val PresetMenuWidth = 336.dp
 
 private val FocusGrowthRoom = Spacing.xxs
+
+private val PanelFocusGroup =
+    Modifier.focusProperties {
+          onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() }
+        }
+        .focusGroup()
 
 private val RightHalf = Modifier.fillMaxHeight().fillMaxWidth(fraction = 0.5f)
 
@@ -115,10 +123,10 @@ fun FiltersScreen(
       backdrop = { PosterWall(Modifier.align(Alignment.CenterEnd).then(RightHalf)) },
   ) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-      FilterColumn(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
+      FiltersSide(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
       FiltersPanel(Modifier.weight(1f)) {
         Column(
-            Modifier.focusRequester(rollFocus).focusGroup().padding(Spacing.lg),
+            Modifier.focusRequester(rollFocus).then(PanelFocusGroup).padding(Spacing.lg),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
           MainActionButton(

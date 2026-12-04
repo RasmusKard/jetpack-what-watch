@@ -41,6 +41,7 @@ import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.pressRemote
+import com.rasmuskard.whatwatch.ui.shownName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -140,7 +141,7 @@ class GenrePickerSpecimenTest {
     val shown = shownTexts()
     val more = shown[shown.indexOf("Western") - 1]
     val named = shown.takeWhile { it != more }
-    assertEquals(included.take(named.size).map { it.apiName }, named)
+    assertEquals(included.take(named.size).map { it.shownName }, named)
     assertEquals("+${included.size - named.size}", more)
     assertTrue(named.isNotEmpty() && named.size < included.size)
     summary.assertDescription(
@@ -211,7 +212,7 @@ class GenrePickerSpecimenTest {
     showSpecimen()
     press(Key.DirectionCenter)
 
-    val bounds = Genre.entries.map { chip(it.apiName).getUnclippedBoundsInRoot() }
+    val bounds = Genre.entries.map { chip(it.shownName).getUnclippedBoundsInRoot() }
     val columns = bounds.take(GENRE_COLUMNS).map { it.left }
 
     assertEquals(1, bounds.map { it.width }.distinct().size)
@@ -328,7 +329,7 @@ class GenrePickerSpecimenTest {
   fun `a screen reader scrolls the chips to the hidden lines`() {
     showSpecimen()
     press(Key.DirectionCenter)
-    val hidden = Genre.entries.map { it.apiName } - shownChips().toSet()
+    val hidden = Genre.entries.map { it.shownName } - shownChips().toSet()
     val group =
         composeTestRule.onNode(
             hasAnyAncestor(isDialog()) and SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy),
@@ -385,8 +386,9 @@ class GenrePickerSpecimenTest {
       withFontScale(fontScale) {
         showSpecimen()
         press(Key.DirectionCenter)
-        val top = chip(Genre.entries.first().apiName).getUnclippedBoundsInRoot().top
-        val columns = Genre.entries.count { chip(it.apiName).getUnclippedBoundsInRoot().top == top }
+        val top = chip(Genre.entries.first().shownName).getUnclippedBoundsInRoot().top
+        val columns =
+            Genre.entries.count { chip(it.shownName).getUnclippedBoundsInRoot().top == top }
         val walk =
             Genre.entries.indices.drop(1).map { index ->
               val line = index / columns
@@ -406,7 +408,7 @@ class GenrePickerSpecimenTest {
                   focusedChip()
                 }
 
-        assertEquals(Genre.entries.map { it.apiName }.toSet(), reached.toSet())
+        assertEquals(Genre.entries.map { it.shownName }.toSet(), reached.toSet())
       }
 
   private fun assertReachesWesternThenDone(fontScale: Float) =
@@ -425,7 +427,7 @@ class GenrePickerSpecimenTest {
   private fun assertNoChipCut() {
     val cut =
         Genre.entries
-            .map { it.apiName }
+            .map { it.shownName }
             .filter { name ->
               val node = chip(name).fetchSemanticsNode()
               val shown = node.boundsInRoot
@@ -448,7 +450,7 @@ class GenrePickerSpecimenTest {
 
   private fun shownChips() =
       Genre.entries
-          .map { it.apiName }
+          .map { it.shownName }
           .filter { !chip(it).fetchSemanticsNode().boundsInRoot.isEmpty }
 
   private fun withFontScale(scale: Float, test: () -> Unit) {

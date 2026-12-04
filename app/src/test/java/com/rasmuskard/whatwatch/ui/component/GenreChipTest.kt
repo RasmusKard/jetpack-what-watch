@@ -33,6 +33,7 @@ import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.screenPixels
+import com.rasmuskard.whatwatch.ui.shownName
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import kotlin.math.abs
@@ -61,9 +62,9 @@ class GenreChipTest {
           genre = shown
           composeTestRule.onNodeWithText(ELSEWHERE).requestFocus()
           val atRest = iconMiss(AtRest)
-          composeTestRule.onNodeWithText(shown.apiName).requestFocus()
+          composeTestRule.onNodeWithText(shown.shownName).requestFocus()
           val focused = iconMiss(Focused)
-          listOfNotNull(atRest, focused).map { "${shown.apiName}: $it" }
+          listOfNotNull(atRest, focused).map { "${shown.shownName}: $it" }
         }
 
     assertEquals(emptyList<String>(), misses)
@@ -83,7 +84,7 @@ class GenreChipTest {
         GenreChoice.entries.associateWith {
           choice = it
           val pixels = composeTestRule.screenPixels()
-          val chip = pixels.luma(composeTestRule.onNodeWithText(genre.apiName).pixelBounds())
+          val chip = pixels.luma(composeTestRule.onNodeWithText(genre.shownName).pixelBounds())
           val templates = marks.values.associateWith { template(pixels, "mark:$it") }
           chip.shownWhere(templates, expected = marks.getValue(it))
         }
@@ -114,7 +115,7 @@ class GenreChipTest {
 
   private fun iconMiss(look: ChipState): String? {
     val pixels = composeTestRule.screenPixels()
-    val bounds = composeTestRule.onNodeWithText(genre.apiName).pixelBounds()
+    val bounds = composeTestRule.onNodeWithText(genre.shownName).pixelBounds()
     val templates = ICONS.associateWith { template(pixels, "${look.name}:$it") }
     val chip = pixels.luma(bounds)
     val shown = chip.shownWhere(templates, expected = genre.icon)
@@ -146,7 +147,7 @@ private val Focused =
 private val ICONS = Genre.entries.map { it.icon } + FilterIcon.AnyGenre.drawable
 
 private fun iconName(@DrawableRes icon: Int) =
-    Genre.entries.firstOrNull { it.icon == icon }?.apiName ?: "the any-genre icon"
+    Genre.entries.firstOrNull { it.icon == icon }?.shownName ?: "the any-genre icon"
 
 @Composable
 private fun Templates(kind: String, drawables: List<Int>, size: Dp, paper: Color, ink: Color) {

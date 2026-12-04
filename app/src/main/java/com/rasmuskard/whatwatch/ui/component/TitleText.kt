@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +69,8 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
     )
     if (title.genres.isNotEmpty()) {
       Spacer(Modifier.height(Spacing.xxs))
-      val genreNames = title.genres.map { it.apiName }
+      val resources = LocalResources.current
+      val genreNames = title.genres.map { resources.getString(it.label) }
       val spokenGenres = genreNames.joinToString(", ")
       Text(
           joined(genreNames),

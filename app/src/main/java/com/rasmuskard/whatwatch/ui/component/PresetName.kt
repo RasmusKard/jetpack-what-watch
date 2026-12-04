@@ -38,7 +38,6 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.TitleKinds
 
 private const val GENRE_NAMES_SHOWN = 2
-private const val TENTHS = 10
 
 private val IconPlaceholder = Placeholder(1.em, 1.em, PlaceholderVerticalAlign.TextCenter)
 
@@ -109,7 +108,7 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
               .measure(
                   FilterIcon.Rating,
                   R.string.filters_rating,
-                  resources.boundsText(filters.ratingTenths) { "${it / TENTHS}.${it % TENTHS}" },
+                  resources.boundsText(filters.ratingTenths, ::ratingText),
                   R.string.preset_name_any_rating,
               )
               .takeIf { filters.ratingTenths != default.ratingTenths },
@@ -198,7 +197,7 @@ private fun nameText(parts: List<NamePart>, separator: String): NameText {
 }
 
 private fun Resources.genreList(filters: Filters, choice: GenreChoice): String? {
-  val names = Genre.entries.filter { filters.genres[it] == choice }.map { it.apiName }
+  val names = Genre.entries.filter { filters.genres[it] == choice }.map { getString(it.label) }
   if (names.isEmpty()) return null
   val shown = names.take(GENRE_NAMES_SHOWN).joinToString(getString(R.string.preset_name_separator))
   return if (names.size > GENRE_NAMES_SHOWN) {

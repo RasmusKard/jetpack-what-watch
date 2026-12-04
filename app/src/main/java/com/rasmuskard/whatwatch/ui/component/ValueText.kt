@@ -9,7 +9,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 
+private const val TENTHS_PER_POINT = 10.0
+
 private val Placeholder = Regex("""%(\d+)\$([^a-zA-Z%]*[a-zA-Z])""")
+
+/** A rating given in tenths, such as 75, with one decimal as the default locale writes it. */
+internal fun ratingText(tenths: Int): String = "%.1f".format(tenths / TENTHS_PER_POINT)
 
 /**
  * A filter value such as "5.0 or more": the numbers in a strong style and the words around them

@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -62,10 +63,14 @@ private fun GenreSummary(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+  val resources = LocalResources.current
   val description =
       stringResource(
           R.string.genre_picker_description,
-          spokenSelection(included.map { it.apiName }, excluded.map { it.apiName }),
+          spokenSelection(
+              included.map { resources.getString(it.label) },
+              excluded.map { resources.getString(it.label) },
+          ),
       )
   val anyGenre = included.isEmpty() && excluded.isEmpty()
   FilterValue(
@@ -93,12 +98,16 @@ private fun GenreLine(genres: List<Genre>, textDecoration: TextDecoration?) {
   val measurer = rememberTextMeasurer()
   val more = stringResource(R.string.genre_picker_more)
   val density = LocalDensity.current
+  val resources = LocalResources.current
   BoxWithConstraints {
     val shown =
         with(density) {
           val iconWidth = (FilterIconSize + Spacing.xxs).roundToPx()
           shownCount(
-              widths = genres.map { iconWidth + measurer.measure(it.apiName, style).size.width },
+              widths =
+                  genres.map {
+                    iconWidth + measurer.measure(resources.getString(it.label), style).size.width
+                  },
               gap = GenreGap.roundToPx(),
               maxWidth = constraints.maxWidth,
               moreWidth = { hidden -> measurer.measure(more.format(hidden), style).size.width },
@@ -126,7 +135,7 @@ private fun GenreName(genre: Genre, style: TextStyle, textDecoration: TextDecora
   ) {
     ValueIcon(genre.icon)
     Text(
-        genre.apiName,
+        stringResource(genre.label),
         style = style,
         textDecoration = textDecoration,
         maxLines = 1,

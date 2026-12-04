@@ -17,10 +17,11 @@ import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
 import com.rasmuskard.whatwatch.ui.component.RangeFilter
+import com.rasmuskard.whatwatch.ui.component.ratingText
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val RatingAxis = RangeAxis(values = 0..100, valueText = { "${it / 10}.${it % 10}" })
+private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
 private val YearAxis = RangeAxis(values = 1894..2026, valueText = Int::toString)
 
 @Composable
