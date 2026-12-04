@@ -36,12 +36,14 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Bounds
+import com.rasmuskard.whatwatch.data.FakeReleaseRepository
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.TitleKinds
+import com.rasmuskard.whatwatch.data.fakeRelease
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.colorsIn
 import com.rasmuskard.whatwatch.ui.component.POSTER_WALL_TAG
@@ -125,7 +127,8 @@ class FiltersScreenTest : FiltersScreenHarness() {
   fun `rolls the restored filters from launch in 1 press`() {
     val restored = Filters.Default.copy(kinds = TitleKinds.Shows, minVotes = 50_000)
     lastFilters.save(restored)
-    val restarted = FiltersViewModel(store, FakeTitleRepository(), lastFilters)
+    val restarted =
+        FiltersViewModel(store, FakeTitleRepository(), lastFilters, FakeReleaseRepository())
     composeTestRule.setContent {
       AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = restarted) }
     }
@@ -329,6 +332,21 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
     composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
     composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
+  }
+
+  @Test
+  fun `with a newer release, says which version is out, inside the safe area`() {
+    showScreenWith(FiltersUiState(newerRelease = fakeRelease("0.2.0")))
+
+    val line = composeTestRule.onNodeWithText("Version 0.2.0 is out").assertIsDisplayed()
+    assertFalse(line.isOutsideSafeArea())
+  }
+
+  @Test
+  fun `without a newer release, says nothing about versions`() {
+    showScreenWith(FiltersUiState(newerRelease = null))
+
+    composeTestRule.onNodeWithText("is out", substring = true).assertDoesNotExist()
   }
 
   private fun showScreenWith(state: FiltersUiState) {

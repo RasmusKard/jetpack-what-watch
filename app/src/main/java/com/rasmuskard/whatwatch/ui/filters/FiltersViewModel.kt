@@ -6,6 +6,8 @@ import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.LastFiltersStore
+import com.rasmuskard.whatwatch.data.Release
+import com.rasmuskard.whatwatch.data.ReleaseRepository
 import com.rasmuskard.whatwatch.data.TitleRepository
 import com.rasmuskard.whatwatch.data.getOrNull
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -25,6 +27,8 @@ data class FiltersUiState(
     val presets: List<FilterPreset> = emptyList(),
     /** How many titles match [filters]; null until known, and when it could not be fetched. */
     val matchCount: Int? = null,
+    /** The latest release when it is newer than this build; null when not, or not known. */
+    val newerRelease: Release? = null,
 ) {
   val canSavePreset: Boolean
     get() = filters != Filters.Default && presets.none { it.filters == filters }
@@ -37,6 +41,7 @@ constructor(
     private val presetStore: FilterPresetStore,
     private val titles: TitleRepository,
     private val lastFiltersStore: LastFiltersStore,
+    private val releases: ReleaseRepository,
 ) : ViewModel() {
   private val state =
       MutableStateFlow(
@@ -48,6 +53,10 @@ constructor(
   val uiState: StateFlow<FiltersUiState> = state.asStateFlow()
 
   init {
+    viewModelScope.launch {
+      val release = releases.newerRelease().getOrNull()
+      state.update { it.copy(newerRelease = release) }
+    }
     viewModelScope.launch {
       state
           .map { it.filters }
