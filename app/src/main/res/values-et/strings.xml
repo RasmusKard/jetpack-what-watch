@@ -93,11 +93,11 @@
         <item quantity="other">Filtritele vastab %1$,d filmi või sarja</item>
     </plurals>
     <string name="filters_no_match">Filtritele ei vasta midagi, muuda filtreid.</string>
-    <string name="presets_heading">Salvestatud valikud</string>
-    <string name="presets_save">Salvesta valik</string>
-    <string name="presets_empty">Salvestatud valikuid veel pole.</string>
-    <string name="preset_menu_heading">Salvestatud valik</string>
-    <string name="preset_delete">Kustuta valik</string>
+    <string name="presets_heading">Lemmikud</string>
+    <string name="presets_save">Lisa lemmikutesse</string>
+    <string name="presets_empty">Lemmikuid veel pole.</string>
+    <string name="preset_menu_heading">Lemmik</string>
+    <string name="preset_delete">Eemalda lemmikutest</string>
     <string name="preset_name_default">Vaikefiltrid</string>
     <string name="preset_name_separator">", "</string>
     <string name="preset_name_more">%1$s +%2$d</string>
