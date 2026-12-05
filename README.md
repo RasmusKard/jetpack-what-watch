@@ -12,7 +12,15 @@ Early development. What works:
 
 ## Build and run
 
-Needs a JDK and the Android SDK. Connect a TV or emulator with `adb`, then:
+Needs a JDK, the Android SDK and Node.js, at the version in [`.node-version`](.node-version).
+
+```bash
+npm start
+```
+
+It lists the devices `adb` sees and the emulators (AVDs) not yet running. Pick one: an AVD boots read-only, so nothing on it is kept after you close it. The debug build is then installed on it and opened.
+
+To do the same by hand on a device `adb` already sees:
 
 ```bash
 ./gradlew installDebug
