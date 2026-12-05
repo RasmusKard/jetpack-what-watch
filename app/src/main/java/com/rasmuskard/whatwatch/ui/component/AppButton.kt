@@ -150,7 +150,7 @@ internal fun FocusButton(
               .focusProperties { canFocus = enabled }
               .then(focusRing(interactionSource, look.shape)),
       onLongClick = onLongClick.takeIf { enabled },
-      scale = ButtonDefaults.scale(focusedScale = FOCUSED_SCALE),
+      scale = ButtonDefaults.scale(focusedScale = focusedScale()),
       shape = ButtonDefaults.shape(look.shape),
       colors =
           ButtonDefaults.colors(

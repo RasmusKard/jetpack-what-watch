@@ -18,7 +18,7 @@
             android:name=".ui.specimen.GenrePickerSpecimenActivity"
             android:exported="true" />
         <activity
-            android:name=".ui.specimen.VotesSliderSpecimenActivity"
+            android:name=".ui.specimen.VotesWheelSpecimenActivity"
             android:exported="true" />
         <activity
             android:name=".ui.specimen.RangeControlSpecimenActivity"

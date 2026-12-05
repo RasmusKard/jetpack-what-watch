@@ -11,16 +11,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTestConfig
-import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -42,6 +42,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -80,11 +81,11 @@ class RangeControlSpecimenTest {
 
     press(Key.DirectionCenter)
     press(Key.DirectionUp, times = 4)
-    wheel("Minimum 6.2").assertIsFocused()
+    composeTestRule.wheel("Minimum 6.2").assertIsFocused()
     press(Key.DirectionRight)
     press(Key.DirectionDown, times = 3)
 
-    wheel("Maximum 6.2").assertIsFocused()
+    composeTestRule.wheel("Maximum 6.2").assertIsFocused()
     assertEquals(listOf(61..62, 62..62), received)
     value("Rating, 6.2 only").assertIsDisplayed()
   }
@@ -95,23 +96,48 @@ class RangeControlSpecimenTest {
 
     press(Key.DirectionCenter)
     press(Key.DirectionDown, times = 3)
-    wheel("No minimum").assertIsFocused()
+    composeTestRule.wheel("No minimum").assertIsFocused()
     press(Key.DirectionRight)
     press(Key.DirectionUp, times = 3)
 
-    wheel("No maximum").assertIsFocused()
+    composeTestRule.wheel("No maximum").assertIsFocused()
     assertEquals(listOf(0..99, 0..100), received)
     value("Rating, Any").assertIsDisplayed()
   }
 
   @Test
-  fun `shows the values a press on each wheel reaches, higher above`() {
+  fun `keeps both rating wheels' bounds while each steps to its edge and back`() {
+    assertSteadyWheels(RatingFilter, 1..99)
+  }
+
+  @Test
+  fun `keeps both year wheels' bounds while each steps to its edge and back`() {
+    assertSteadyWheels(YearFilter, 1895..2025)
+  }
+
+  @Test
+  @Config(qualifiers = "+et")
+  fun `keeps both rating wheels' bounds at their edges in Estonian at 1_2`() {
+    assertSteadyWheels(RatingFilter, 1..99, fontScale = 1.2f)
+  }
+
+  @Test
+  @Config(qualifiers = "+et")
+  fun `keeps both year wheels' bounds at their edges in Estonian at 1_2`() {
+    assertSteadyWheels(YearFilter, 1895..2025, fontScale = 1.2f)
+  }
+
+  @Test
+  fun `shows a Minimum and a Maximum wheel with the values a press reaches, higher above`() {
     showSpecimen()
 
     press(Key.DirectionCenter)
 
-    assertEquals(listOf("5.1", "5.0", "4.9"), wheelTexts("Minimum 5.0"))
-    assertEquals(listOf("", "No maximum", "9.9"), wheelTexts("No maximum"))
+    assertEquals(listOf("5.1", "5.0", "4.9"), composeTestRule.wheelTexts("Minimum 5.0"))
+    assertEquals(listOf("", "No maximum", "9.9"), composeTestRule.wheelTexts("No maximum"))
+    listOf("Minimum", "Maximum", "Press center or back to close.").forEach {
+      composeTestRule.onNode(hasText(it) and hasAnyAncestor(isDialog())).assertIsDisplayed()
+    }
   }
 
   @Test
@@ -120,11 +146,11 @@ class RangeControlSpecimenTest {
 
     press(Key.DirectionCenter)
     press(Key.DirectionLeft)
-    wheel("Minimum 5.0").assertIsFocused()
+    composeTestRule.wheel("Minimum 5.0").assertIsFocused()
     press(Key.DirectionRight)
     press(Key.DirectionRight)
 
-    wheel("No maximum").assertIsFocused()
+    composeTestRule.wheel("No maximum").assertIsFocused()
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
   }
 
@@ -251,9 +277,8 @@ class RangeControlSpecimenTest {
       val screen = dialog().getBoundsInRoot()
       assertEquals(960f, screen.width.value, 1f)
       assertEquals(540f, screen.height.value, 1f)
-      val parts = composeTestRule.onAllNodes(hasAnyAncestor(isDialog()) and hasTextOrDescription)
-      parts.fetchSemanticsNodes().indices.forEach { index ->
-        if (parts[index].isOutsideSafeArea()) outside += "$restText dialog part $index"
+      composeTestRule.dialogPartsOutsideSafeArea().forEach {
+        outside += "$restText dialog part $it"
       }
       assertEquals(restText, closedBounds, rest.getBoundsInRoot())
       press(Key.DirectionCenter)
@@ -275,22 +300,49 @@ class RangeControlSpecimenTest {
     return received
   }
 
-  private fun showRange(start: IntRange): List<IntRange> {
+  private fun assertSteadyWheels(filter: RangeFilter, start: IntRange, fontScale: Float = 1.0f) {
+    val received = showRange(start, filter, fontScale)
+    press(Key.DirectionCenter)
+    val bounds = mutableListOf(composeTestRule.wheelBounds())
+    listOf(
+            Key.DirectionDown,
+            Key.DirectionUp,
+            Key.DirectionRight,
+            Key.DirectionUp,
+            Key.DirectionDown,
+        )
+        .forEach {
+          press(it)
+          bounds += composeTestRule.wheelBounds()
+        }
+
+    val axis = filter.axis.values
+    assertEquals(listOf(axis.first..start.last, start, start.first..axis.last, start), received)
+    assertEquals(bounds.toString(), 1, bounds.distinct().size)
+  }
+
+  private fun showRange(
+      start: IntRange,
+      filter: RangeFilter = RatingFilter,
+      fontScale: Float = 1.0f,
+  ): List<IntRange> {
     val received = mutableListOf<IntRange>()
     composeTestRule.setContent {
       val focus = remember { FocusRequester() }
       LaunchedEffect(Unit) { focus.requestFocus() }
       var range by remember { mutableStateOf(start) }
-      AppTheme {
-        RangeControl(
-            RangeFilter("Rating", FilterIcon.Rating, TenthsAxis),
-            range,
-            onRangeChange = {
-              received += it
-              range = it
-            },
-            Modifier.focusRequester(focus),
-        )
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+        AppTheme {
+          RangeControl(
+              filter,
+              range,
+              onRangeChange = {
+                received += it
+                range = it
+              },
+              Modifier.focusRequester(focus),
+          )
+        }
       }
     }
     return received
@@ -304,18 +356,9 @@ class RangeControlSpecimenTest {
 
   private fun value(spoken: String) = composeTestRule.onNode(hasContentDescription(spoken))
 
-  private fun wheel(spoken: String) = composeTestRule.onNode(hasContentDescription(spoken))
-
-  private fun wheelTexts(spoken: String): List<String> =
-      wheel(spoken).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text).orEmpty().map {
-        it.text
-      }
-
   private companion object {
-    val hasTextOrDescription =
-        SemanticsMatcher.keyIsDefined(SemanticsProperties.Text) or
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.ContentDescription)
-
     val TenthsAxis = RangeAxis(0..100) { "${it / 10}.${it % 10}" }
+    val RatingFilter = RangeFilter("Rating", FilterIcon.Rating, TenthsAxis)
+    val YearFilter = RangeFilter("Year", FilterIcon.Year, RangeAxis(1894..2026) { "$it" })
   }
 }

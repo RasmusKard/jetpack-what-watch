@@ -26,7 +26,6 @@ import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.TitleKinds
-import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.component.HalfSide
@@ -38,7 +37,8 @@ import com.rasmuskard.whatwatch.ui.component.ReelAny
 import com.rasmuskard.whatwatch.ui.component.ReelLook
 import com.rasmuskard.whatwatch.ui.component.ReelValue
 import com.rasmuskard.whatwatch.ui.component.TypeHalf
-import com.rasmuskard.whatwatch.ui.component.VotesSlider
+import com.rasmuskard.whatwatch.ui.component.VotesWheel
+import com.rasmuskard.whatwatch.ui.component.WheelWindow
 import com.rasmuskard.whatwatch.ui.component.ratingText
 import com.rasmuskard.whatwatch.ui.component.reelLines
 import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
@@ -50,6 +50,7 @@ private const val MAX_VOTES = 200_000
 private const val VOTES_STEP = 5_000
 private const val WIDEST_WHOLE_VOTES = 5
 
+private val VotesSteps = 0..MAX_VOTES step VOTES_STEP
 private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
 
 private val HalfWidth = 76.dp
@@ -192,13 +193,13 @@ private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifi
     if (any) ReelAny(words) else ReelValue(reelLines(template, listOf(number)))
   }
   if (dialog.isOpen) {
-    AppDialog(onClose = dialog::close, title = label) { sliderFocus ->
-      VotesSlider(
+    WheelWindow(label, FilterIcon.Votes, onClose = dialog::close) { wheelFocus ->
+      VotesWheel(
           votes,
           onVotesChange,
-          range = 0..MAX_VOTES,
-          step = VOTES_STEP,
-          modifier = Modifier.focusRequester(sliderFocus),
+          VotesSteps,
+          onClose = dialog::close,
+          Modifier.focusRequester(wheelFocus),
       )
     }
   }

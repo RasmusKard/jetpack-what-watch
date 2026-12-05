@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties.Text as TextKey
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -98,8 +100,8 @@ class FiltersScreenTest : FiltersScreenHarness() {
   fun `changes Votes and Type, then resets both in 12 presses`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter, Key.DirectionRight))
-    composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
+    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter, Key.DirectionUp))
+    composeTestRule.onNodeWithContentDescription("Minimum 10,000").assertIsFocused()
     press(listOf(Key.Back))
     composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").assertIsFocused()
     press(List(3) { Key.DirectionLeft } + Key.DirectionCenter)
@@ -202,16 +204,16 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `raises the votes minimum to 10,000 in 5 presses from Roll, and back returns to Votes`() {
+  fun `raises the votes minimum from 5,000 to 25,000 in 6 presses from Votes`() {
     showScreen()
+    composeTestRule.onNodeWithContentDescription("Votes, 5,000 votes or more").requestFocus()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
-    composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
-    press(listOf(Key.DirectionRight, Key.Back))
+    press(listOf(Key.DirectionCenter) + List(4) { Key.DirectionUp } + Key.DirectionCenter)
 
-    composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").assertIsFocused()
-    composeTestRule.onNodeWithText("10K").assertIsDisplayed()
-    assertEquals(10_000, viewModel.uiState.value.filters.minVotes)
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
+    composeTestRule.onNodeWithContentDescription("Votes, 25,000 votes or more").assertIsFocused()
+    composeTestRule.onNodeWithText("25K").assertIsDisplayed()
+    assertEquals(25_000, viewModel.uiState.value.filters.minVotes)
   }
 
   @Test
