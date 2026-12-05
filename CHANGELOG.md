@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.8.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.7.0...v0.8.0) (2026-12-05)
+
+
+### Features
+
+* Give the result page the screen's full safe area ([#142](https://github.com/RasmusKard/jetpack-what-watch/issues/142)) ([df0fab6](https://github.com/RasmusKard/jetpack-what-watch/commit/df0fab640b38d8bf391388decb26f70eb9887666))
+
+
+### Bug Fixes
+
+* Leave the result screen with one back press ([#140](https://github.com/RasmusKard/jetpack-what-watch/issues/140)) ([9d7ab32](https://github.com/RasmusKard/jetpack-what-watch/commit/9d7ab324bdef949e9139217996ecfb98f583ee66))
+
 ## [0.7.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.6.0...v0.7.0) (2026-12-05)
 
 
