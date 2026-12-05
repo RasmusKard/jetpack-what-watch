@@ -11,7 +11,7 @@ adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.<Activity>
 | Activity | Shows |
 |---|---|
 | `ThemeSpecimenActivity` | Every colour, colour role, text style, shape and spacing step by name, and the TV safe area edge |
-| `ComponentSpecimenActivity` | Each button kind, enabled and disabled, the Roll window, the chips and the genre chips. Focus starts on Roll. |
+| `ComponentSpecimenActivity` | Each button kind, enabled and disabled, the Roll window and the genre chips in each choice. Focus starts on Roll. |
 | `TitleTextSpecimenActivity` | A rolled title's name, facts, genres and plot, for a short, usual and long name and a title with no runtime, plot or genres |
 | `PosterSpecimenActivity` | A loaded poster, one with no URL and one whose image fails. The sample is bundled, so it needs no network. |
 | `GenrePickerSpecimenActivity` | The Genres reel with all 27 genres off, between two buttons. Centre opens the dialog. |

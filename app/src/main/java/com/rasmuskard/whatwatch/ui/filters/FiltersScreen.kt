@@ -93,6 +93,7 @@ fun FiltersScreen(
 ) {
   val filters = state.filters
   val canRoll = state.matchCount != 0
+  val matchCount = matchCountText(state.matchCount)
   val rollFocus = remember { FocusRequester() }
   val filtersFocus = remember { FocusRequester() }
   val presetsFocus = remember { FocusRequester() }
@@ -120,7 +121,7 @@ fun FiltersScreen(
         focusRoll = true
         actions.onInstallUpdate()
       }
-      FilterReels(filters, onFiltersChange, filtersFocus) {
+      FilterReels(filters, matchCount, onFiltersChange, filtersFocus) {
         Roll(
             onRoll,
             canRoll,
@@ -131,7 +132,7 @@ fun FiltersScreen(
                 },
         )
       }
-      MatchCount(state.matchCount)
+      Text(matchCount, style = MaterialTheme.typography.titleMedium)
       Presets(
           state,
           actions,
@@ -158,16 +159,12 @@ private fun Roll(onRoll: () -> Unit, enabled: Boolean, modifier: Modifier = Modi
 }
 
 @Composable
-private fun MatchCount(count: Int?) {
-  Text(
-      when (count) {
-        null -> ""
-        0 -> stringResource(R.string.filters_no_match)
-        else -> pluralStringResource(R.plurals.filters_match_count, count, count)
-      },
-      style = MaterialTheme.typography.titleMedium,
-  )
-}
+private fun matchCountText(count: Int?): String =
+    when (count) {
+      null -> ""
+      0 -> stringResource(R.string.filters_no_match)
+      else -> pluralStringResource(R.plurals.filters_match_count, count, count)
+    }
 
 @Composable
 private fun Presets(

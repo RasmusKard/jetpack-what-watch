@@ -7,15 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequesterModifierNode
 import androidx.compose.ui.focus.FocusTargetModifierNode
 import androidx.compose.ui.focus.Focusability
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.getFocusedRect
-import androidx.compose.ui.focus.requestFocus
-import androidx.compose.ui.focus.restoreFocusedChild
-import androidx.compose.ui.focus.saveFocusedChild
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -30,12 +25,9 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.ModifierNodeElement
-import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.requireLayoutCoordinates
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.relocation.BringIntoViewModifierNode
 import androidx.compose.ui.relocation.bringIntoView
 import androidx.compose.ui.semantics.ScrollAxisRange
@@ -54,30 +46,25 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 import kotlin.math.abs
 
 /**
- * Lays chips out in columns, [Spacing.md] apart, with every chip as wide as the widest one and as
- * many columns as fit. When the lines are taller than the space it has, it shows as many whole
- * lines as fit and moves by whole lines to show the focused chip. Left and right stop at the ends
- * of a line. Up and down move within a column and leave the group from its first and last line;
- * down from a column with no chip below also leaves the group. Focus comes back to the chip that
- * had it last. A screen reader reads the chips as one group and can scroll it by whole lines.
+ * Lays chips out in columns [Spacing.md] apart and lines [Spacing.sm] apart: as many columns as fit
+ * the widest chip, up to [maxColumns], stretched to fill the width it has. When the lines are
+ * taller than the space it has, it shows as many whole lines as fit and moves by whole lines to
+ * show the focused chip. Left and right stop at the ends of a line. Up and down move within a
+ * column and leave the group from its first and last line; down from a column with no chip below
+ * moves to the nearest chip in the last line. Focus comes back to the chip that had it last. A
+ * screen reader reads the chips as one group and can scroll it by whole lines.
  */
 @Composable
-fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun ChipGroup(
+    modifier: Modifier = Modifier,
+    maxColumns: Int = Int.MAX_VALUE,
+    content: @Composable () -> Unit,
+) {
   val chips = remember { ChipLines() }
   Layout(
       content,
       modifier
-          .semantics {
-            isTraversalGroup = true
-            if (chips.hiddenLines > 0) {
-              verticalScrollAxisRange =
-                  ScrollAxisRange(
-                      value = { chips.scroll.toFloat() },
-                      maxValue = { chips.maxScroll.toFloat() },
-                  )
-              scrollBy { _, y -> chips.scrollBy(y) }
-            }
-          }
+          .scrollableByLines(chips)
           .graphicsLayer {
             clip = true
             shape = ClipAround(chips.focusRoom)
@@ -86,19 +73,25 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
           .then(ColumnFocusElement(chips)),
   ) { measurables, constraints ->
     val gap = Spacing.md.roundToPx()
-    val chipWidth =
+    val widest =
         (measurables.maxOfOrNull { it.maxIntrinsicWidth(constraints.maxHeight) } ?: 0).coerceAtMost(
             constraints.maxWidth,
         )
+    val bounded = constraints.hasBoundedWidth
     val columns =
-        if (constraints.hasBoundedWidth) (constraints.maxWidth + gap) / (chipWidth + gap)
-        else measurables.size
+        (if (bounded) (constraints.maxWidth + gap) / (widest + gap) else measurables.size).coerceIn(
+            1,
+            maxColumns,
+        )
+    val chipWidth = if (bounded) (constraints.maxWidth - gap * (columns - 1)) / columns else widest
     val placeables = measurables.map { it.measure(Constraints.fixedWidth(chipWidth)) }
     val tallest = placeables.maxOfOrNull { it.height } ?: 0
     chips.focusRoom = Size(focusReach(chipWidth.toDp()).toPx(), focusReach(tallest.toDp()).toPx())
-    val lines = placeables.chunked(columns.coerceAtLeast(1))
+    val lines = placeables.chunked(columns)
     var y = 0
-    chips.tops = lines.map { line -> y.also { y += line.maxOf { it.height } + gap } }
+    chips.tops = lines.map { line ->
+      y.also { y += line.maxOf { it.height } + Spacing.sm.roundToPx() }
+    }
     chips.unscrolledRects = lines.flatMapIndexed { index, line ->
       line.mapIndexed { column, placeable ->
         IntRect(
@@ -119,6 +112,18 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         placeable.place(chips.unscrolledRects[index].topLeft - IntOffset(0, scroll))
       }
     }
+  }
+}
+
+private fun Modifier.scrollableByLines(chips: ChipLines) = semantics {
+  isTraversalGroup = true
+  if (chips.hiddenLines > 0) {
+    verticalScrollAxisRange =
+        ScrollAxisRange(
+            value = { chips.scroll.toFloat() },
+            maxValue = { chips.maxScroll.toFloat() },
+        )
+    scrollBy { _, y -> chips.scrollBy(y) }
   }
 }
 
@@ -165,12 +170,6 @@ private class ChipLines {
     }
   }
 
-  fun isAboveAGapInTheLastLine(focused: Offset): Boolean {
-    val chip = chipAt(focused) ?: return false
-    val below = unscrolledRects.filter { it.top > chip.top }
-    return below.isNotEmpty() && below.none { it.left == chip.left }
-  }
-
   private fun chipAt(focused: Offset) = unscrolledRects.firstOrNull {
     it.toRect().contains(focused + Offset(0f, scroll.toFloat()))
   }
@@ -186,11 +185,7 @@ private data class ColumnFocusElement(val chips: ChipLines) :
 }
 
 private class ColumnFocusNode(var chips: ChipLines) :
-    DelegatingNode(),
-    KeyInputModifierNode,
-    FocusRequesterModifierNode,
-    BringIntoViewModifierNode,
-    CompositionLocalConsumerModifierNode {
+    DelegatingNode(), KeyInputModifierNode, BringIntoViewModifierNode {
   private val group = delegate(FocusTargetModifierNode(Focusability.Never))
 
   override fun onPreKeyEvent(event: KeyEvent): Boolean {
@@ -200,7 +195,6 @@ private class ColumnFocusNode(var chips: ChipLines) :
         when (event.key) {
           Key.DirectionLeft,
           Key.DirectionRight -> chips.isLineEnd(focused, event.key)
-          Key.DirectionDown -> chips.isAboveAGapInTheLastLine(focused) && leaveDownwards()
           else -> false
         }
   }
@@ -217,14 +211,5 @@ private class ColumnFocusNode(var chips: ChipLines) :
     chips.reveal(bounds.center.y)
     val moved = (scroll - chips.scroll).toFloat()
     bringIntoView { bounds.translate(0f, moved) }
-  }
-
-  private fun leaveDownwards(): Boolean {
-    saveFocusedChild()
-    group.focusability = Focusability.Always
-    requestFocus()
-    if (!currentValueOf(LocalFocusManager).moveFocus(FocusDirection.Down)) restoreFocusedChild()
-    group.focusability = Focusability.Never
-    return true
   }
 }

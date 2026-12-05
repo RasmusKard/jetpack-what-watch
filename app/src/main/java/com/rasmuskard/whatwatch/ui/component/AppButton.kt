@@ -85,8 +85,8 @@ fun MainActionButton(
 }
 
 /**
- * A filter's value as one focus stop. A value [inEffect] narrows the roll and looks like a checked
- * chip; any other value, such as "Any", looks like a chip that is off.
+ * A filter's value as one focus stop. A value [inEffect] narrows the roll and has the window look;
+ * any other value, such as "Any", is an outline on no fill.
  */
 @Composable
 internal fun FilterValue(
@@ -96,14 +96,18 @@ internal fun FilterValue(
     onLongClick: (() -> Unit)? = null,
     content: @Composable RowScope.() -> Unit,
 ) {
-  val rest = (if (inEffect) ChipLook.Checked else ChipLook.Off).colors()
+  val colors = MaterialTheme.colorScheme
+  val rest =
+      if (inEffect)
+          RestLook(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
+      else RestLook(Color.Transparent, colors.onSurfaceVariant, colors.border)
   val look = ButtonLook(rest, MaterialTheme.shapes.small, ContentPadding)
   FocusButton(onClick, look, modifier, onLongClick, content)
 }
 
 @Composable
 @ReadOnlyComposable
-private fun ButtonKind.look(
+internal fun ButtonKind.look(
     padding: PaddingValues = ContentPadding,
     shape: Shape = ButtonShape,
 ): ButtonLook {

@@ -66,6 +66,7 @@
     <string name="genre_reel_excluded">%1$d välistatud</string>
     <string name="genre_picker_done">Valmis</string>
     <string name="genre_picker_clear">Lähtesta</string>
+    <string name="genre_picker_hint">OK-nupp valib žanri, teine vajutus välistab selle.</string>
     <string name="votes_any">Ükskõik mitu häält</string>
     <plurals name="votes_or_more">
         <item quantity="one">vähemalt %1$,d hääl</item>

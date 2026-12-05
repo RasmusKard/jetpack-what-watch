@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
@@ -58,21 +57,27 @@ private val HalfWidth = 76.dp
 /**
  * Every filter as a window in one row, all as tall as the tallest: Movies and TV shows as the two
  * halves of Type, then Rating, Year, Votes and Genres as reels, then [roll] as the last window.
- * [filtersFocus] focuses Movies.
+ * [filtersFocus] focuses Movies. The genre dialog shows [matchCount] in its heading.
  */
 @Composable
 internal fun FilterReels(
     filters: Filters,
+    matchCount: String,
     onFiltersChange: (Filters) -> Unit,
     filtersFocus: FocusRequester,
-    modifier: Modifier = Modifier,
     roll: @Composable RowScope.() -> Unit,
 ) {
   Row(
-      modifier.height(IntrinsicSize.Min),
+      Modifier.height(IntrinsicSize.Min),
       horizontalArrangement = Arrangement.spacedBy(Spacing.md),
   ) {
-    FilterWindows(filters, onFiltersChange, filtersFocus, Modifier.weight(1f).fillMaxHeight())
+    FilterWindows(
+        filters,
+        matchCount,
+        onFiltersChange,
+        filtersFocus,
+        Modifier.weight(1f).fillMaxHeight(),
+    )
     roll()
   }
 }
@@ -80,6 +85,7 @@ internal fun FilterReels(
 @Composable
 private fun FilterWindows(
     filters: Filters,
+    matchCount: String,
     onFiltersChange: (Filters) -> Unit,
     filtersFocus: FocusRequester,
     modifier: Modifier = Modifier,
@@ -117,8 +123,8 @@ private fun FilterWindows(
     )
     VotesReel(filters.minVotes, { onFiltersChange(filters.copy(minVotes = it)) }, reel)
     GenrePicker(
-        Genre.entries,
         filters.genres,
+        matchCount,
         onChoiceChange = { genre, choice -> onFiltersChange(filters.withGenre(genre, choice)) },
         onClear = { onFiltersChange(filters.copy(genres = emptyMap())) },
         modifier = reel,

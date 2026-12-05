@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Genre
@@ -29,8 +30,12 @@ fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(stringResource(R.string.specimen_button_above), onClick = {})
       GenrePicker(
-          Genre.entries,
           choices,
+          pluralStringResource(
+              R.plurals.filters_match_count,
+              SAMPLE_MATCH_COUNT,
+              SAMPLE_MATCH_COUNT,
+          ),
           onChoiceChange = { genre, choice -> choices = choices + (genre to choice) },
           onClear = { choices = emptyMap() },
           modifier = Modifier.focusRequester(focusRequester),
@@ -39,3 +44,5 @@ fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
     }
   }
 }
+
+private const val SAMPLE_MATCH_COUNT = 8402
