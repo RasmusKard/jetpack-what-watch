@@ -1,20 +1,20 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 
 const RECORDING = 'app/build/outputs/roborazzi/demo.png';
-const OUTPUT = 'docs/demo.gif';
-const WIDTH = 1920;
-const FPS = 25;
+const OUTPUT = 'build/demo.mp4';
 
 function main(): void {
   run('./gradlew', [':app:testDebugUnitTest', '-Pdemo', '--tests', 'com.rasmuskard.whatwatch.DemoVideoTest', '--rerun']);
-  run('ffmpeg', ['-v', 'error', '-y', '-i', RECORDING, '-vf', encodeFilter(), '-loop', '0', OUTPUT]);
+  mkdirSync(dirname(OUTPUT), { recursive: true });
+  run('ffmpeg', [
+    '-v', 'error', '-y', '-i', RECORDING,
+    '-vf', 'format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '18', '-tune', 'animation',
+    '-movflags', '+faststart', OUTPUT,
+  ]);
   console.log(`Wrote ${OUTPUT}`);
-}
-
-function encodeFilter(): string {
-  const palette = 'split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle';
-  return `fps=${FPS},scale=${WIDTH}:-1:flags=lanczos,${palette}`;
 }
 
 function run(command: string, args: string[]): void {
