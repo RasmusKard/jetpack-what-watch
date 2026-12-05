@@ -30,13 +30,13 @@ https://github.com/user-attachments/assets/5991545e-01b9-464f-af09-fc7b854ba2f9
 The app isn't in an app store. You install it once with the free Downloader app, and after that it updates itself.
 
 > [!TIP]
-> Downloader code: <kbd>6378868</kbd>
+> ### AFTVnews Downloader code: `6378868`
 
 1. **Install [Downloader by AFTVnews](https://play.google.com/store/apps/details?id=com.esaba.downloader) on the TV.** On Google TV you can also install it from your phone and pick your TV, if both use the same Google account.
 2. **Turn on developer mode.** Downloader can only install apps with it on.
    - **Google TV and Android TV**: <kbd>Settings</kbd> › <kbd>System</kbd> › <kbd>About</kbd>, then click <kbd>Android TV OS build</kbd> 7 times, until the TV says you are now a developer.
    - **Fire TV**: <kbd>Settings</kbd> › <kbd>My Fire TV</kbd> › <kbd>About</kbd>, then click the device's name repeatedly, until the TV says you are now a developer. Then go to <kbd>Settings</kbd> › <kbd>My Fire TV</kbd> › <kbd>Developer options</kbd> › <kbd>Install unknown apps</kbd> and turn it on for Downloader.
-3. **Enter the code.** Open Downloader and enter the downloader code listed above.
+3. **Enter the code: `6378868`** Open Downloader and enter the downloader code.
    - (Google TV and Android TV) **Allow Downloader.** The TV now says Downloader isn't allowed to install unknown apps. Choose <kbd>Settings</kbd>, turn on <kbd>Downloader</kbd>, then press <kbd>Back</kbd>. Fire TV skips this step.
 4. **Install.** Choose <kbd>Install</kbd>, then <kbd>Open</kbd>.
 
