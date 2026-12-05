@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui.result
 import com.rasmuskard.whatwatch.MainDispatcherRule
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
+import com.rasmuskard.whatwatch.data.BatchRequest
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.TitleId
@@ -31,11 +32,11 @@ class ResultViewModelTest {
         ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerUrl = null),
         viewModel.uiState.value.page,
     )
-    assertEquals(listOf(filters), repository.batchRequests)
+    assertEquals(listOf(BatchRequest(filters, emptySet())), repository.batchRequests)
   }
 
   @Test
-  fun `roll again serves the batch in order, then fetches the next batch`() {
+  fun `roll again serves the batch in order, then fetches the next batch without them`() {
     val first = List(3) { fakeTitle(it, plexUrl = "https://watch.plex.tv/movie/$it") }
     val second = listOf(fakeTitle(10, plexUrl = plexA))
     repository.respond(ApiResult.Success(first))
@@ -49,48 +50,36 @@ class ResultViewModelTest {
         }
 
     assertEquals((first + second).map { it.id }, shown)
-    assertEquals(listOf(filters, filters), repository.batchRequests)
-  }
-
-  @Test
-  fun `records each shown title once, in the order shown`() {
-    repository.respond(
-        ApiResult.Success(List(3) { fakeTitle(it, plexUrl = "https://watch.plex.tv/movie/$it") }),
-    )
-    val viewModel = ResultViewModel(filters, repository)
-
-    viewModel.rollAgain()
-    viewModel.rollAgain()
-
     assertEquals(
-        listOf(TitleId("tt0"), TitleId("tt1"), TitleId("tt2")),
-        repository.seenRequests,
+        listOf(
+            BatchRequest(filters, emptySet()),
+            BatchRequest(filters, setOf("tt0", "tt1", "tt2").map(::TitleId).toSet()),
+        ),
+        repository.batchRequests,
     )
   }
 
   @Test
-  fun `a repeated title is recorded and shown again, leaving exclusion to the server`() {
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
-    val viewModel = ResultViewModel(filters, repository)
+  fun `a new session leaves out none of the titles an earlier one showed`() {
+    viewModelWithBatch(2).rollAgain()
 
-    viewModel.rollAgain()
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexA))))
+    val next = ResultViewModel(filters, repository)
 
-    assertEquals(TitleId("tt1"), shownTitle(viewModel))
-    assertEquals(listOf(TitleId("tt1"), TitleId("tt1")), repository.seenRequests)
+    assertEquals(TitleId("tt0"), shownTitle(next))
+    assertEquals(BatchRequest(filters, emptySet()), repository.batchRequests.last())
   }
 
   @Test
-  fun `a failed recording is Failed with no link lookups and no shown title`() {
-    repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
-    repository.respondSeen(ApiResult.Failure(ApiError.RateLimited))
+  fun `asks for no more batches once 1000 titles are shown`() {
+    val viewModel = viewModelWithBatch(1000)
+    repeat(999) { viewModel.rollAgain() }
+    assertEquals(TitleId("tt999"), shownTitle(viewModel))
 
-    val viewModel = ResultViewModel(filters, repository)
+    viewModel.rollAgain()
 
-    assertEquals(ResultPage.Failed(ApiError.RateLimited), viewModel.uiState.value.page)
-    assertEquals(listOf(TitleId("tt1")), repository.seenRequests)
-    assertEquals(emptyList<TitleId>(), repository.plexRequests)
-    assertEquals(emptyList<TitleId>(), repository.trailerRequests)
+    assertEquals(ResultPage.SessionFull, viewModel.uiState.value.page)
+    assertEquals(1, repository.batchRequests.size)
   }
 
   @Test
@@ -250,26 +239,20 @@ class ResultViewModelTest {
   }
 
   @Test
-  fun `a second roll while the next recording is in flight is ignored`() {
-    repository.respond(
-        ApiResult.Success(List(3) { fakeTitle(it, plexUrl = "https://watch.plex.tv/movie/$it") }),
-    )
-    val viewModel = ResultViewModel(filters, repository)
-    assertEquals(TitleId("tt0"), shownTitle(viewModel))
+  fun `a second roll while the next batch loads is ignored`() {
+    val viewModel = viewModelWithBatch(1)
 
-    repository.holdSeen()
     viewModel.rollAgain()
     viewModel.rollAgain()
-    repository.releaseSeen()
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it + 1, plexUrl = plexA) }))
 
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
-    assertEquals(listOf(TitleId("tt0"), TitleId("tt1")), repository.seenRequests)
-    assertEquals(listOf(filters), repository.batchRequests)
+    assertEquals(2, repository.batchRequests.size)
 
     viewModel.rollAgain()
 
     assertEquals(TitleId("tt2"), shownTitle(viewModel))
-    assertEquals(listOf(filters), repository.batchRequests)
+    assertEquals(2, repository.batchRequests.size)
   }
 
   @Test
@@ -283,8 +266,7 @@ class ResultViewModelTest {
 
     assertEquals(listOf("tt1", "tt0", "tt0").map(::TitleId), back)
     assertEquals(listOf("tt1", "tt2", "tt2").map(::TitleId), forward)
-    assertEquals(listOf(filters), repository.batchRequests)
-    assertEquals(listOf("tt0", "tt1", "tt2").map(::TitleId), repository.seenRequests)
+    assertEquals(1, repository.batchRequests.size)
   }
 
   @Test
@@ -336,12 +318,11 @@ class ResultViewModelTest {
 
   @Test
   fun `a roll that lands while stepped back leaves the earlier title on screen`() {
-    val viewModel = viewModelWithBatch(2)
-    repository.holdSeen()
+    val viewModel = viewModelWithBatch(1)
     viewModel.rollAgain()
     viewModel.showPrevious()
 
-    repository.releaseSeen()
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
 
     assertEquals(TitleId("tt0"), shownTitle(viewModel))
     viewModel.showNext()
@@ -350,17 +331,16 @@ class ResultViewModelTest {
 
   @Test
   fun `roll again while stepped back during a roll shows that roll without starting another`() {
-    val viewModel = viewModelWithBatch(3)
-    repository.holdSeen()
+    val viewModel = viewModelWithBatch(1)
     viewModel.rollAgain()
     viewModel.showPrevious()
 
     viewModel.rollAgain()
     assertEquals(ResultPage.Loading, viewModel.uiState.value.page)
-    repository.releaseSeen()
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it + 1, plexUrl = plexA) }))
 
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
-    assertEquals(listOf("tt0", "tt1").map(::TitleId), repository.seenRequests)
+    assertEquals(2, repository.batchRequests.size)
   }
 
   private fun viewModelWithBatch(size: Int): ResultViewModel {

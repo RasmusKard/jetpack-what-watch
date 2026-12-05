@@ -14,6 +14,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -83,6 +84,8 @@ fun ResultRoute(
   val context = LocalContext.current
   var plexFailed by remember(state.index) { mutableStateOf(false) }
   var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
+  val latestOnChangeFilters by rememberUpdatedState(onChangeFilters)
+  if (state.last == ResultPage.SessionFull) LaunchedEffect(Unit) { latestOnChangeFilters() }
   ResultScreen(
       state = state,
       openedLink = openedLink,
@@ -232,7 +235,8 @@ private fun StatusPage(
   PageLayout(
       poster = {
         when (page) {
-          ResultPage.Loading -> PosterSlot(R.drawable.ic_roll_die, dashed = false)
+          ResultPage.Loading,
+          ResultPage.SessionFull -> PosterSlot(R.drawable.ic_roll_die, dashed = false)
           ResultPage.NoMatch -> PosterSlot(R.drawable.ic_roll_die, dashed = true)
           is ResultPage.Failed -> PosterSlot(R.drawable.ic_wifi_off, dashed = true)
         }
@@ -261,7 +265,8 @@ private fun StatusPage(
 private fun StatusDetails(page: ResultPage.Status) {
   Column {
     when (page) {
-      ResultPage.Loading -> {
+      ResultPage.Loading,
+      ResultPage.SessionFull -> {
         Headline(stringResource(R.string.loading_titles), MaterialTheme.typography.displayMedium)
         Spacer(Modifier.height(Spacing.md))
         TitleFactsPlaceholder()

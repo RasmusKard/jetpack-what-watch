@@ -31,7 +31,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(recordedRows()))
     server.enqueue(MockResponse().setBody("[]"))
 
-    val titles = repository.randomTitles(unfiltered).titles().sortedBy { it.id.value }
+    val titles = repository.randomTitles(unfiltered, emptySet()).titles().sortedBy { it.id.value }
 
     assertEquals(
         listOf(
@@ -80,7 +80,7 @@ class ApiTitleRepositoryTest {
   fun `first request asks for 20 rows above a random value`() = runTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
 
-    val titles = repository.randomTitles(unfiltered).titles()
+    val titles = repository.randomTitles(unfiltered, emptySet()).titles()
 
     val request = server.takeRequest()
     assertNull(request.getHeader("Authorization"))
@@ -100,7 +100,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 5)))
     server.enqueue(MockResponse().setBody(rows(ids = 5 until 20)))
 
-    val titles = repository.randomTitles(unfiltered).titles()
+    val titles = repository.randomTitles(unfiltered, emptySet()).titles()
 
     val first = takeRequestUrl()
     val second = takeRequestUrl()
@@ -116,7 +116,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 19)))
     server.enqueue(MockResponse().setBody(rows(ids = 19 until 21)))
 
-    val titles = repository.randomTitles(unfiltered).titles()
+    val titles = repository.randomTitles(unfiltered, emptySet()).titles()
 
     server.takeRequest()
     assertEquals("2", takeRequestUrl().queryParameter("limit"))
@@ -128,13 +128,13 @@ class ApiTitleRepositoryTest {
   fun `unbounded filters add nothing to the query`() = runTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
 
-    repository.randomTitles(unfiltered)
+    repository.randomTitles(unfiltered, emptySet())
 
     assertEquals(setOf("rnd", "order", "limit"), takeRequestUrl().queryParameterNames)
   }
 
   @Test
-  fun `both batch requests carry every filter`() = runTest {
+  fun `both batch requests carry every filter and leave out the excluded titles`() = runTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 5)))
     server.enqueue(MockResponse().setBody(rows(ids = 5 until 20)))
 
@@ -151,6 +151,7 @@ class ApiTitleRepositoryTest {
                     Genre.SciFi to GenreChoice.Included,
                 ),
         ),
+        excluding = setOf(TitleId("tt1"), TitleId("tt22")),
     )
 
     repeat(2) {
@@ -165,6 +166,7 @@ class ApiTitleRepositoryTest {
                   "numVotes=gte.5000",
                   "genres=ov.%7BDrama%2CSci-Fi%7D",
                   "genres=not.ov.%7BHorror%7D",
+                  "tconst=not.in.%28tt1%2Ctt22%29",
               )
               .sorted(),
           query
@@ -185,6 +187,7 @@ class ApiTitleRepositoryTest {
             ratingTenths = Bounds(min = null, max = 72),
             years = Bounds(min = 2001, max = null),
         ),
+        emptySet(),
     )
 
     val url = takeRequestUrl()
@@ -275,7 +278,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
     val credentials = FakeDeviceCredentials()
 
-    authenticated(credentials).randomTitles(unfiltered).titles()
+    authenticated(credentials).randomTitles(unfiltered, emptySet()).titles()
 
     val login = server.takeRequest()
     assertEquals("POST", login.method)
@@ -292,7 +295,9 @@ class ApiTitleRepositoryTest {
   fun `a stored token is sent without logging in`() = runTest {
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
 
-    authenticated(FakeDeviceCredentials(storedToken = "stored")).randomTitles(unfiltered).titles()
+    authenticated(FakeDeviceCredentials(storedToken = "stored"))
+        .randomTitles(unfiltered, emptySet())
+        .titles()
 
     val request = server.takeRequest()
     assertEquals("Bearer stored", request.getHeader("Authorization"))
@@ -300,47 +305,13 @@ class ApiTitleRepositoryTest {
   }
 
   @Test
-  fun `markSeen posts the title with duplicate suppression and the device token`() = runTest {
-    server.enqueue(MockResponse().setBody("[]"))
-
-    val result =
-        authenticated(FakeDeviceCredentials(storedToken = "jwt")).markSeen(TitleId("tt0111161"))
-
-    assertEquals(ApiResult.Success(Unit), result)
-    val request = server.takeRequest()
-    assertEquals("POST", request.method)
-    assertEquals("/watched", request.path)
-    assertEquals("""[{"tconst":"tt0111161"}]""", request.body.readUtf8())
-    assertEquals("resolution=ignore-duplicates", request.getHeader("Prefer"))
-    assertEquals("Bearer jwt", request.getHeader("Authorization"))
-    assertEquals(1, server.requestCount)
-  }
-
-  @Test
-  fun `markSeen without device credentials fails without a request`() = runTest {
-    assertEquals(ApiResult.Failure(ApiError.Unexpected), repository.markSeen(TitleId("tt0111161")))
-    assertEquals(0, server.requestCount)
-  }
-
-  @Test
   fun `a 401 on a title request logs in again and retries once`() = runTest {
     val credentials = enqueueExpiredTokenRenewal()
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
 
-    authenticated(credentials).randomTitles(unfiltered).titles()
+    authenticated(credentials).randomTitles(unfiltered, emptySet()).titles()
 
     assertEquals("GET", takeRenewedRetry(credentials).method)
-  }
-
-  @Test
-  fun `a 401 on a watched write logs in again and retries once`() = runTest {
-    val credentials = enqueueExpiredTokenRenewal()
-    server.enqueue(MockResponse().setBody("[]"))
-
-    val result = authenticated(credentials).markSeen(TitleId("tt0111161"))
-
-    assertEquals(ApiResult.Success(Unit), result)
-    assertEquals("/watched", takeRenewedRetry(credentials).path)
   }
 
   @Test
@@ -350,7 +321,8 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setResponseCode(401))
 
     val result =
-        authenticated(FakeDeviceCredentials(storedToken = "expired")).randomTitles(unfiltered)
+        authenticated(FakeDeviceCredentials(storedToken = "expired"))
+            .randomTitles(unfiltered, emptySet())
 
     assertEquals(ApiResult.Failure(ApiError.Unexpected), result)
     assertEquals(3, server.requestCount)
@@ -368,7 +340,7 @@ class ApiTitleRepositoryTest {
               }
         }
 
-    authenticated(ReplacedTokenCredentials()).randomTitles(unfiltered).titles()
+    authenticated(ReplacedTokenCredentials()).randomTitles(unfiltered, emptySet()).titles()
 
     assertEquals("Bearer expired", server.takeRequest().getHeader("Authorization"))
     assertEquals("Bearer replaced", server.takeRequest().getHeader("Authorization"))
@@ -381,7 +353,7 @@ class ApiTitleRepositoryTest {
 
     assertEquals(
         ApiResult.Failure(ApiError.RateLimited),
-        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered),
+        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered, emptySet()),
     )
   }
 
@@ -391,7 +363,7 @@ class ApiTitleRepositoryTest {
 
     assertEquals(
         ApiResult.Failure(ApiError.Unexpected),
-        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered),
+        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered, emptySet()),
     )
   }
 
@@ -403,7 +375,7 @@ class ApiTitleRepositoryTest {
 
     assertEquals(
         ApiResult.Failure(ApiError.Unreachable),
-        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered),
+        authenticated(FakeDeviceCredentials()).randomTitles(unfiltered, emptySet()),
     )
   }
 
@@ -432,7 +404,7 @@ class ApiTitleRepositoryTest {
         )
     val repository = authenticated(FakeDeviceCredentials(storedToken = "jwt"))
     server.enqueue(MockResponse().setBody(rows(ids = 0 until 20)))
-    repository.randomTitles(filters)
+    repository.randomTitles(filters, emptySet())
     val rolled = server.takeRequest().filterQuery()
     server.enqueue(MockResponse().setHeader("Content-Range", "0-199/20974"))
 
@@ -477,7 +449,7 @@ class ApiTitleRepositoryTest {
   private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
     responses.forEach(server::enqueue)
 
-    assertEquals(ApiResult.Failure(expected), repository.randomTitles(unfiltered))
+    assertEquals(ApiResult.Failure(expected), repository.randomTitles(unfiltered, emptySet()))
   }
 
   private val unfiltered =
@@ -526,7 +498,7 @@ class ApiTitleRepositoryTest {
     server.enqueue(MockResponse().setBody("[$unknown]"))
     server.enqueue(MockResponse().setBody("[]"))
 
-    val titles = repository.randomTitles(unfiltered).titles()
+    val titles = repository.randomTitles(unfiltered, emptySet()).titles()
 
     assertEquals(listOf(listOf(Genre.Drama, Genre.SciFi)), titles.map { it.genres })
   }

@@ -20,10 +20,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 
 interface TitleRepository {
-  /** Up to 20 random titles that match [filters], in random order. */
-  suspend fun randomTitles(filters: Filters): ApiResult<List<Title>>
+  /** Up to 20 random titles that match [filters] and are not in [excluding], in random order. */
+  suspend fun randomTitles(filters: Filters, excluding: Set<TitleId>): ApiResult<List<Title>>
 
-  /** How many titles match [filters] for this device, titles already shown here not counted. */
+  /** How many titles match [filters]. */
   suspend fun matchCount(filters: Filters): ApiResult<Int>
 
   /**
@@ -34,13 +34,6 @@ interface TitleRepository {
 
   /** Asks for a YouTube link to the trailer of the title [id]. Success with null means none. */
   suspend fun trailerUrl(id: TitleId): ApiResult<String?>
-
-  /**
-   * Records the title [id] as shown on this device, so the server leaves it out of later rolls.
-   * Must succeed before the title is shown. Fails with [ApiError.Unexpected] without device
-   * credentials.
-   */
-  suspend fun markSeen(id: TitleId): ApiResult<Unit>
 }
 
 class ApiTitleRepository
@@ -54,9 +47,12 @@ constructor(
 
   private val loginLock = Mutex()
 
-  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> = apiResult {
+  override suspend fun randomTitles(
+      filters: Filters,
+      excluding: Set<TitleId>,
+  ): ApiResult<List<Title>> = apiResult {
     val r = Random.nextDouble().toBigDecimal().toPlainString()
-    val titles = baseUrl.titles(filters)
+    val titles = baseUrl.titles(filters).excluding(excluding)
     val above = fetch(titles, "gt.$r", BATCH_SIZE)
     val missing = BATCH_SIZE - above.size
     val below =
@@ -76,23 +72,6 @@ constructor(
 
   override suspend fun trailerUrl(id: TitleId): ApiResult<String?> =
       titleLink("rpc/trailer_url", id)
-
-  override suspend fun markSeen(id: TitleId): ApiResult<Unit> {
-    if (credentials == null) return ApiResult.Failure(ApiError.Unexpected)
-    return apiResult {
-      val url = baseUrl.newBuilder().addPathSegment("watched").build()
-      val body = json.body(listOf(WatchedTitle(id)))
-      callAuthorized(Response::text) { token ->
-        Request.Builder()
-            .url(url)
-            .post(body)
-            .header("Prefer", "resolution=ignore-duplicates")
-            .bearer(token)
-            .build()
-      }
-      return@apiResult Unit
-    }
-  }
 
   private suspend fun titleLink(rpc: String, id: TitleId): ApiResult<String?> = apiResult {
     val url = baseUrl.newBuilder().addPathSegments(rpc).build()
@@ -166,8 +145,6 @@ private fun Response.total(): Int =
 
 @Serializable
 private data class DeviceLoginRequest(@SerialName("p_device_id") val deviceId: DeviceId)
-
-@Serializable private data class WatchedTitle(@SerialName("tconst") val id: TitleId)
 
 private inline fun <reified T> Json.body(value: T): RequestBody =
     encodeToString(value).toRequestBody(JsonMediaType)
