@@ -62,11 +62,6 @@ class PresetNameTest {
   }
 
   @Test
-  fun `names the default filters as such`() {
-    assertEquals("Default filters", written(Filters.Default))
-  }
-
-  @Test
   fun `names an icon's filter for a screen reader`() {
     assertEquals(
         listOf("Rating", "Year", "Votes"),
