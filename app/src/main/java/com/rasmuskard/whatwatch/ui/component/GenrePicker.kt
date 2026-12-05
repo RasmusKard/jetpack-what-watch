@@ -106,7 +106,7 @@ private fun GenreName(genre: Genre, choice: GenreChoice) {
       horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    GenreIcon(genre, choice, cut = colors.surface)
+    GenreIcon(genre, choice, backdrop = colors.surface)
     Text(
         stringResource(genre.label),
         style = MaterialTheme.typography.labelLarge,
@@ -138,7 +138,7 @@ private fun GenreCount(@StringRes heading: Int, genres: List<Genre>, choice: Gen
             horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-          lineGenres.forEach { GenreIcon(it, choice, cut = colors.surface) }
+          lineGenres.forEach { GenreIcon(it, choice, backdrop = colors.surface) }
           val isLast = line == (shown.size - 1) / GENRE_ICONS_PER_LINE
           if (isLast && shown.size < genres.size) {
             Text(

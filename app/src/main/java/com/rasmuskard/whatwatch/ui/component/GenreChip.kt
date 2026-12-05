@@ -59,7 +59,7 @@ fun GenreChip(
         stateDescription = spokenChoice
       },
   ) {
-    GenreIcon(genre, choice, cut = colors.background)
+    GenreIcon(genre, choice, backdrop = colors.background)
     Spacer(Modifier.width(Spacing.xs))
     Text(
         stringResource(genre.label),
@@ -70,11 +70,10 @@ fun GenreChip(
   }
 }
 
-/** [genre]'s icon: Apricot when included, slashed in [cut] when excluded, Heather otherwise. */
 @Composable
-internal fun GenreIcon(genre: Genre, choice: GenreChoice, cut: Color) {
+internal fun GenreIcon(genre: Genre, choice: GenreChoice, backdrop: Color) {
   CompositionLocalProvider(LocalContentColor provides genreInk(choice)) {
-    SlashableIcon(genre.icon, slashed = choice == GenreChoice.Excluded, cut = cut)
+    SlashableIcon(genre.icon, slashed = choice == GenreChoice.Excluded, cut = backdrop)
   }
 }
 

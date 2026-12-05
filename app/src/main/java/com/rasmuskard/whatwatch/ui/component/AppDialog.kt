@@ -74,7 +74,6 @@ fun AppDialog(
   AppDialog(onClose, header, modifier, options, content)
 }
 
-/** An [AppDialog] with [header] in place of the title row. */
 @Composable
 fun AppDialog(
     onClose: () -> Unit,
