@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
@@ -38,6 +39,7 @@ private const val DISABLED_CONTENT_ALPHA = 0.5f
 
 private val MainIconSize = 40.dp
 private val IconSize = 22.dp
+private val LargePadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)
 private val ContentPadding =
     PaddingValues(
         horizontal = Spacing.lg,
@@ -50,7 +52,10 @@ enum class ButtonKind {
   Destructive,
 }
 
-/** A disabled button cannot take focus, so the remote skips it. */
+/**
+ * A disabled button cannot take focus, so the remote skips it. [text] keeps to one line and ends in
+ * an ellipsis when the button is given less than its width.
+ */
 @Composable
 fun AppButton(
     text: String,
@@ -59,7 +64,7 @@ fun AppButton(
     enabled: Boolean = true,
     kind: ButtonKind = ButtonKind.Outline,
 ) {
-  FocusButton(onClick.takeIf { enabled }, kind.look(), modifier) { Text(text) }
+  FocusButton(onClick.takeIf { enabled }, kind.look(), modifier, content = label(text, icon = null))
 }
 
 /** An [AppButton] with [icon] before [text]. */
@@ -71,11 +76,27 @@ fun AppButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Outline,
 ) {
-  FocusButton(onClick, kind.look(), modifier) {
+  FocusButton(onClick, kind.look(), modifier, content = label(text, icon))
+}
+
+/** An [AppButton] 48 dp tall, with [icon] before [text]. */
+@Composable
+fun LargeButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: ButtonKind = ButtonKind.Outline,
+    @DrawableRes icon: Int? = null,
+) {
+  FocusButton(onClick, kind.look(LargePadding), modifier, content = label(text, icon))
+}
+
+private fun label(text: String, @DrawableRes icon: Int?): @Composable RowScope.() -> Unit = {
+  if (icon != null) {
     Icon(painterResource(icon), contentDescription = null, Modifier.size(IconSize))
     Spacer(Modifier.width(Spacing.xs))
-    Text(text)
   }
+  Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /**

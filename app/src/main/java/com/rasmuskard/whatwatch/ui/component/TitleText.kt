@@ -1,13 +1,22 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import android.icu.text.CompactDecimalFormat
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
@@ -15,109 +24,175 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleType
+import com.rasmuskard.whatwatch.ui.theme.AppTextStyles
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val MaxWidth = 600.dp
-private const val SHORT_NAME_MAX_LENGTH = 14
-private const val USUAL_NAME_MAX_LENGTH = 40
+private const val LONG_NAME_MIN_LENGTH = 31
 private const val NAME_MAX_LINES = 3
-private const val PLOT_MAX_LINES = 4
 private const val MINUTES_PER_HOUR = 60
-private const val NO_BREAK_SPACE = '\u00A0'
+private val FactGap = 40.dp
+private val FactValueHeight = 36.dp
+private val FactPlaceholderSize = DpSize(64.dp, 16.dp)
 
 /**
- * Shows [title] as one left-aligned column at most 600 dp wide: the name, then a line of short
- * facts (rating, year, type, runtime and votes), a line of genres, and the plot. The longer the
- * name, the smaller its display style. A missing runtime, plot or genre list leaves its part out.
- * The name is cut to three lines and the plot to four, each ending in an ellipsis. When [modifier]
- * limits the height, the plot loses lines first. A screen reader hears the facts as one sentence.
+ * Shows [title] as one left-aligned column: its type (Movie or TV show), the name, its facts
+ * (rating, year, runtime and votes) as captioned columns, its genres with their icons, and the
+ * plot. Names over 30 characters take a smaller style, and are cut to three lines. A missing
+ * runtime, plot or genre list leaves its part out. When [modifier] limits the height, the plot
+ * keeps only the lines that fit, ending in an ellipsis. A screen reader hears the facts as one
+ * sentence, then the genres as a list.
  */
 @Composable
 fun TitleText(title: Title, modifier: Modifier = Modifier) {
   val typography = MaterialTheme.typography
-  val colors = MaterialTheme.colorScheme
-  Column(modifier.widthIn(max = MaxWidth)) {
+  Column(modifier) {
+    QuietLine {
+      ValueIcon(title.type.icon)
+      Text(stringResource(title.type.label))
+    }
     Text(
         title.name,
-        style = nameStyle(title.name),
+        style =
+            if (title.name.length >= LONG_NAME_MIN_LENGTH) typography.displaySmall
+            else typography.displayMedium,
         maxLines = NAME_MAX_LINES,
         overflow = TextOverflow.Ellipsis,
     )
-    Spacer(Modifier.height(Spacing.xs))
+    Spacer(Modifier.height(Spacing.md))
     val spokenFacts = spokenFacts(title)
-    Text(
-        joined(
-            facts(title),
-            first = SpanStyle(color = colors.onSurface, fontWeight = FontWeight.SemiBold),
-        ),
-        modifier = Modifier.semantics { contentDescription = spokenFacts },
-        style = typography.bodyMedium,
-        color = colors.onSurfaceVariant,
+    Facts(
+        facts(title),
+        Modifier.semantics(mergeDescendants = true) { contentDescription = spokenFacts },
     )
     if (title.genres.isNotEmpty()) {
-      Spacer(Modifier.height(Spacing.xxs))
+      Spacer(Modifier.height(Spacing.sm))
       val resources = LocalResources.current
-      val genreNames = title.genres.map { resources.getString(it.label) }
-      val spokenGenres = genreNames.joinToString(", ")
-      Text(
-          joined(genreNames),
-          modifier = Modifier.semantics { contentDescription = spokenGenres },
-          style = typography.bodyMedium,
-          color = colors.onSurfaceVariant,
-      )
+      val spokenGenres = title.genres.joinToString(", ") { resources.getString(it.label) }
+      QuietLine(
+          Modifier.semantics(mergeDescendants = true) { contentDescription = spokenGenres },
+          gap = Spacing.md,
+      ) {
+        title.genres.forEach { genre ->
+          Row(
+              horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+              verticalAlignment = Alignment.CenterVertically,
+          ) {
+            ValueIcon(genre.icon)
+            Text(stringResource(genre.label))
+          }
+        }
+      }
     }
     title.plot?.let {
-      Spacer(Modifier.height(Spacing.lg))
+      Spacer(Modifier.height(Spacing.sm))
       Text(
           it,
           modifier = Modifier.weight(1f, fill = false),
           style = typography.bodyLarge,
-          maxLines = PLOT_MAX_LINES,
           overflow = TextOverflow.Ellipsis,
       )
     }
   }
 }
 
+/** The captions of [TitleText]'s facts over blank bars, for while no title is known yet. */
 @Composable
-@ReadOnlyComposable
-private fun nameStyle(name: String): TextStyle =
-    with(MaterialTheme.typography) {
-      when {
-        name.length <= SHORT_NAME_MAX_LENGTH -> displayLarge
-        name.length <= USUAL_NAME_MAX_LENGTH -> displayMedium
-        else -> displaySmall
-      }
-    }
+fun TitleFactsPlaceholder(modifier: Modifier = Modifier) {
+  val window = MaterialTheme.colorScheme.surfaceVariant
+  Facts(
+      FactCaptions.map { caption ->
+        Fact(caption) { Box(Modifier.size(FactPlaceholderSize).background(window, CircleShape)) }
+      },
+      modifier,
+  )
+}
+
+private val FactCaptions =
+    listOf(
+        R.string.title_fact_rating,
+        R.string.title_fact_year,
+        R.string.title_fact_runtime,
+        R.string.title_fact_votes,
+    )
+
+private class Fact(@StringRes val caption: Int, val value: @Composable () -> Unit)
 
 @Composable
-private fun facts(title: Title): List<String> {
+private fun Facts(facts: List<Fact>, modifier: Modifier = Modifier) {
+  Row(modifier, horizontalArrangement = Arrangement.spacedBy(FactGap)) {
+    facts.forEach { fact ->
+      Column {
+        Text(
+            stringResource(fact.caption),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            Modifier.heightIn(min = FactValueHeight),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          fact.value()
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun facts(title: Title): List<Fact> {
   val votes =
       CompactDecimalFormat.getInstance(
               LocalConfiguration.current.locales[0],
               CompactDecimalFormat.CompactStyle.SHORT,
           )
           .format(title.votes)
+  val runtime = title.runtimeMinutes?.let { runtime(it) }
   return listOfNotNull(
-      stringResource(R.string.title_rating, title.rating),
-      title.year.toString(),
-      stringResource(title.type.label),
-      title.runtimeMinutes?.let { runtime(it) },
-      pluralStringResource(R.plurals.title_votes_compact, title.votes, votes),
+      Fact(R.string.title_fact_rating) {
+        ValueIcon(FilterIcon.Rating.drawable)
+        FactValue(stringResource(R.string.title_rating, title.rating))
+      },
+      Fact(R.string.title_fact_year) { FactValue(title.year.toString()) },
+      runtime?.let { Fact(R.string.title_fact_runtime) { FactValue(it) } },
+      Fact(R.string.title_fact_votes) { FactValue(votes) },
   )
+}
+
+@Composable
+private fun FactValue(text: String) {
+  Text(text, style = AppTextStyles.factValue)
+}
+
+@Composable
+private fun QuietLine(
+    modifier: Modifier = Modifier,
+    gap: Dp = Spacing.xxs,
+    content: @Composable () -> Unit,
+) {
+  CompositionLocalProvider(
+      LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+      LocalTextStyle provides MaterialTheme.typography.titleSmall,
+  ) {
+    FlowRow(
+        modifier,
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+      content()
+    }
+  }
 }
 
 @Composable
@@ -132,20 +207,6 @@ private fun runtime(minutes: Int): String {
 }
 
 @Composable
-private fun joined(items: List<String>, first: SpanStyle = SpanStyle()): AnnotatedString {
-  val separator = stringResource(R.string.title_fact_separator)
-  val separatorStyle = SpanStyle(color = MaterialTheme.colorScheme.border)
-  return buildAnnotatedString {
-    items.forEachIndexed { index, item ->
-      if (index > 0) withStyle(separatorStyle) { append(separator) }
-      withStyle(if (index == 0) first else SpanStyle()) {
-        append(item.replace(' ', NO_BREAK_SPACE))
-      }
-    }
-  }
-}
-
-@Composable
 private fun spokenFacts(title: Title): String {
   val type = stringResource(title.type.label)
   val votes = pluralStringResource(R.plurals.votes, title.votes, title.votes)
@@ -154,13 +215,18 @@ private fun spokenFacts(title: Title): String {
   } ?: stringResource(R.string.title_facts_no_runtime, title.year, type, title.rating, votes)
 }
 
-internal val TitleType.label: Int
-  @StringRes
+private val TitleType.isShow: Boolean
   get() =
       when (this) {
-        TitleType.Movie -> R.string.title_type_movie
-        TitleType.TvSeries -> R.string.title_type_tv_series
-        TitleType.TvMovie -> R.string.title_type_tv_movie
-        TitleType.TvMiniSeries -> R.string.title_type_tv_mini_series
-        TitleType.TvSpecial -> R.string.title_type_tv_special
+        TitleType.TvSeries,
+        TitleType.TvMiniSeries -> true
+        TitleType.Movie,
+        TitleType.TvMovie,
+        TitleType.TvSpecial -> false
       }
+
+private val TitleType.label: Int
+  @StringRes get() = if (isShow) R.string.title_type_tv_show else R.string.title_type_movie
+
+private val TitleType.icon: Int
+  @DrawableRes get() = if (isShow) FilterIcon.Shows.drawable else FilterIcon.Movies.drawable

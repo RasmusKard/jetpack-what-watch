@@ -32,7 +32,11 @@ fun App(modifier: Modifier = Modifier) {
                 FiltersRoute(onRoll = { backStack.add(Route.Result(it)) })
               }
               entry<Route.Result> {
-                ResultRoute(it.filters, onWatchTrailer = { backStack.add(Route.Trailer(it)) })
+                ResultRoute(
+                    it.filters,
+                    onWatchTrailer = { backStack.add(Route.Trailer(it)) },
+                    onChangeFilters = { backStack.removeLastOrNull() },
+                )
               }
               entry<Route.Trailer> {
                 TrailerRoute(it.url, onDone = { backStack.removeLastOrNull() })

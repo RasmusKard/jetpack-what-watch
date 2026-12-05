@@ -8,10 +8,6 @@
     <string name="specimen_roll_again" translatable="false">Roll again</string>
     <string name="specimen_delete_preset" translatable="false">Delete preset</string>
     <string name="specimen_last_pressed" translatable="false">Last pressed: %1$s</string>
-    <string name="specimen_short_name" translatable="false">Short name</string>
-    <string name="specimen_usual_name" translatable="false">Usual name</string>
-    <string name="specimen_long_name" translatable="false">Long name</string>
-    <string name="specimen_missing_fields" translatable="false">Missing fields</string>
     <string name="specimen_genre_chip" translatable="false">Genre chip</string>
     <string name="specimen_poster_loaded" translatable="false">Loaded</string>
     <string name="specimen_poster_missing" translatable="false">No poster URL</string>

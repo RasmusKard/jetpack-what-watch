@@ -7,6 +7,8 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -20,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -29,35 +32,38 @@ class TitleTextSpecimenTest {
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
   @Test
-  fun `shows each sample's name, facts, genres and plot, leaving out what is missing`() {
+  fun `shows each sample's type, name, facts, genres and plot, leaving out what is missing`() {
     show()
 
-    val shown = eachSample { readTexts().drop(SAMPLES.size) }
-    assertEquals(SAMPLES.map { it.lines }, shown)
+    val shown = eachSample { readTexts().filterNot { it in BUTTONS } }
+    assertEquals(SAMPLES.map { listOf("Poster from TMDB") + it.lines + "Titles you rolled" }, shown)
   }
 
   @Test
   fun `reads each sample's facts to a screen reader as one sentence, then its genres`() {
     show()
 
-    val spoken = eachSample { readSpoken() }
+    val spoken = eachSample { sample ->
+      readSpoken().filterNot { it == "Poster of ${sample.lines[1]}" || it.startsWith("Press ") }
+    }
     assertEquals(SAMPLES.map { it.spoken }, spoken)
   }
 
   @Test
-  fun `sets a short name in displayLarge, a usual one in displayMedium and a long one in displaySmall`() {
+  fun `sets a name in displayMedium, and one over 30 characters in displaySmall`() {
     show()
 
     val sizes = eachSample {
-      composeTestRule.onNodeWithText(it.lines.first()).textLayout().layoutInput.style.fontSize
+      composeTestRule.onNodeWithText(it.lines[1]).textLayout().layoutInput.style.fontSize
     }
     assertEquals(
         listOf<TextUnit>(
-            AppTypography.displayLarge.fontSize,
+            AppTypography.displayMedium.fontSize,
             AppTypography.displayMedium.fontSize,
             AppTypography.displaySmall.fontSize,
+            AppTypography.displayMedium.fontSize,
         ),
-        sizes.take(3),
+        sizes,
     )
   }
 
@@ -71,15 +77,31 @@ class TitleTextSpecimenTest {
     assertEverySampleFits(1.2f)
   }
 
+  @Test
+  @Config(qualifiers = "+et")
+  fun `fits every sample whole inside the safe area in Estonian at font scale 1_2`() {
+    assertEverySampleFits(1.2f)
+  }
+
   private fun assertEverySampleFits(fontScale: Float) {
     show(fontScale)
 
-    val misfits = eachSample {
+    val misfits = eachSample { sample ->
       val texts = composeTestRule.onAllNodes(HAS_TEXT, useUnmergedTree = true)
+      val buttonsTop =
+          composeTestRule.onAllNodes(hasClickAction())[0].getUnclippedBoundsInRoot().top
       readTexts().filterIndexed { index, _ ->
         val node = texts[index]
         node.isOutsideSafeArea() || node.isCutByItsBox()
-      }
+      } +
+          listOfNotNull(
+              sample.lines.last().takeIf {
+                composeTestRule
+                    .onNodeWithText(it, useUnmergedTree = true)
+                    .getUnclippedBoundsInRoot()
+                    .bottom > buttonsTop
+              },
+          )
     }
     assertEquals(emptyList<String>(), misfits.flatten())
   }
@@ -94,8 +116,7 @@ class TitleTextSpecimenTest {
 
   private fun <T> eachSample(read: (Sample) -> T): List<T> = SAMPLES.mapIndexed { index, sample ->
     composeTestRule.onRoot().performKeyInput {
-      if (index > 0) pressKey(Key.DirectionRight)
-      pressKey(Key.DirectionCenter)
+      if (index > 0) pressKey(Key.DirectionDown)
     }
     read(sample)
   }
@@ -119,13 +140,21 @@ class TitleTextSpecimenTest {
 
   private companion object {
     val HAS_TEXT = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
+    val BUTTONS = setOf("Roll again", "Watch trailer", "Open in Plex")
+
+    fun facts(rating: String, year: String, runtime: String, votes: String) =
+        arrayOf("Rating", rating, "Year", year, "Runtime", runtime, "Votes", votes)
+
     val SAMPLES =
         listOf(
             Sample(
                 listOf(
+                    "Movie",
                     "Amazon Quest",
-                    "★ 6.0 · 1949 · Movie · 1h 15m · 52 votes",
-                    "Action · Adventure · Drama",
+                    *facts("6.0", "1949", "1h 15m", "52"),
+                    "Action",
+                    "Adventure",
+                    "Drama",
                     "Thomas Dekker is a diamond cutter attempting to reclaim his right to a portion " +
                         "of a rubber empire in the early part of the twentieth century. Tom travels " +
                         "to Brazil to uncover the fate of his father and along the way meets " +
@@ -140,8 +169,9 @@ class TitleTextSpecimenTest {
             ),
             Sample(
                 listOf(
+                    "Movie",
                     "The Shawshank Redemption",
-                    "★ 9.3 · 1994 · Movie · 2h 22m · 3.1M votes",
+                    *facts("9.3", "1994", "2h 22m", "3.1M"),
                     "Drama",
                     "A banker sentenced to life for a murder he says he did not commit befriends " +
                         "a fellow prisoner over two decades.",
@@ -150,9 +180,11 @@ class TitleTextSpecimenTest {
             ),
             Sample(
                 listOf(
+                    "Movie",
                     "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb",
-                    "★ 8.4 · 1964 · Movie · 1h 35m · 550K votes",
-                    "Comedy · War",
+                    *facts("8.4", "1964", "1h 35m", "550K"),
+                    "Comedy",
+                    "War",
                     "A general who has lost his mind orders a nuclear strike on the Soviet Union, " +
                         "and the President, his advisers and a British officer try to call the " +
                         "bombers back before the world ends.",
@@ -161,10 +193,16 @@ class TitleTextSpecimenTest {
             ),
             Sample(
                 listOf(
+                    "TV show",
                     "Severnyy sfinks",
-                    "★ 7.7 · 2003 · TV series · 11 votes",
+                    "Rating",
+                    "7.7",
+                    "Year",
+                    "2003",
+                    "Votes",
+                    "11",
                 ),
-                listOf("2003 TV series. Rated 7.7 from 11 votes."),
+                listOf("2003 TV show. Rated 7.7 from 11 votes."),
             ),
         )
   }

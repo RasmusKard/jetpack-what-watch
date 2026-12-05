@@ -10,25 +10,23 @@
     </plurals>
     <string name="title_facts">%1$d %2$s, %3$d min. Rated %4$.1f from %5$s.</string>
     <string name="title_facts_no_runtime">%1$d %2$s. Rated %3$.1f from %4$s.</string>
-    <string name="title_rating">★ %1$.1f</string>
+    <string name="title_rating">%1$.1f</string>
     <string name="title_runtime_minutes">%1$dm</string>
     <string name="title_runtime_hours">%1$dh</string>
     <string name="title_runtime_hours_minutes">%1$dh %2$dm</string>
-    <plurals name="title_votes_compact">
-        <item quantity="one">%1$s vote</item>
-        <item quantity="other">%1$s votes</item>
-    </plurals>
-    <string name="title_fact_separator">"\u00A0· "</string>
+    <string name="title_fact_rating">Rating</string>
+    <string name="title_fact_year">Year</string>
+    <string name="title_fact_runtime">Runtime</string>
+    <string name="title_fact_votes">Votes</string>
     <string name="genre_choice_off">Off</string>
     <string name="genre_choice_included">Included</string>
     <string name="genre_choice_excluded">Excluded</string>
     <string name="title_type_movie">Movie</string>
-    <string name="title_type_tv_series">TV series</string>
-    <string name="title_type_tv_movie">TV movie</string>
-    <string name="title_type_tv_mini_series">TV mini-series</string>
-    <string name="title_type_tv_special">TV special</string>
-    <string name="problem_unreachable">The title server cannot be reached. Check the TV\'s internet connection.</string>
-    <string name="problem_rate_limited">The title server is getting too many requests. Wait a minute.</string>
+    <string name="title_type_tv_show">TV show</string>
+    <string name="problem_unreachable">The title server cannot be reached.</string>
+    <string name="problem_unreachable_advice">Check the TV’s internet connection.</string>
+    <string name="problem_rate_limited">The title server is getting too many requests.</string>
+    <string name="problem_rate_limited_advice">Wait a minute.</string>
     <string name="problem_unexpected">The title server sent an answer the app cannot read.</string>
     <string name="poster_from_tmdb">Poster from TMDB</string>
     <string name="genre_action">Action</string>
@@ -140,8 +138,10 @@
     <string name="trailer_player">Trailer. Press center to pause or play, left or right to skip 10 seconds.</string>
     <string name="result_open_in_plex">Open in Plex</string>
     <string name="result_no_plex_app">No app on this TV can open Plex links.</string>
-    <string name="result_no_match">No title matches these filters. Press back to change them.</string>
+    <string name="result_no_match">No title matches these filters.</string>
     <string name="result_try_again">Try again</string>
-    <string name="result_previous">Press left for the title you rolled before</string>
-    <string name="result_next">Press right for the title you rolled after</string>
+    <string name="result_change_filters">Change filters</string>
+    <string name="result_previous">Press up for the title you rolled before</string>
+    <string name="result_next">Press down for the title you rolled after</string>
+    <string name="result_history">Titles you rolled</string>
 </resources>
