@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.8.0...v0.9.0) (2026-12-05)
+
+
+### Features
+
+* Label the busy update button Installing ([#143](https://github.com/RasmusKard/jetpack-what-watch/issues/143)) ([6314018](https://github.com/RasmusKard/jetpack-what-watch/commit/6314018054aa80a571e1b7b93d5213d5cceefe1a))
+* Show cached trailers without a lookup ([#145](https://github.com/RasmusKard/jetpack-what-watch/issues/145)) ([968ac6c](https://github.com/RasmusKard/jetpack-what-watch/commit/968ac6ca051c68b002c9b4847039c3fd4eefedf4))
+
 ## [0.8.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.7.0...v0.8.0) (2026-12-05)
 
 
