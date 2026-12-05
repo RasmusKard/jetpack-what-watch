@@ -34,10 +34,6 @@ The app isn't in an app store. You install it once with the free Downloader app,
 
 ### Updates
 
-When a new version is out, the top of the filters screen shows <kbd>Update to X.Y.Z</kbd>. It lists what's new, and <kbd>Install update</kbd> downloads it.
-
-- **First update only.** The TV says it isn't allowed to install apps from this source. Choose <kbd>Settings</kbd> and turn it on for what.watch. The update then continues.
-- **Confirm.** When the TV asks "Do you want to update this app?", Cancel is selected. Press <kbd>Left</kbd>, then <kbd>Center</kbd> for Update.
-- **Reopen.** The app closes after the update. Open it again. After the first update the TV stays on the settings page: press <kbd>Home</kbd> first.
+The app checks for a new version each time it starts. When one is out, the filters screen shows an <kbd>Update to X.Y.Z</kbd> button that installs it.
 
 To build the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
