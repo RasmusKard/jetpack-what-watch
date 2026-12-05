@@ -338,6 +338,16 @@ class ResultScreenTest {
   }
 
   @Test
+  fun `leaves back to the navigation instead of moving focus off the buttons`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexUrl))))
+    showScreen()
+
+    press(Key.Back)
+
+    composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
   fun `up and down never move focus between the buttons`() {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
     showPlexTitle()

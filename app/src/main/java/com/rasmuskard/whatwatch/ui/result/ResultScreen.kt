@@ -2,7 +2,6 @@ package com.rasmuskard.whatwatch.ui.result
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -123,18 +122,16 @@ fun ResultScreen(
     modifier: Modifier = Modifier,
 ) {
   ScreenFrame(
-      modifier
-          .onPreviewKeyEvent { event ->
-            val step =
-                when (event.key) {
-                  Key.DirectionUp -> actions.onPrevious
-                  Key.DirectionDown -> actions.onNext
-                  else -> return@onPreviewKeyEvent false
-                }
-            if (event.type == KeyEventType.KeyDown) step()
-            true
-          }
-          .focusable(),
+      modifier.onPreviewKeyEvent { event ->
+        val step =
+            when (event.key) {
+              Key.DirectionUp -> actions.onPrevious
+              Key.DirectionDown -> actions.onNext
+              else -> return@onPreviewKeyEvent false
+            }
+        if (event.type == KeyEventType.KeyDown) step()
+        true
+      },
   ) {
     key(state.index) {
       Page(state.page, openedLink, plexFailed, actions) { History(state) }
