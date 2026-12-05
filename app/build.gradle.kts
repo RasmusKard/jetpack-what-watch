@@ -88,7 +88,7 @@ android {
     unitTests.all {
       it.systemProperty("liveApi", providers.gradleProperty("liveApi").isPresent)
       it.systemProperty("roborazzi.test.record", demo)
-      if (demo) it.maxHeapSize = "4g"
+      if (demo) it.maxHeapSize = "8g"
     }
   }
 }
