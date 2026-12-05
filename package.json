@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc && node --test"
+    "check": "tsc && node --test",
+    "start": "node scripts/device/start.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
