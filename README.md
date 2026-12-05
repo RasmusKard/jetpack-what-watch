@@ -4,7 +4,11 @@ A TV app for when nobody can pick what to watch. Set filters, press Roll, and ge
 
 
 
-https://github.com/user-attachments/assets/5991545e-01b9-464f-af09-fc7b854ba2f9
+
+
+https://github.com/user-attachments/assets/5c96e8f6-6661-4ef4-99da-13642f44ed37
+
+
 
 
 
