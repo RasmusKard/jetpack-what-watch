@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.PackageInstaller
+import android.os.Build
 import androidx.core.app.PendingIntentCompat
 import androidx.core.content.IntentCompat
 import com.rasmuskard.whatwatch.data.ApiResult
@@ -34,8 +35,9 @@ enum class InstallState {
 }
 
 /**
- * Checks on request whether a newer release is out, and installs it on request. Android shows its
- * own confirm dialog and stops the app when the install succeeds.
+ * Checks on request whether a newer release is out, and installs it on request. Android stops the
+ * app when the install succeeds. From Android 12 the install asks for no confirmation where Android
+ * allows that; otherwise Android shows its own confirm dialog.
  */
 class AppUpdater(
     private val context: Context,
@@ -98,6 +100,9 @@ class AppUpdater(
   private fun downloadAndCommit(apkUrl: HttpUrl) {
     val installer = context.packageManager.packageInstaller
     val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+    }
     installer.openSession(installer.createSession(params)).use { session ->
       try {
         download(apkUrl, session)
