@@ -11,7 +11,7 @@ import androidx.tv.material3.Text
 
 private const val TENTHS_PER_POINT = 10.0
 
-private val Placeholder = Regex("""%(\d+)\$([^a-zA-Z%]*[a-zA-Z])""")
+internal val TemplatePlaceholder = Regex("""%(\d+)\$([^a-zA-Z%]*[a-zA-Z])""")
 
 /** A rating given in tenths, such as 75, with one decimal as the default locale writes it. */
 internal fun ratingText(tenths: Int): String = "%.1f".format(tenths / TENTHS_PER_POINT)
@@ -39,7 +39,7 @@ internal fun valueText(template: String, vararg args: Any): AnnotatedString {
 private fun quietAround(template: String, args: Array<out Any>, quiet: SpanStyle) =
     buildAnnotatedString {
       var end = 0
-      Placeholder.findAll(template).forEach { match ->
+      TemplatePlaceholder.findAll(template).forEach { match ->
         withStyle(quiet) { append(template.substring(end, match.range.first)) }
         val (position, conversion) = match.destructured
         append("%$conversion".format(args[position.toInt() - 1]))

@@ -2,14 +2,18 @@ package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
@@ -23,14 +27,19 @@ import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.rasmuskard.whatwatch.ui.theme.AppTextStyles
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val DISABLED_CONTAINER_ALPHA = 0.4f
 private const val DISABLED_CONTENT_ALPHA = 0.5f
 
-private val MainIconSize = 28.dp
-private val MainContentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)
+private val MainIconSize = 40.dp
+private val ContentPadding =
+    PaddingValues(
+        horizontal = Spacing.lg,
+        vertical = ButtonDefaults.ContentPadding.calculateTopPadding(),
+    )
 
 enum class ButtonKind {
   Main,
@@ -51,8 +60,8 @@ fun AppButton(
 }
 
 /**
- * Fills the width it is given, with [icon] and [text] centred. Like [AppButton], it cannot take
- * focus while disabled.
+ * The screen's main action as a window: [icon] above [text], centred in the size it is given. Like
+ * [AppButton], it cannot take focus while disabled.
  */
 @Composable
 fun MainActionButton(
@@ -62,12 +71,16 @@ fun MainActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-  FocusButton(onClick.takeIf { enabled }, ButtonKind.Main.look(MainContentPadding), modifier) {
-    Spacer(Modifier.weight(1f))
-    Icon(painterResource(icon), contentDescription = null, Modifier.size(MainIconSize))
-    Spacer(Modifier.width(Spacing.xs))
-    Text(text, style = MaterialTheme.typography.titleLarge)
-    Spacer(Modifier.weight(1f))
+  val look = ButtonKind.Main.look(PaddingValues(), MaterialTheme.shapes.large)
+  FocusButton(onClick.takeIf { enabled }, look, modifier.height(IntrinsicSize.Min)) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Icon(painterResource(icon), contentDescription = null, Modifier.size(MainIconSize))
+      Text(text, style = AppTextStyles.roll)
+    }
   }
 }
 
@@ -84,13 +97,16 @@ internal fun FilterValue(
     content: @Composable RowScope.() -> Unit,
 ) {
   val rest = (if (inEffect) ChipLook.Checked else ChipLook.Off).colors()
-  val look = ButtonLook(rest, MaterialTheme.shapes.small, ButtonDefaults.ContentPadding)
+  val look = ButtonLook(rest, MaterialTheme.shapes.small, ContentPadding)
   FocusButton(onClick, look, modifier, onLongClick, content)
 }
 
 @Composable
 @ReadOnlyComposable
-private fun ButtonKind.look(padding: PaddingValues = ButtonDefaults.ContentPadding): ButtonLook {
+private fun ButtonKind.look(
+    padding: PaddingValues = ContentPadding,
+    shape: Shape = ButtonShape,
+): ButtonLook {
   val colors = MaterialTheme.colorScheme
   val rest =
       when (this) {
@@ -99,14 +115,14 @@ private fun ButtonKind.look(padding: PaddingValues = ButtonDefaults.ContentPaddi
         ButtonKind.Outline -> RestLook(Color.Transparent, colors.onBackground, colors.border)
         ButtonKind.Destructive -> RestLook(Color.Transparent, colors.error, colors.error)
       }
-  return ButtonLook(rest, ButtonShape, padding)
+  return ButtonLook(rest, shape, padding)
 }
 
-private class ButtonLook(val rest: RestLook, val shape: Shape, val padding: PaddingValues)
+internal class ButtonLook(val rest: RestLook, val shape: Shape, val padding: PaddingValues)
 
 /** A null [onClick] disables the button: it takes the disabled look and cannot take focus. */
 @Composable
-private fun FocusButton(
+internal fun FocusButton(
     onClick: (() -> Unit)?,
     look: ButtonLook,
     modifier: Modifier = Modifier,

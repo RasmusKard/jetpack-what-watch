@@ -62,6 +62,8 @@
     <string name="genre_picker_excluded">välistatud %1$s</string>
     <string name="genre_picker_both">%1$s, %2$s</string>
     <string name="genre_picker_description">Žanrid: %1$s</string>
+    <string name="genre_reel_included">%1$d valitud</string>
+    <string name="genre_reel_excluded">%1$d välistatud</string>
     <string name="genre_picker_done">Valmis</string>
     <string name="genre_picker_clear">Lähtesta</string>
     <string name="votes_any">Ükskõik mitu häält</string>
@@ -72,6 +74,8 @@
     <string name="range_any">Kõik</string>
     <string name="range_at_least">alates %1$s</string>
     <string name="range_at_most">kuni %1$s</string>
+    <string name="range_or_later">alates %1$s</string>
+    <string name="range_or_earlier">kuni %1$s</string>
     <string name="range_between">%1$s kuni %2$s</string>
     <string name="range_only">ainult %1$s</string>
     <string name="range_spoken">%1$s, %2$s</string>
@@ -79,7 +83,6 @@
     <string name="range_no_maximum">Ülempiir puudub</string>
     <string name="range_minimum">Alampiir %1$s</string>
     <string name="range_maximum">Ülempiir %1$s</string>
-    <string name="filters_type">Tüüp</string>
     <string name="filters_movies">Filmid</string>
     <string name="filters_tv_shows">Sarjad</string>
     <string name="filters_rating">Reiting</string>

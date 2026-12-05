@@ -1,24 +1,23 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import android.icu.text.ListFormatter
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -26,15 +25,16 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val GenreGap = Spacing.sm
+private const val NAMED_GENRES_MAX = 5
+private const val GENRE_ICONS_MAX = 8
+private const val GENRE_ICONS_PER_LINE = 4
 
 /**
- * The genre filter: one focus stop that names the included genres on one line and the excluded
- * genres, struck through, on the line below, each with its icon. A line names as many genres as fit
- * and counts the rest, such as "+3". A centre press opens a dialog with a [GenreChip] for each of
- * [genres], in that order; "Done" or back closes it, and "Clear" calls [onClear] to turn every
- * genre off. A genre missing from [choices] is off. A screen reader hears the whole selection in
- * words.
+ * The genre filter: a [Reel] that lists the included genres, each with its icon, then the excluded
+ * ones with their icons slashed. Past [NAMED_GENRES_MAX] genres it counts each group instead and
+ * shows only their icons. A centre press opens a dialog with a [GenreChip] for each of [genres], in
+ * that order; "Done" or back closes it, and "Clear" calls [onClear] to turn every genre off. A
+ * genre missing from [choices] is off. A screen reader hears the whole selection in words.
  */
 @Composable
 fun GenrePicker(
@@ -45,7 +45,7 @@ fun GenrePicker(
     modifier: Modifier = Modifier,
 ) {
   val dialog = rememberDialogLauncher()
-  GenreSummary(
+  GenreReel(
       included = genres.filter { choices[it] == GenreChoice.Included },
       excluded = genres.filter { choices[it] == GenreChoice.Excluded },
       onClick = dialog::open,
@@ -57,7 +57,7 @@ fun GenrePicker(
 }
 
 @Composable
-private fun GenreSummary(
+private fun GenreReel(
     included: List<Genre>,
     excluded: List<Genre>,
     onClick: () -> Unit,
@@ -73,92 +73,97 @@ private fun GenreSummary(
           ),
       )
   val anyGenre = included.isEmpty() && excluded.isEmpty()
-  FilterValue(
+  Reel(
+      ReelLook(stringResource(R.string.filters_genres), FilterIcon.Genres, inEffect = !anyGenre),
       onClick,
-      inEffect = !anyGenre,
       modifier.semantics { contentDescription = description },
   ) {
-    if (anyGenre) {
-      ValueIcon(FilterIcon.AnyGenre.drawable)
-      Spacer(Modifier.width(Spacing.xs))
-      ValueText(valueText(stringResource(R.string.genre_picker_any)))
-    } else {
-      Column(verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-        GenreLine(included, textDecoration = null)
-        GenreLine(excluded, TextDecoration.LineThrough)
-      }
-    }
-  }
-}
-
-@Composable
-private fun GenreLine(genres: List<Genre>, textDecoration: TextDecoration?) {
-  if (genres.isEmpty()) return
-  val style = MaterialTheme.typography.labelLarge
-  val measurer = rememberTextMeasurer()
-  val more = stringResource(R.string.genre_picker_more)
-  val density = LocalDensity.current
-  val resources = LocalResources.current
-  BoxWithConstraints {
-    val shown =
-        with(density) {
-          val iconWidth = (FilterIconSize + Spacing.xxs).roundToPx()
-          shownCount(
-              widths =
-                  genres.map {
-                    iconWidth + measurer.measure(resources.getString(it.label), style).size.width
-                  },
-              gap = GenreGap.roundToPx(),
-              maxWidth = constraints.maxWidth,
-              moreWidth = { hidden -> measurer.measure(more.format(hidden), style).size.width },
-          )
+    when {
+      anyGenre -> ReelAny(stringResource(R.string.genre_picker_any))
+      included.size + excluded.size <= NAMED_GENRES_MAX -> {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+          included.forEach { GenreName(it, GenreChoice.Included) }
+          excluded.forEach { GenreName(it, GenreChoice.Excluded) }
         }
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(GenreGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      genres.take(shown).forEach { genre ->
-        GenreName(genre, style, textDecoration)
       }
-      if (shown < genres.size) {
-        Text(more.format(genres.size - shown), style = style, maxLines = 1, softWrap = false)
+      else -> {
+        GenreCount(R.string.genre_reel_included, included, GenreChoice.Included)
+        GenreCount(R.string.genre_reel_excluded, excluded, GenreChoice.Excluded)
       }
     }
   }
 }
 
 @Composable
-private fun GenreName(genre: Genre, style: TextStyle, textDecoration: TextDecoration?) {
+private fun GenreName(genre: Genre, choice: GenreChoice) {
+  val colors = MaterialTheme.colorScheme
   Row(
-      horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+      horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    ValueIcon(genre.icon)
+    GenreIcon(genre, choice)
     Text(
         stringResource(genre.label),
-        style = style,
-        textDecoration = textDecoration,
+        style = MaterialTheme.typography.labelLarge,
+        color = if (choice == GenreChoice.Included) colors.onSurface else colors.onSurfaceVariant,
         maxLines = 1,
-        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
     )
   }
 }
 
-/**
- * The most leading items, [widths] wide and [gap] apart, that fit in [maxWidth] together with the
- * count of the rest, [moreWidth] wide, when any are left out.
- */
-private fun shownCount(
-    widths: List<Int>,
-    gap: Int,
-    maxWidth: Int,
-    moreWidth: (hidden: Int) -> Int,
-): Int =
-    (widths.size downTo 1).firstOrNull { shown ->
-      val hidden = widths.size - shown
-      val parts = widths.take(shown) + if (hidden > 0) listOf(moreWidth(hidden)) else emptyList()
-      parts.sum() + gap * (parts.size - 1) <= maxWidth
-    } ?: 0
+@Composable
+private fun GenreCount(@StringRes heading: Int, genres: List<Genre>, choice: GenreChoice) {
+  if (genres.isEmpty()) return
+  val colors = MaterialTheme.colorScheme
+  val shown = if (genres.size <= GENRE_ICONS_MAX) genres else genres.take(GENRE_ICONS_MAX - 1)
+  Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(
+        stringResource(heading, genres.size),
+        Modifier.padding(top = Spacing.xs, bottom = Spacing.xxs),
+        style = MaterialTheme.typography.labelMedium,
+        color = if (choice == GenreChoice.Included) colors.onSurface else colors.onSurfaceVariant,
+    )
+    Column(
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      shown.chunked(GENRE_ICONS_PER_LINE).forEachIndexed { line, lineGenres ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+          lineGenres.forEach { GenreIcon(it, choice) }
+          val isLast = line == (shown.size - 1) / GENRE_ICONS_PER_LINE
+          if (isLast && shown.size < genres.size) {
+            Text(
+                stringResource(R.string.genre_picker_more, genres.size - shown.size),
+                style = MaterialTheme.typography.labelSmall,
+                color = genreInk(choice),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun GenreIcon(genre: Genre, choice: GenreChoice) {
+  CompositionLocalProvider(LocalContentColor provides genreInk(choice)) {
+    SlashableIcon(
+        genre.icon,
+        slashed = choice == GenreChoice.Excluded,
+        cut = MaterialTheme.colorScheme.surface,
+    )
+  }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun genreInk(choice: GenreChoice) =
+    if (choice == GenreChoice.Included) MaterialTheme.colorScheme.tertiary
+    else MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 private fun spokenSelection(included: List<String>, excluded: List<String>): String {

@@ -14,6 +14,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
@@ -21,7 +24,6 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.ui.component.FilterValue
 import com.rasmuskard.whatwatch.ui.component.PresetName
-import com.rasmuskard.whatwatch.ui.filters.FiltersPanel
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
@@ -57,7 +59,7 @@ internal val ReferencePresets: List<Filters> =
       )
     }
 
-/** Each reference preset's name in a button as wide as the filters screen's panel. */
+/** Each reference preset's name in a button, at the text width the filters screen gives one. */
 @Composable
 fun PresetNameSpecimen(modifier: Modifier = Modifier) {
   val firstFocus = remember { FocusRequester() }
@@ -65,7 +67,11 @@ fun PresetNameSpecimen(modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       Spacer(Modifier.weight(1f))
-      FiltersPanel(Modifier.weight(1f)) {
+      Surface(
+          Modifier.weight(1f),
+          shape = MaterialTheme.shapes.large,
+          colors = SurfaceDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+      ) {
         Column(
             Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -77,7 +83,7 @@ fun PresetNameSpecimen(modifier: Modifier = Modifier) {
                 Modifier.fillMaxWidth()
                     .then(if (index == 0) Modifier.focusRequester(firstFocus) else Modifier),
             ) {
-              PresetName(filters)
+              PresetName(filters, Modifier.fillMaxWidth())
             }
           }
         }

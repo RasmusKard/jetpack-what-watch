@@ -1,7 +1,7 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -22,7 +22,13 @@ import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
-private val YearAxis = RangeAxis(values = 1894..2026, valueText = Int::toString)
+private val YearAxis =
+    RangeAxis(
+        values = 1894..2026,
+        atLeast = R.string.range_or_later,
+        atMost = R.string.range_or_earlier,
+        valueText = Int::toString,
+    )
 
 @Composable
 fun RangeControlSpecimen(modifier: Modifier = Modifier) {
@@ -31,7 +37,7 @@ fun RangeControlSpecimen(modifier: Modifier = Modifier) {
   var rating by remember { mutableStateOf(value = 50..100) }
   var years by remember { mutableStateOf(value = 1965..2026) }
   ScreenFrame(modifier) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       RangeControl(
           RangeFilter(stringResource(R.string.specimen_rating), FilterIcon.Rating, RatingAxis),
           range = rating,

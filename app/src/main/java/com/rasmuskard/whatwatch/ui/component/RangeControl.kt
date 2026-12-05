@@ -4,8 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,7 +24,6 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.MaterialTheme
@@ -46,17 +43,25 @@ private val WheelMinWidth = 160.dp
 
 /**
  * What a [RangeControl] ranges over: every value in [values], one step apart, each read as
- * [valueText] gives it. The caller owns the unit, such as tenths of a rating that read as "5.0".
+ * [valueText] gives it. The caller owns the unit, such as tenths of a rating that read as "5.0",
+ * and the words for a range open at one end: [atLeast] and [atMost], templates such as "%1$s or
+ * more".
  */
-class RangeAxis(val values: IntRange, val valueText: (Int) -> String)
+class RangeAxis(
+    val values: IntRange,
+    @StringRes val atLeast: Int = R.string.range_at_least,
+    @StringRes val atMost: Int = R.string.range_at_most,
+    val valueText: (Int) -> String,
+)
 
 class RangeFilter(val label: String, val icon: FilterIcon, val axis: RangeAxis)
 
 /**
- * A lower and an upper bound on [filter]'s axis, shown as one focus stop with its icon that reads
- * [range] in words, its numbers first. The filter's label names it in the dialog and to a screen
- * reader. A centre press opens two wheels in a dialog: up and down step the focused bound by one,
- * and each step calls [onRangeChange] at once. A bound at the edge of the axis means unbounded.
+ * A lower and an upper bound on [filter]'s axis, shown as a [Reel] captioned with the filter's
+ * label that reads [range] with its numbers large, one per line. The label also names it in the
+ * dialog and to a screen reader. A centre press opens two wheels in a dialog: up and down step the
+ * focused bound by one, and each step calls [onRangeChange] at once. A bound at the edge of the
+ * axis means unbounded.
  *
  * @throws IllegalArgumentException if [range] is empty or does not lie inside the axis.
  */
@@ -71,18 +76,17 @@ fun RangeControl(
   require(!range.isEmpty() && range.first >= values.first && range.last <= values.last) {
     "range $range must lie inside axis $values"
   }
-  val axisRange = AxisRange(values, range, filter.axis.valueText)
+  val axisRange = AxisRange(filter.axis, range)
   val dialog = rememberDialogLauncher()
-  val text = rangeText(axisRange)
-  val spoken = stringResource(R.string.range_spoken, filter.label, text.text)
-  FilterValue(
+  val words = rangeWords(axisRange)
+  val spoken = stringResource(R.string.range_spoken, filter.label, words.sentence)
+  val inEffect = range != values
+  Reel(
+      ReelLook(filter.label, filter.icon, inEffect),
       onClick = dialog::open,
-      inEffect = range != values,
       modifier.focusRequester(dialog.returnFocus).semantics { contentDescription = spoken },
   ) {
-    ValueIcon(filter.icon.drawable)
-    Spacer(Modifier.width(Spacing.xs))
-    ValueText(text)
+    if (inEffect) ReelValue(reelLines(words.template, words.numbers)) else ReelAny(words.sentence)
   }
   if (dialog.isOpen) {
     WheelsDialog(filter.label, axisRange, onRangeChange, onClose = dialog::close)
@@ -94,7 +98,12 @@ private enum class Bound(@StringRes val edgeText: Int, @StringRes val spokenValu
   Upper(R.string.range_no_maximum, R.string.range_maximum),
 }
 
-private class AxisRange(val axis: IntRange, val range: IntRange, val valueText: (Int) -> String) {
+private class AxisRange(axis: RangeAxis, val range: IntRange) {
+  val axis = axis.values
+  val valueText = axis.valueText
+  val atLeast = axis.atLeast
+  val atMost = axis.atMost
+
   fun valueOf(bound: Bound): Int = if (bound == Bound.Lower) range.first else range.last
 
   fun isEdge(bound: Bound, value: Int): Boolean =
@@ -107,18 +116,24 @@ private class AxisRange(val axis: IntRange, val range: IntRange, val valueText: 
       if (bound == Bound.Lower) to..range.last else range.first..to
 }
 
+private class RangeWords(val template: String, vararg numbers: String) {
+  val numbers = numbers.toList()
+  val sentence =
+      TemplatePlaceholder.replace(template) { this.numbers[it.groupValues[1].toInt() - 1] }
+}
+
 @Composable
-private fun rangeText(axisRange: AxisRange): AnnotatedString {
+private fun rangeWords(axisRange: AxisRange): RangeWords {
   val (lower, upper) = Bound.entries.map(axisRange::valueOf)
   val noMinimum = axisRange.isEdge(Bound.Lower, lower)
   val noMaximum = axisRange.isEdge(Bound.Upper, upper)
   val text = axisRange.valueText
   return when {
-    noMinimum && noMaximum -> valueText(stringResource(R.string.range_any))
-    noMaximum -> valueText(stringResource(R.string.range_at_least), text(lower))
-    noMinimum -> valueText(stringResource(R.string.range_at_most), text(upper))
-    lower == upper -> valueText(stringResource(R.string.range_only), text(lower))
-    else -> valueText(stringResource(R.string.range_between), text(lower), text(upper))
+    noMinimum && noMaximum -> RangeWords(stringResource(R.string.range_any))
+    noMaximum -> RangeWords(stringResource(axisRange.atLeast), text(lower))
+    noMinimum -> RangeWords(stringResource(axisRange.atMost), text(upper))
+    lower == upper -> RangeWords(stringResource(R.string.range_only), text(lower))
+    else -> RangeWords(stringResource(R.string.range_between), text(lower), text(upper))
   }
 }
 

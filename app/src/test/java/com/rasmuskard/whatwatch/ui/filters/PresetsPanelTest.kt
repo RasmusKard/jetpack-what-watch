@@ -28,6 +28,7 @@ import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +62,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
     val pixels = composeTestRule.screenPixels()
 
     assertEquals(
-        listOf(AppColorScheme.surface, AppColorScheme.secondaryContainer).map { it.toArgb() },
+        listOf(AppColorScheme.background, AppColorScheme.secondaryContainer).map { it.toArgb() },
         listOf("Votes 20,000+", "Votes 50,000+").map { fillOf(it, pixels) },
     )
     composeTestRule.onNodeWithText("Save as preset").assertIsNotEnabled()
@@ -84,11 +85,11 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `after deleting a preset in the middle of the list, focus lands on the one below it`() {
+  fun `after deleting a preset in the middle of the row, focus lands on the one after it`() {
     savePresets(drama, horror, comedy)
     showScreen()
 
-    press(listOf(Key.DirectionDown, Key.DirectionDown))
+    press(listOf(Key.DirectionDown, Key.DirectionRight))
     deleteFocusedPreset()
 
     composeTestRule.onNodeWithText("Horror").assertDoesNotExist()
@@ -96,11 +97,11 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `after deleting the last preset in the list, focus lands on the one above it`() {
+  fun `after deleting the last preset in the row, focus lands on the one before it`() {
     savePresets(drama, horror, comedy)
     showScreen()
 
-    press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown))
+    press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
     deleteFocusedPreset()
 
     composeTestRule.onNodeWithText("Comedy").assertDoesNotExist()
@@ -108,7 +109,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `after deleting the only preset, focus lands on Roll and the list says it is empty`() {
+  fun `after deleting the only preset, focus lands on Roll and the row says it is empty`() {
     savePresets(drama)
     showScreen()
 
@@ -126,7 +127,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
     viewModel.update(drama)
     showScreen()
     answerCount(ApiResult.Success(0))
-    press(listOf(Key.DirectionRight, Key.DirectionRight))
+    press(listOf(Key.DirectionDown))
     composeTestRule.onNode(isFocused()).assertTextEquals("Drama")
 
     deleteFocusedPreset()
@@ -140,7 +141,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
     savePresets(drama, horror)
     showScreen()
 
-    press(listOf(Key.DirectionDown, Key.DirectionDown))
+    press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.holdRemote(Key.DirectionCenter)
     press(listOf(Key.Back))
 
@@ -198,17 +199,18 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `with 20 presets, brings each into view on the way down, reaches Save and Reset beside it in 22 presses`() {
+  fun `with 20 presets, brings each into view on the way right, reaches Save and Reset after them in 22 presses`() {
     val years = 2001..2020
     savePresets(*years.map { Filters.Default.copy(years = Bounds(it, it)) }.toTypedArray())
     viewModel.update(drama)
     showScreen()
 
-    years.forEach {
-      press(listOf(Key.DirectionDown))
-      composeTestRule.onNodeWithText("$it", substring = true).assertIsFocused().assertIsDisplayed()
+    years.forEachIndexed { index, year ->
+      press(listOf(if (index == 0) Key.DirectionDown else Key.DirectionRight))
+      val preset = composeTestRule.onNodeWithText("$year", substring = true)
+      assertFalse(preset.assertIsFocused().isOutsideSafeArea())
     }
-    press(listOf(Key.DirectionDown))
+    press(listOf(Key.DirectionRight))
     composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
     press(listOf(Key.DirectionRight))
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()

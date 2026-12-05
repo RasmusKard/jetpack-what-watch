@@ -77,8 +77,6 @@ tv-material's components read colour roles, and each role is one of the colours 
 | `scrim` | Black | Dimming behind an overlay. |
 | `onPrimary`, `onSecondary`, `onTertiary`, `onError` | Aubergine | Text on the colour they name. |
 
-The poster wall behind the filters cycles its placeholder posters through `surfaceVariant`, `border`, `tertiaryContainer` and `tertiary`, and draws the whole wall at half opacity.
-
 `AppColorSchemeTest` checks these contrasts:
 
 - every `on*` role on its own base, and every `on*Container` on its container, at 4.5 to 1;
@@ -102,7 +100,11 @@ One focus look everywhere, from `FocusLook.kt`: the focused element grows to 1.0
 | `Outline` | No fill, 2 dp Heather outline, Linen text | Every other action. |
 | `Destructive` | No fill, 2 dp Rose outline, Rose text | An action that throws choices away, such as Delete preset. |
 
-A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill, no outline, and cannot take focus.
+A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill, no outline, and cannot take focus. Buttons and filter values pad their text by `lg` on each side.
+
+## Reels
+
+`Reel.kt` draws each filter as a window in the filters screen's row. A filter that narrows the roll is a Plum window with a 2 dp Heather outline and sprocket holes down both edges, its icon and numbers in the filter's colour. A filter that narrows nothing is a 2 dp dashed Dusk outline on no fill, with no sprocket holes. The two Type halves follow the same rule without sprocket holes, and an off half slashes its icon. The Roll window is the `Main` button look in `large` corners.
 
 ## Dialogs
 

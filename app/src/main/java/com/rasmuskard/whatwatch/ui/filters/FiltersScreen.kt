@@ -2,15 +2,11 @@ package com.rasmuskard.whatwatch.ui.filters
 
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -19,28 +15,23 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Surface
-import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.FilterPreset
@@ -48,27 +39,18 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.ButtonKind
-import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.component.DialogOptions
 import com.rasmuskard.whatwatch.ui.component.FilterValue
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
-import com.rasmuskard.whatwatch.ui.component.PosterWall
 import com.rasmuskard.whatwatch.ui.component.PresetName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
-import com.rasmuskard.whatwatch.update.AvailableUpdate
-import com.rasmuskard.whatwatch.update.InstallState
 
 private val PresetMenuWidth = 336.dp
-
-private val PanelFocusGroup =
-    Modifier.focusProperties {
-          onExit = { if (requestedFocusDirection == FocusDirection.Down) cancelFocusChange() }
-        }
-        .focusGroup()
-
-private val RightHalf = Modifier.fillMaxHeight().fillMaxWidth(fraction = 0.5f)
+private val PresetNameMaxWidth = 336.dp
+private val RollWidth = 122.dp
+internal val ContentInset = Spacing.sm
 
 data class PanelActions(
     val onSave: () -> Unit,
@@ -110,75 +92,68 @@ fun FiltersScreen(
     modifier: Modifier = Modifier,
 ) {
   val filters = state.filters
+  val canRoll = state.matchCount != 0
   val rollFocus = remember { FocusRequester() }
+  val filtersFocus = remember { FocusRequester() }
+  val presetsFocus = remember { FocusRequester() }
+  val updateFocus = remember { FocusRequester() }
   var focusRoll by remember { mutableStateOf(true) }
+  var rollHeldFocus by remember { mutableStateOf(false) }
   LaunchedEffect(state) {
     if (focusRoll) {
       focusRoll = false
-      rollFocus.requestFocus()
+      if (canRoll) rollFocus.requestFocus() else presetsFocus.requestFocus()
     }
   }
-  ScreenFrame(
-      modifier,
-      backdrop = { PosterWall(Modifier.align(Alignment.CenterEnd).then(RightHalf)) },
-  ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-      FiltersSide(filters, onFiltersChange, rollFocus, Modifier.weight(1f))
-      FiltersPanel(Modifier.weight(1f)) {
-        Column(
-            Modifier.focusRequester(rollFocus).then(PanelFocusGroup).padding(Spacing.lg),
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-          MainActionButton(
-              stringResource(R.string.filters_roll),
-              R.drawable.ic_roll_die,
-              onClick = onRoll,
-              modifier = Modifier.fillMaxWidth(),
-              enabled = state.matchCount != 0,
-          )
-          MatchCount(state.matchCount)
-          Presets(
-              state,
-              actions,
-              onDeleteLast = { focusRoll = true },
-              Modifier.weight(1f, fill = false),
-          ) { buttonModifier ->
-            AppButton(
-                stringResource(R.string.filters_reset),
-                onClick = {
-                  focusRoll = true
-                  onFiltersChange(Filters.Default)
-                },
-                modifier = buttonModifier,
-                enabled = filters != Filters.Default,
-            )
-          }
-          state.update?.let {
-            UpdateButton(
-                it,
-                onClick = {
-                  focusRoll = true
-                  actions.onInstallUpdate()
-                },
-            )
-          }
-        }
+  LaunchedEffect(canRoll) {
+    if (!canRoll && rollHeldFocus) {
+      rollHeldFocus = false
+      filtersFocus.requestFocus()
+    }
+  }
+  ScreenFrame(modifier) {
+    Column(
+        Modifier.padding(start = ContentInset, top = Spacing.md, end = ContentInset),
+        verticalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+      FiltersHeader(state.update, updateFocus) {
+        focusRoll = true
+        actions.onInstallUpdate()
       }
+      FilterReels(filters, onFiltersChange, filtersFocus) {
+        Roll(
+            onRoll,
+            canRoll,
+            Modifier.focusRequester(rollFocus)
+                .focusProperties { if (state.update != null) up = updateFocus }
+                .onFocusChanged {
+                  if (it.hasFocus) rollHeldFocus = true else if (canRoll) rollHeldFocus = false
+                },
+        )
+      }
+      MatchCount(state.matchCount)
+      Presets(
+          state,
+          actions,
+          onDeleteLast = { focusRoll = true },
+          onReset = {
+            focusRoll = true
+            onFiltersChange(Filters.Default)
+          },
+          Modifier.focusRequester(presetsFocus),
+      )
     }
   }
 }
 
 @Composable
-internal fun FiltersPanel(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-  Surface(
-      modifier,
-      shape = MaterialTheme.shapes.large,
-      colors =
-          SurfaceDefaults.colors(
-              containerColor = MaterialTheme.colorScheme.surface,
-              contentColor = MaterialTheme.colorScheme.onSurface,
-          ),
-      content = content,
+private fun Roll(onRoll: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
+  MainActionButton(
+      stringResource(R.string.filters_roll),
+      R.drawable.ic_roll_die,
+      onClick = onRoll,
+      modifier = modifier.width(RollWidth).fillMaxHeight(),
+      enabled = enabled,
   )
 }
 
@@ -190,37 +165,8 @@ private fun MatchCount(count: Int?) {
         0 -> stringResource(R.string.filters_no_match)
         else -> pluralStringResource(R.plurals.filters_match_count, count, count)
       },
-      style = MaterialTheme.typography.bodyLarge,
+      style = MaterialTheme.typography.titleMedium,
   )
-}
-
-@Composable
-private fun UpdateButton(update: AvailableUpdate, onClick: () -> Unit) {
-  val installing = update.install == InstallState.InProgress
-  val focus = remember { FocusRequester() }
-  var pressed by remember { mutableStateOf(false) }
-  LaunchedEffect(installing) {
-    if (pressed && !installing) focus.requestFocus()
-  }
-  Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-    AppButton(
-        if (installing) stringResource(R.string.filters_updating)
-        else stringResource(R.string.filters_update, update.release.version.toString()),
-        onClick = {
-          pressed = true
-          onClick()
-        },
-        modifier = Modifier.fillMaxWidth().focusRequester(focus),
-        enabled = !installing,
-    )
-    if (update.install == InstallState.Failed) {
-      Text(
-          stringResource(R.string.filters_update_failed),
-          modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-          style = MaterialTheme.typography.bodyMedium,
-      )
-    }
-  }
 }
 
 @Composable
@@ -228,11 +174,12 @@ private fun Presets(
     state: FiltersUiState,
     actions: PanelActions,
     onDeleteLast: () -> Unit,
+    onReset: () -> Unit,
     modifier: Modifier = Modifier,
-    besideSave: @Composable (Modifier) -> Unit,
 ) {
   val presets = state.presets
   val presetFocus = remember(presets) { presets.associate { it.id to FocusRequester() } }
+  val saveFocus = remember { FocusRequester() }
   var menuFor by remember { mutableStateOf<FilterPreset?>(null) }
   var focusSaved by remember { mutableStateOf(false) }
   LaunchedEffect(presets) {
@@ -241,26 +188,33 @@ private fun Presets(
       presets.lastOrNull()?.let { presetFocus.getValue(it.id).requestFocus() }
     }
   }
-  Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
-    Column(Modifier.weight(1f, fill = false), Arrangement.spacedBy(Spacing.xs)) {
-      Text(
-          stringResource(R.string.presets_heading),
-          style = MaterialTheme.typography.titleSmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+  Column(
+      modifier
+          .focusRestorer(presets.firstOrNull()?.let { presetFocus.getValue(it.id) } ?: saveFocus)
+          .focusGroup(),
+      verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+  ) {
+    Text(
+        stringResource(R.string.presets_heading),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    ScrollingRow {
       PresetList(presets, state.filters, presetFocus, actions.onLoad) { menuFor = it }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(
           stringResource(R.string.presets_save),
           onClick = {
             focusSaved = true
             actions.onSave()
           },
-          modifier = Modifier.weight(1f),
+          modifier = Modifier.focusRequester(saveFocus),
           enabled = state.canSavePreset,
       )
-      besideSave(Modifier.weight(1f))
+      AppButton(
+          stringResource(R.string.filters_reset),
+          onClick = onReset,
+          enabled = state.filters != Filters.Default,
+      )
     }
   }
   menuFor?.let { preset ->
@@ -268,14 +222,11 @@ private fun Presets(
         preset,
         onDelete = {
           val index = presets.indexOf(preset)
-          val neighbour = presets.getOrNull(index + 1) ?: presets.getOrNull(index - 1)
           menuFor = null
           actions.onDelete(preset)
-          if (neighbour == null) {
-            onDeleteLast()
-          } else {
-            presetFocus.getValue(neighbour.id).requestFocus()
-          }
+          (presets.getOrNull(index + 1) ?: presets.getOrNull(index - 1))?.let {
+            presetFocus.getValue(it.id).requestFocus()
+          } ?: onDeleteLast()
         },
         onClose = {
           menuFor = null
@@ -297,23 +248,19 @@ private fun PresetList(
     Text(
         stringResource(R.string.presets_empty),
         style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     return
   }
-  Column(
-      Modifier.verticalScroll(rememberScrollState()).padding(vertical = ControlFocusReach),
-      verticalArrangement = Arrangement.spacedBy(Spacing.xs),
-  ) {
-    presets.forEach { preset ->
-      key(preset.id) {
-        FilterValue(
-            onClick = { onLoad(preset) },
-            inEffect = preset.filters == filters,
-            Modifier.fillMaxWidth().focusRequester(presetFocus.getValue(preset.id)),
-            onLongClick = { onMenu(preset) },
-        ) {
-          PresetName(preset.filters)
-        }
+  presets.forEach { preset ->
+    key(preset.id) {
+      FilterValue(
+          onClick = { onLoad(preset) },
+          inEffect = preset.filters == filters,
+          Modifier.focusRequester(presetFocus.getValue(preset.id)),
+          onLongClick = { onMenu(preset) },
+      ) {
+        PresetName(preset.filters, Modifier.widthIn(max = PresetNameMaxWidth))
       }
     }
   }

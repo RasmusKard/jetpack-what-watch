@@ -29,8 +29,6 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -92,27 +90,7 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `names the included genres on one line`() {
-    showPicker(mapOf(Genre.Drama to GenreChoice.Included, Genre.Comedy to GenreChoice.Included))
-
-    assertTags("Comedy", "Drama")
-    summary.assertDescription("Genres: Comedy and Drama included")
-  }
-
-  @Test
-  fun `names the excluded genres struck through`() {
-    showPicker(mapOf(Genre.Horror to GenreChoice.Excluded))
-
-    assertTags("Horror")
-    assertEquals(
-        TextDecoration.LineThrough,
-        tag("Horror").textLayout().layoutInput.style.textDecoration,
-    )
-    summary.assertDescription("Genres: Horror excluded")
-  }
-
-  @Test
-  fun `names the included genres first, then the excluded ones on the line below`() {
+  fun `names up to five genres, one per line, the included ones first`() {
     showPicker(
         mapOf(
             Genre.Horror to GenreChoice.Excluded,
@@ -121,31 +99,32 @@ class GenrePickerSpecimenTest {
         ),
     )
 
-    assertTags("Comedy", "Drama", "Horror")
-    assertEquals(null, tag("Drama").textLayout().layoutInput.style.textDecoration)
-    assertTrue(
-        tag("Horror").getUnclippedBoundsInRoot().top >=
-            tag("Drama").getUnclippedBoundsInRoot().bottom,
-    )
+    assertTags("Genres", "Comedy", "Drama", "Horror")
+    val tops = listOf("Comedy", "Drama", "Horror").map { tag(it).getUnclippedBoundsInRoot().top }
+    assertEquals(tops.sorted(), tops)
+    assertEquals(3, tops.toSet().size)
     summary.assertDescription("Genres: Comedy and Drama included, Horror excluded")
   }
 
   @Test
-  fun `names the genres that fit and counts the rest, but speaks them all`() {
-    val included = listOf(Genre.Action, Genre.Comedy, Genre.Drama, Genre.Horror, Genre.War)
+  fun `names an excluded genre alone`() {
+    showPicker(mapOf(Genre.Horror to GenreChoice.Excluded))
+
+    assertTags("Genres", "Horror")
+    summary.assertDescription("Genres: Horror excluded")
+  }
+
+  @Test
+  fun `past five genres, counts each group and shows only icons, but speaks them all`() {
+    val included = Genre.entries.take(9)
     showPicker(
         included.associateWith { GenreChoice.Included } + (Genre.Western to GenreChoice.Excluded),
-        Modifier.width(NARROW_SUMMARY),
     )
 
-    val shown = shownTexts()
-    val more = shown[shown.indexOf("Western") - 1]
-    val named = shown.takeWhile { it != more }
-    assertEquals(included.take(named.size).map { it.shownName }, named)
-    assertEquals("+${included.size - named.size}", more)
-    assertTrue(named.isNotEmpty() && named.size < included.size)
+    assertTags("Genres", "9 included", "+2", "1 excluded")
     summary.assertDescription(
-        "Genres: Action, Comedy, Drama, Horror, and War included, Western excluded",
+        "Genres: Action, Adventure, Animation, Biography, Comedy, Crime, Documentary, Drama, " +
+            "and Family included, Western excluded",
     )
   }
 
@@ -171,7 +150,7 @@ class GenrePickerSpecimenTest {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
-    press(List(7) { Key.DirectionDown })
+    press(List(7) { Key.DirectionDown } + Key.DirectionRight)
     composeTestRule.onNodeWithText("Done").assertIsFocused()
     press(Key.DirectionCenter)
 
@@ -249,7 +228,7 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `up from the first line stays in the modal, and down from the last line reaches Done, then Clear`() {
+  fun `up from the first line stays in the modal, and down from the last line reaches Clear, then Done`() {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionUp))
@@ -257,9 +236,9 @@ class GenrePickerSpecimenTest {
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
 
     press(List(7) { Key.DirectionDown })
-    composeTestRule.onNodeWithText("Done").assertIsFocused()
-    press(Key.DirectionLeft)
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Done").assertIsFocused()
   }
 
   @Test
@@ -292,31 +271,36 @@ class GenrePickerSpecimenTest {
     if (summary.isOutsideSafeArea()) outside += "summary"
 
     press(Key.DirectionCenter)
-    (shownChips() + listOf("Genres", "Done", "Clear"))
+    (shownChips() + listOf("Done", "Clear"))
         .filter { composeTestRule.onNodeWithText(it).isOutsideSafeArea() }
         .let { outside += it }
+    if (
+        composeTestRule.onNode(hasText("Genres") and hasAnyAncestor(isDialog())).isOutsideSafeArea()
+    ) {
+      outside += "Genres"
+    }
 
     assertEquals(emptyList<String>(), outside)
     assertTrue(shownChips().size > Genre.entries.size / 2)
   }
 
   @Test
-  fun `reaches Done then Clear at text scale 1_2 in at most 8 downs and a left`() {
+  fun `reaches Clear then Done at text scale 1_2 in at most 8 downs and a right`() {
     setFontScale(LARGE_TEXT_SCALE)
     try {
       showSpecimen()
 
       press(Key.DirectionCenter)
       var downs = 0
-      while (downs < ACTION_ROW_DOWNS && !isFocused("Done")) {
+      while (downs < ACTION_ROW_DOWNS && !isFocused("Clear")) {
         press(Key.DirectionDown)
         downs++
       }
 
-      composeTestRule.onNodeWithText("Done").assertIsFocused().assertIsDisplayed()
-      press(Key.DirectionLeft)
       composeTestRule.onNodeWithText("Clear").assertIsFocused().assertIsDisplayed()
-      press(listOf(Key.DirectionRight, Key.DirectionCenter))
+      press(Key.DirectionRight)
+      composeTestRule.onNodeWithText("Done").assertIsFocused().assertIsDisplayed()
+      press(Key.DirectionCenter)
 
       assertDialogClosed()
       summary.assertIsFocused()
@@ -529,7 +513,6 @@ class GenrePickerSpecimenTest {
 private const val GENRE_COLUMNS = 4
 private const val LARGE_TEXT_SCALE = 1.2f
 private const val ACTION_ROW_DOWNS = 8
-private val NARROW_SUMMARY = 260.dp
 
 private fun SemanticsNodeInteraction.assertDescription(spoken: String): SemanticsNodeInteraction =
     assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(spoken)))

@@ -149,10 +149,10 @@ private val AtRest =
 private val Focused =
     ChipState("focused", FOCUSED_SCALE, AppColorScheme.surface, AppColorScheme.onSurfaceVariant)
 
-private val ICONS = Genre.entries.map { it.icon } + FilterIcon.AnyGenre.drawable
+private val ICONS = Genre.entries.map { it.icon } + FilterIcon.Genres.drawable
 
 private fun iconName(@DrawableRes icon: Int) =
-    Genre.entries.firstOrNull { it.icon == icon }?.shownName ?: "the any-genre icon"
+    Genre.entries.firstOrNull { it.icon == icon }?.shownName ?: "the Genres icon"
 
 @Composable
 private fun Templates(kind: String, drawables: List<Int>, size: Dp, paper: Color, ink: Color) {

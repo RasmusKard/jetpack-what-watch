@@ -5,6 +5,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
@@ -23,10 +24,10 @@ class LanguageToggleTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `switches the app to Estonian in 7 presses`() {
+  fun `switches the app to Estonian in 2 presses`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft) + List(5) { Key.DirectionDown })
+    press(listOf(Key.DirectionUp))
     composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
@@ -34,26 +35,26 @@ class LanguageToggleTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `returns from the toggle to the genres in 1 press`() {
+  fun `returns from the toggle to Roll in 1 press`() {
     showScreen()
-    press(listOf(Key.DirectionLeft) + List(5) { Key.DirectionDown })
-
     press(listOf(Key.DirectionUp))
 
-    composeTestRule.onNodeWithText("Any genre").assertIsFocused()
+    press(listOf(Key.DirectionDown))
+
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
   }
 
   @Test
   @Config(qualifiers = "+et")
-  fun `shows the filters in Estonian and switches back to English in 7 presses`() {
+  fun `shows the filters in Estonian and switches back to English in 2 presses`() {
     showScreen()
 
     composeTestRule.onNodeWithText("Soovita").assertIsDisplayed()
     composeTestRule.onNodeWithText("Reiting").assertIsDisplayed()
-    composeTestRule.onNodeWithText("alates 5,0").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Reiting, alates 5,0").assertIsDisplayed()
     composeTestRule.onNodeWithText("Kõik žanrid").assertIsDisplayed()
 
-    press(listOf(Key.DirectionLeft) + List(5) { Key.DirectionDown })
+    press(listOf(Key.DirectionUp))
     composeTestRule.onNodeWithText("English").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 

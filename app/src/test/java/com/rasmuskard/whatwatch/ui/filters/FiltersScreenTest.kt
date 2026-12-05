@@ -1,15 +1,15 @@
 package com.rasmuskard.whatwatch.ui.filters
 
-import android.graphics.Bitmap
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties.Text as TextKey
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -26,9 +26,11 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -45,8 +47,6 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.data.fakeRelease
 import com.rasmuskard.whatwatch.navigation.Route
-import com.rasmuskard.whatwatch.ui.colorsIn
-import com.rasmuskard.whatwatch.ui.component.POSTER_WALL_TAG
 import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
@@ -56,7 +56,6 @@ import com.rasmuskard.whatwatch.update.AvailableUpdate
 import com.rasmuskard.whatwatch.update.InstallState
 import com.rasmuskard.whatwatch.update.testAppUpdater
 import java.time.Year
-import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -68,10 +67,10 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FiltersScreenTest : FiltersScreenHarness() {
   @Test
-  fun `turns movies off in 3 presses, and 2 more on TV shows, the only kind left, keep it on`() {
+  fun `turns movies off in 7 presses, and 2 more on TV shows, the only kind left, keep it on`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
+    press(List(6) { Key.DirectionLeft } + Key.DirectionCenter)
     press(listOf(Key.DirectionRight, Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Movies").assertIsNotSelected()
@@ -84,7 +83,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     showScreen()
     val currentYear = Year.now().value
 
-    press(listOf(Key.DirectionLeft, Key.DirectionDown, Key.DirectionDown, Key.DirectionCenter))
+    press(List(3) { Key.DirectionLeft } + Key.DirectionCenter)
     press(listOf(Key.DirectionRight, Key.DirectionDown))
 
     assertEquals(Bounds(min = 1965, max = currentYear - 1), viewModel.uiState.value.filters.years)
@@ -96,34 +95,36 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `reaches every control and resets two changed filters in 12 presses`() {
+  fun `changes Votes and Type, then resets both in 12 presses`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
-    press(listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionDown, Key.DirectionRight))
+    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter, Key.DirectionRight))
     composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
-    press(listOf(Key.DirectionDown))
-    composeTestRule.onNodeWithText("Any genre").assertIsFocused()
-    press(listOf(Key.DirectionRight, Key.DirectionDown, Key.DirectionRight))
+    press(listOf(Key.Back))
+    composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").assertIsFocused()
+    press(List(3) { Key.DirectionLeft } + Key.DirectionCenter)
+    composeTestRule.onNodeWithText("TV shows").assertIsNotSelected()
+    press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
     composeTestRule.onNodeWithText("Reset filters").assertIsNotEnabled()
-    composeTestRule.onNodeWithText("Movies").assertIsSelected()
-    composeTestRule.onNodeWithText("5,000 votes or more").assertIsDisplayed()
+    composeTestRule.onNodeWithText("TV shows").assertIsSelected()
+    composeTestRule.onNodeWithContentDescription("Votes, 5,000 votes or more").assertIsDisplayed()
     assertEquals(Filters.Default, viewModel.uiState.value.filters)
   }
 
   @Test
-  fun `rolls the changed filters in 4 presses`() {
+  fun `rolls a changed genre in 6 presses`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionCenter, Key.DirectionRight))
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter, Key.DirectionCenter, Key.Back))
+    press(listOf(Key.DirectionRight))
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
-    assertEquals(listOf(Filters.Default.copy(kinds = TitleKinds.Movies)), rolled)
+    assertEquals(listOf(Filters.Default.withGenre(Genre.Action, GenreChoice.Included)), rolled)
   }
 
   @Test
@@ -141,13 +142,13 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `after changing Rating, rolls in at most 2 presses`() {
+  fun `after changing Rating, rolls in at most 5 presses`() {
     showScreen()
-    press(listOf(Key.DirectionLeft, Key.DirectionDown, Key.DirectionCenter))
+    press(List(4) { Key.DirectionLeft } + Key.DirectionCenter)
     press(listOf(Key.DirectionUp, Key.DirectionCenter))
-    composeTestRule.onNodeWithText("5.1 or more").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Rating, 5.1 or more").assertIsFocused()
 
-    press(listOf(Key.DirectionRight, Key.DirectionCenter))
+    press(List(4) { Key.DirectionRight } + Key.DirectionCenter)
 
     assertEquals(listOf(Filters.Default.copy(ratingTenths = Bounds(min = 51, max = null))), rolled)
   }
@@ -158,7 +159,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
     composeTestRule.onNodeWithText("Reset filters").assertIsNotEnabled()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter, Key.DirectionCenter, Key.Back))
 
     composeTestRule.onNodeWithText("Reset filters").assertIsEnabled()
   }
@@ -167,49 +168,73 @@ class FiltersScreenTest : FiltersScreenHarness() {
   fun `keeps Reset filters disabled after a genre goes from off through included and excluded back to off`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft) + List(4) { Key.DirectionDown })
-    press(List(4) { Key.DirectionCenter } + Key.Back)
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
+    press(List(3) { Key.DirectionCenter } + Key.Back)
 
-    composeTestRule.onNodeWithText("Any genre").assertIsFocused()
+    composeTestRule.onNode(genreSummary).assertIsFocused()
+    composeTestRule.onNodeWithText("Any genre").assertIsDisplayed()
     composeTestRule.onNodeWithText("Reset filters").assertIsNotEnabled()
     assertEquals(Filters.Default, viewModel.uiState.value.filters)
   }
 
   @Test
-  fun `moves from Genres to Roll in 1 press past an enabled Reset, and back to Genres in 1 more`() {
+  fun `moves left from Roll to Genres, whichever filter had focus before`() {
+    showScreen()
+    composeTestRule.onNodeWithText("Movies").requestFocus()
+    composeTestRule.onNodeWithText("Roll").requestFocus()
+
+    press(listOf(Key.DirectionLeft))
+
+    composeTestRule.onNodeWithContentDescription("Genres: Any genre").assertIsFocused()
+  }
+
+  @Test
+  fun `moves from Genres to Roll in 1 press, and back to Genres in 1 more`() {
     viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
     showScreen()
-    press(listOf(Key.DirectionLeft) + List(4) { Key.DirectionDown })
+    press(listOf(Key.DirectionLeft))
 
     press(listOf(Key.DirectionRight))
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
 
     press(listOf(Key.DirectionLeft))
-    composeTestRule.onNodeWithText("Any genre").assertIsFocused()
+    composeTestRule.onNode(genreSummary).assertIsFocused()
   }
 
   @Test
-  fun `reaches Roll from the votes slider in 2 presses through Year, and Left lands on Year`() {
+  fun `raises the votes minimum to 10,000 in 5 presses from Roll, and back returns to Votes`() {
     showScreen()
-    press(listOf(Key.DirectionLeft) + List(3) { Key.DirectionDown })
+
+    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
     composeTestRule.onNodeWithText("5,000 votes or more").assertIsFocused()
+    press(listOf(Key.DirectionRight, Key.Back))
 
-    press(listOf(Key.DirectionUp, Key.DirectionRight))
-    composeTestRule.onNodeWithText("Roll").assertIsFocused()
-
-    press(listOf(Key.DirectionLeft))
-    composeTestRule.onNodeWithText("1965 or more").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").assertIsFocused()
+    composeTestRule.onNodeWithText("10K").assertIsDisplayed()
+    assertEquals(10_000, viewModel.uiState.value.filters.minVotes)
   }
 
   @Test
-  fun `keeps focus on the Type row when Up is pressed on TV shows and Movies, in 4 presses`() {
+  fun `reads votes in full up to 5 characters and compact past them, and years as or later`() {
+    viewModel.update(Filters.Default.copy(minVotes = 100_000))
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionUp))
-    composeTestRule.onNodeWithText("TV shows").assertIsFocused()
+    composeTestRule.onNodeWithText("100K").assertIsDisplayed()
+    composeTestRule.onNodeWithText("or later").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Year, 1965 or later").assertIsDisplayed()
+  }
 
-    press(listOf(Key.DirectionLeft, Key.DirectionUp))
+  @Test
+  fun `reaches Eesti keel with 1 press of Up from Roll, and from Movies`() {
+    showScreen()
+
+    press(listOf(Key.DirectionUp))
+    composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
+
+    press(listOf(Key.DirectionDown) + List(6) { Key.DirectionLeft })
     composeTestRule.onNodeWithText("Movies").assertIsFocused()
+    press(listOf(Key.DirectionUp))
+    composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
   }
 
   @Test
@@ -222,7 +247,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     )
     showScreen()
 
-    press(listOf(Key.DirectionLeft) + List(4) { Key.DirectionDown } + Key.DirectionCenter)
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
     press(List(7) { Key.DirectionDown } + Key.DirectionLeft + Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
@@ -231,7 +256,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     press(listOf(Key.DirectionCenter))
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
     press(listOf(Key.DirectionRight, Key.DirectionCenter))
-    composeTestRule.onNodeWithText("Any genre").assertIsFocused()
+    composeTestRule.onNode(genreSummary).assertIsFocused()
   }
 
   @Test
@@ -271,7 +296,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     answerCount(ApiResult.Success(1_234))
     composeTestRule.onNodeWithText("1,234 titles match these filters").assertIsDisplayed()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter))
+    press(List(6) { Key.DirectionLeft } + Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("titles match", substring = true).assertDoesNotExist()
     answerCount(ApiResult.Success(1))
@@ -279,18 +304,28 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `with no matches, disables Roll, says to loosen a filter, and sends focus back to Rating`() {
+  fun `with no matches, disables Roll, says to loosen a filter, and sends focus to the first filter`() {
     showScreen()
     answerCount(ApiResult.Success(10))
-    press(listOf(Key.DirectionLeft, Key.DirectionDown, Key.DirectionCenter))
-    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionRight))
+    press(List(4) { Key.DirectionLeft } + Key.DirectionCenter)
+    press(listOf(Key.DirectionUp, Key.DirectionCenter) + List(4) { Key.DirectionRight })
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
 
     answerCount(ApiResult.Success(0))
 
     composeTestRule.onNodeWithText("Roll").assertIsNotEnabled()
     composeTestRule.onNodeWithText(NO_MATCH).assertIsDisplayed()
-    composeTestRule.onNodeWithText("5.1 or more").assertIsFocused()
+    composeTestRule.onNodeWithText("Movies").assertIsFocused()
+  }
+
+  @Test
+  fun `with a newer release and no matches, moves focus from the disabled Roll to the first filter`() {
+    var state by showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"))))
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+
+    state = state.copy(matchCount = 0)
+
+    composeTestRule.onNodeWithText("Movies").assertIsFocused()
   }
 
   @Test
@@ -341,7 +376,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     var installs = 0
     showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) { installs++ }
 
-    press(listOf(Key.DirectionDown))
+    press(listOf(Key.DirectionUp))
     val button = composeTestRule.onNodeWithText("Update to 0.2.0").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
@@ -351,22 +386,12 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
   @Test
   fun `while updating, the button says so and is disabled, with focus on Roll`() {
-    var state by mutableStateOf(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"))))
-    composeTestRule.setContent {
-      AppTheme {
-        FiltersScreen(
-            state,
-            onFiltersChange = {},
-            onRoll = {},
-            actions =
-                PanelActions(onSave = {}, onLoad = {}, onDelete = {}) {
-                  state = state.withInstall(InstallState.InProgress)
-                },
-        )
-      }
-    }
+    var state by
+        showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) {
+          it.value = it.value.withInstall(InstallState.InProgress)
+        }
 
-    press(listOf(Key.DirectionDown, Key.DirectionCenter))
+    press(listOf(Key.DirectionUp, Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Updating…").assertIsDisplayed().assertIsNotEnabled()
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
@@ -395,45 +420,51 @@ class FiltersScreenTest : FiltersScreenHarness() {
     composeTestRule.onNodeWithText("Update", substring = true).assertDoesNotExist()
   }
 
-  private fun showScreenWith(state: FiltersUiState, onInstallUpdate: () -> Unit = {}) {
+  private fun showScreenWith(
+      initial: FiltersUiState,
+      onInstallUpdate: (MutableState<FiltersUiState>) -> Unit = {},
+  ): MutableState<FiltersUiState> {
+    val state = mutableStateOf(initial)
     composeTestRule.setContent {
       AppTheme {
         FiltersScreen(
-            state,
+            state.value,
             onFiltersChange = {},
             onRoll = {},
-            actions = PanelActions(onSave = {}, onLoad = {}, onDelete = {}, onInstallUpdate),
+            actions =
+                PanelActions(onSave = {}, onLoad = {}, onDelete = {}) { onInstallUpdate(state) },
         )
       }
     }
+    return state
   }
 
   @Test
-  fun `with no matches, moves from Rating to Save as preset in 1 press past the disabled Roll`() {
-    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
-    showScreen()
-    answerCount(ApiResult.Success(0))
-    press(listOf(Key.DirectionDown))
-    composeTestRule.onNodeWithText("5.0 or more").assertIsFocused()
+  fun `with no matches, moves from Movies to Save as preset in 1 press`() {
+    showScreenWithNoMatches()
 
-    press(listOf(Key.DirectionRight))
+    press(listOf(Key.DirectionDown))
 
     composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
   }
 
   @Test
-  fun `with no matches, resets the filters and rolls in 5 presses from the first filter`() {
-    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
-    showScreen()
-    answerCount(ApiResult.Success(0))
-    composeTestRule.onNodeWithText("Movies").assertIsFocused()
+  fun `with no matches, resets the filters and rolls in 4 presses from the first filter`() {
+    showScreenWithNoMatches()
 
-    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionCenter))
+    press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
     composeTestRule.onNodeWithText(NO_MATCH).assertDoesNotExist()
     press(listOf(Key.DirectionCenter))
 
     assertEquals(listOf(Filters.Default), rolled)
+  }
+
+  private fun showScreenWithNoMatches() {
+    viewModel.update(Filters.Default.copy(kinds = TitleKinds.Shows))
+    showScreen()
+    answerCount(ApiResult.Success(0))
+    composeTestRule.onNodeWithText("Movies").assertIsFocused()
   }
 
   @Test
@@ -448,32 +479,81 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `lays out Roll, Save as preset and Reset filters in the right half, inside the safe area`() {
+  fun `lays out the header, the windows in the board's order and the presets row inside the safe area`() {
+    savePresets(Filters.Default.withGenre(Genre.Drama, GenreChoice.Included))
     showScreen()
+    answerCount(ApiResult.Success(1_234))
 
-    val misplaced =
-        listOf("Roll", "Save as preset", "Reset filters").filter {
-          val node = composeTestRule.onNodeWithText(it)
-          node.isOutsideSafeArea() || node.getUnclippedBoundsInRoot().left < 480.dp
-        }
-    assertEquals(emptyList<String>(), misplaced)
+    val header = listOf("what.watch", "Eesti keel").map(::boundsOf)
+    val windows =
+        listOf(
+            composeTestRule.onNodeWithText("Movies"),
+            composeTestRule.onNodeWithText("TV shows"),
+            composeTestRule.onNodeWithContentDescription("Rating", substring = true),
+            composeTestRule.onNodeWithContentDescription("Year", substring = true),
+            composeTestRule.onNodeWithContentDescription("Votes", substring = true),
+            composeTestRule.onNode(genreSummary),
+            composeTestRule.onNodeWithText("Roll"),
+        )
+    val windowBounds = windows.map { it.getUnclippedBoundsInRoot() }
+    val below = listOf("titles match", "Saved presets", "Reset filters").map(::boundsOf)
+
+    assertEquals(windowBounds.sortedBy { it.left }, windowBounds)
+    assertTrue(windowBounds.zipWithNext().all { (a, b) -> a.right <= b.left })
+    assertTrue(header.all { it.bottom <= windowBounds.minOf { it.top } })
+    assertTrue(below.zipWithNext().all { (a, b) -> a.bottom <= b.top })
+    assertTrue(windowBounds.maxOf { it.bottom } <= below.first().top)
+    assertEquals(
+        emptyList<Int>(),
+        windows.indices.filter { windows[it].isOutsideSafeArea() },
+    )
+  }
+
+  private fun boundsOf(text: String) =
+      composeTestRule.onNodeWithText(text, substring = true).getUnclippedBoundsInRoot()
+
+  private fun savePresets(vararg presets: Filters) {
+    presets.forEach {
+      viewModel.update(it)
+      viewModel.savePreset()
+    }
+    viewModel.update(Filters.Default)
   }
 
   @Test
-  fun `keeps a Genres value with many genres included and excluded inside its box at text scale 1_0`() {
+  fun `keeps a Genres value with many genres included and excluded inside its reel at text scale 1_0`() {
     assertGenreValueFits(fontScale = 1.0f)
   }
 
   @Test
-  fun `keeps a Genres value with many genres included and excluded inside its box at text scale 1_2`() {
+  fun `keeps a Genres value with many genres included and excluded inside its reel at text scale 1_2`() {
     assertGenreValueFits(fontScale = 1.2f)
   }
 
-  private val wideGenres =
-      genreChoices(
-          included = listOf(Genre.Adventure, Genre.Animation, Genre.Biography, Genre.Documentary),
-          excluded = listOf(Genre.FilmNoir, Genre.GameShow, Genre.History, Genre.RealityTv),
-      )
+  @Test
+  fun `cuts no text short at text scale 1_2`() {
+    composeTestRule.setContent {
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
+        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+      }
+    }
+    answerCount(ApiResult.Success(1_234))
+
+    val texts =
+        composeTestRule.onAllNodes(SemanticsMatcher.keyIsDefined(TextKey), useUnmergedTree = true)
+    val cut =
+        texts.fetchSemanticsNodes().indices.filter { index ->
+          val layouts = mutableListOf<TextLayoutResult>()
+          texts[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) {
+            it(layouts)
+          }
+          layouts.single().hasVisualOverflow
+        }
+    assertEquals(
+        emptyList<String>(),
+        cut.map { texts[it].fetchSemanticsNode().config[TextKey].joinToString() },
+    )
+  }
 
   private val longNames = listOf(Genre.Documentary, Genre.FilmNoir, Genre.GameShow, Genre.History)
 
@@ -482,7 +562,8 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
   private val manyGenres =
       listOf(
-          wideGenres,
+          genreChoices(listOf(Genre.Crime, Genre.Drama), listOf(Genre.Horror)),
+          genreChoices(longNames.take(3), shortNames.take(2)),
           genreChoices(longNames, shortNames),
           genreChoices(shortNames, longNames),
           genreChoices(Genre.entries.take(13), Genre.entries.drop(13)),
@@ -502,7 +583,6 @@ class FiltersScreenTest : FiltersScreenHarness() {
         key(screen) { AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) } }
       }
     }
-    val panelLeft = composeTestRule.onNodeWithText("Roll").getUnclippedBoundsInRoot().left
 
     manyGenres.forEach { genres ->
       viewModel.update(Filters.Default.copy(genres = genres))
@@ -515,41 +595,40 @@ class FiltersScreenTest : FiltersScreenHarness() {
               useUnmergedTree = true,
           )
       val parts = partNodes.fetchSemanticsNodes()
-      val cut =
+      val outside =
           parts.indices
               .map { partNodes[it] }
               .filter {
                 val bounds = it.getUnclippedBoundsInRoot()
-                it.textLayout().hasVisualOverflow ||
-                    bounds.left < box.left ||
+                bounds.left < box.left ||
                     bounds.right > box.right ||
                     bounds.top < box.top ||
                     bounds.bottom > box.bottom
               }
               .map { it.fetchSemanticsNode().text() }
-      val counted =
-          parts
-              .groupBy { it.boundsInRoot.center.y.roundToInt() }
-              .toSortedMap()
-              .values
-              .map { line -> line.sumOf { it.text().removePrefix("+").toIntOrNull() ?: 1 } }
+      val counts = GenreChoice.entries.drop(1).map { c -> genres.count { it.value == c } }
+      val texts = parts.map { it.text() }
 
-      assertEquals(emptyList<String>(), cut)
-      assertEquals(GenreChoice.entries.drop(1).map { c -> genres.count { it.value == c } }, counted)
-      assertTrue(box.right < panelLeft)
+      assertEquals(emptyList<String>(), outside)
+      if (genres.size > 5) {
+        assertTrue(texts.toString(), "${counts[0]} included" in texts)
+        assertTrue(texts.toString(), "${counts[1]} excluded" in texts)
+      } else {
+        assertEquals(genres.size + 1, texts.size)
+      }
       assertFalse(summary.isOutsideSafeArea())
     }
   }
 
   @Test
-  fun `includes and excludes a genre at text scale 1_2 in 11 presses, and Back leaves Genres whole on screen`() {
+  fun `includes and excludes a genre at text scale 1_2 in 7 presses, and Back leaves Genres whole on screen`() {
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
         AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
       }
     }
 
-    press(listOf(Key.DirectionLeft) + List(4) { Key.DirectionDown } + Key.DirectionCenter)
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
     press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionCenter, Key.DirectionCenter))
     press(listOf(Key.Back))
 
@@ -562,59 +641,22 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `fills a value in effect and draws Any as an outline`() {
+  fun `fills a reel in effect and draws Any as an outline`() {
     viewModel.update(Filters.Default.copy(years = Bounds(min = null, max = null)))
     showScreen()
     val pixels = composeTestRule.screenPixels()
 
     assertEquals(
-        listOf(AppColorScheme.secondaryContainer, AppColorScheme.background).map { it.toArgb() },
-        listOf("5.0 or more", "Any").map { fillOf(it, pixels) },
+        listOf(AppColorScheme.surface, AppColorScheme.background).map { it.toArgb() },
+        listOf("Rating, 5.0 or more", "Year, Any").map {
+          fillOf(composeTestRule.onNodeWithContentDescription(it), pixels)
+        },
     )
   }
 
   private val genreSummary = hasContentDescription("Genres:", substring = true)
 
   private fun SemanticsNode.text() = config[TextKey].single().text
-
-  @Test
-  fun `shows placeholder posters to the right edge without an API wall, and no text over them outside the panel`() {
-    viewModel.update(Filters.Default.copy(genres = wideGenres))
-    showScreen()
-    val pixels = composeTestRule.screenPixels()
-    val safeAreaWidth = pixels.width * 48 / 960
-
-    val rightMargin = pixels.colorsIn(pixels.width - safeAreaWidth until pixels.width, rows(pixels))
-    val leftMargin = pixels.colorsIn(0 until safeAreaWidth, rows(pixels))
-    val panel =
-        listOf("Roll", "Save as preset", "Reset filters")
-            .map { composeTestRule.onNodeWithText(it).fetchSemanticsNode().boundsInRoot }
-            .reduce { a, b ->
-              Rect(
-                  minOf(a.left, b.left),
-                  minOf(a.top, b.top),
-                  maxOf(a.right, b.right),
-                  maxOf(a.bottom, b.bottom),
-              )
-            }
-    val wall = composeTestRule.onNodeWithTag(POSTER_WALL_TAG).fetchSemanticsNode().boundsInRoot
-    val textOverWall =
-        composeTestRule
-            .onAllNodes(SemanticsMatcher.keyIsDefined(TextKey))
-            .fetchSemanticsNodes()
-            .filter { it.boundsInRoot.overlaps(wall) && !panel.contains(it.boundsInRoot) }
-            .map { it.config[TextKey] }
-
-    assertTrue("only ${rightMargin.size} colours", rightMargin.size > 2)
-    assertEquals(1, leftMargin.size)
-    assertEquals(emptyList<Any>(), textOverWall)
-    composeTestRule.onNodeWithText("Roll").assertIsFocused()
-  }
-
-  private fun Rect.contains(other: Rect) =
-      other.left >= left && other.top >= top && other.right <= right && other.bottom <= bottom
-
-  private fun rows(pixels: Bitmap) = 0 until pixels.height step 4
 }
 
 private const val NO_MATCH = "Nothing matches. Loosen a filter to roll."
