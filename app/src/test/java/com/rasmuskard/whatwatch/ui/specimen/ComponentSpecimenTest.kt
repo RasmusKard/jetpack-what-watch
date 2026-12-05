@@ -136,6 +136,8 @@ class ComponentSpecimenTest {
                 "Roll",
                 "Reset",
                 "Open in Plex",
+                "Roll again",
+                "Delete preset",
                 "Chip",
                 "Movies",
                 "TV shows",

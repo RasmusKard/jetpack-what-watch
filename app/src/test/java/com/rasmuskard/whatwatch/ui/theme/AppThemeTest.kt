@@ -110,5 +110,9 @@ class AppThemeTest {
           "labelLarge" to labelLarge,
           "labelMedium" to labelMedium,
           "labelSmall" to labelSmall,
+          "roll" to AppTextStyles.roll,
+          "factValue" to AppTextStyles.factValue,
+          "wordmark" to AppTextStyles.wordmark,
+          "attribution" to AppTextStyles.attribution,
       )
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,9 +29,9 @@ import java.text.DecimalFormat
 private val Gap = 12.dp
 private val SmallGap = 6.dp
 private val SwatchSize = 16.dp
-private val ShapeWidth = 56.dp
-private val ShapeHeight = 40.dp
-private const val COLUMNS = 2
+private val ShapeWidth = 48.dp
+private val ShapeHeight = 28.dp
+private const val COLUMNS = 3
 
 @Composable
 fun ThemeSpecimen(modifier: Modifier = Modifier) {
@@ -40,38 +41,24 @@ fun ThemeSpecimen(modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().border(1.dp, MaterialTheme.colorScheme.border).padding(Gap),
         horizontalArrangement = Arrangement.spacedBy(Gap),
     ) {
-      Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
-        Column {
-          typeSampleRows(MaterialTheme.typography.textStyles()).forEach { TypeSampleRow(it) }
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Gap)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+          MaterialTheme.typography.textStyles().forEach {
+            TypeSample(it, Modifier.alignByBaseline())
+          }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(SmallGap)) {
           MaterialTheme.shapes.cornerShapes(DpSize(ShapeWidth, ShapeHeight)).forEach {
             ShapeSample(it)
           }
         }
       }
       Column(verticalArrangement = Arrangement.spacedBy(Gap)) {
+        InColumns(paletteColors()) { ColorSwatch(it) }
         InColumns(MaterialTheme.colorScheme.colorRoles()) { ColorSwatch(it) }
         InColumns(spacingSteps()) { SpacingSample(it) }
       }
     }
-  }
-}
-
-private fun typeSampleRows(
-    styles: List<ThemeToken<TextStyle>>,
-): Collection<List<ThemeToken<TextStyle>>> =
-    styles
-        .groupBy { token ->
-          val kind = token.name.takeWhile(Char::isLowerCase)
-          if (kind == "display" || kind == "headline") token.name else kind
-        }
-        .values
-
-@Composable
-private fun TypeSampleRow(tokens: List<ThemeToken<TextStyle>>) {
-  Row(horizontalArrangement = Arrangement.spacedBy(Gap)) {
-    tokens.forEach { TypeSample(it, Modifier.alignByBaseline()) }
   }
 }
 
@@ -116,7 +103,7 @@ private fun ShapeSample(token: ThemeToken<CornerBasedShape>) {
   Column(verticalArrangement = Arrangement.spacedBy(SmallGap)) {
     Box(
         Modifier.size(ShapeWidth, ShapeHeight)
-            .background(MaterialTheme.colorScheme.primary, token.value),
+            .background(MaterialTheme.colorScheme.onSurfaceVariant, token.value),
     )
     Text(token.name, style = MaterialTheme.typography.labelSmall)
   }
@@ -128,7 +115,7 @@ private fun SpacingSample(token: ThemeToken<Dp>) {
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(SmallGap),
   ) {
-    Box(Modifier.size(token.value, SmallGap).background(MaterialTheme.colorScheme.primary))
+    Box(Modifier.size(token.value, SmallGap).background(MaterialTheme.colorScheme.onSurfaceVariant))
     Text(
         stringResource(R.string.specimen_token_dp, token.name, token.value.value.formatted()),
         style = MaterialTheme.typography.labelSmall,

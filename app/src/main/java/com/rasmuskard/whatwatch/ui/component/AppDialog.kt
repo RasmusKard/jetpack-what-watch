@@ -27,7 +27,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private const val SCRIM_ALPHA = 0.6f
+private const val SCRIM_ALPHA = 0.75f
 
 class DialogOptions(
     val properties: DialogProperties =

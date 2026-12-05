@@ -47,6 +47,7 @@ import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
+import com.rasmuskard.whatwatch.ui.component.ButtonKind
 import com.rasmuskard.whatwatch.ui.component.DialogOptions
 import com.rasmuskard.whatwatch.ui.component.FilterValue
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
@@ -333,7 +334,7 @@ private fun PresetMenu(preset: FilterPreset, onDelete: () -> Unit, onClose: () -
         stringResource(R.string.preset_delete),
         onClick = onDelete,
         modifier = Modifier.focusRequester(deleteFocus),
-        destructive = true,
+        kind = ButtonKind.Destructive,
     )
   }
 }

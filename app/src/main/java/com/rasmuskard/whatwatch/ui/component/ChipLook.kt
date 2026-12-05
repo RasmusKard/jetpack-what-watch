@@ -1,17 +1,18 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.tv.material3.Border
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.FilterChip
 import androidx.tv.material3.FilterChipDefaults
@@ -27,18 +28,16 @@ internal enum class ChipLook(@DrawableRes val mark: Int, val textDecoration: Tex
   Crossed(R.drawable.chip_mark_cross, TextDecoration.LineThrough),
 }
 
-internal data class ChipLookColors(val container: Color, val content: Color, val border: Color)
-
 @Composable
 @ReadOnlyComposable
-internal fun ChipLook.colors(): ChipLookColors {
+internal fun ChipLook.colors(): RestLook {
   val colors = MaterialTheme.colorScheme
   return when (this) {
-    ChipLook.Off -> ChipLookColors(Color.Transparent, colors.onSurfaceVariant, colors.border)
+    ChipLook.Off -> RestLook(Color.Transparent, colors.onSurfaceVariant, colors.border)
     ChipLook.Checked ->
-        ChipLookColors(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
+        RestLook(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
     ChipLook.Crossed ->
-        ChipLookColors(colors.tertiaryContainer, colors.onTertiaryContainer, colors.tertiary)
+        RestLook(colors.tertiaryContainer, colors.onTertiaryContainer, colors.tertiary)
   }
 }
 
@@ -52,39 +51,39 @@ internal fun MarkedChip(
     @DrawableRes icon: Int? = null,
 ) {
   val shape = MaterialTheme.shapes.small
-  val (container, content, outline) = look.colors()
-  val focus = MaterialTheme.colorScheme.primary
-  val onFocus = MaterialTheme.colorScheme.onPrimary
-  val border = restBorder(outline, shape)
+  val rest = look.colors()
+  val border = outline(rest.outline, shape)
+  val interactionSource = remember { MutableInteractionSource() }
   FilterChip(
       selected = look != ChipLook.Off,
       onClick = onClick,
-      modifier = modifier,
+      modifier = modifier.then(focusRing(interactionSource, shape)),
       leadingIcon = { Mark(look) },
       shape = FilterChipDefaults.shape(shape),
       colors =
           FilterChipDefaults.colors(
-              containerColor = container,
-              contentColor = content,
-              focusedContainerColor = focus,
-              focusedContentColor = onFocus,
-              pressedContainerColor = focus,
-              pressedContentColor = onFocus,
-              selectedContainerColor = container,
-              selectedContentColor = content,
-              focusedSelectedContainerColor = focus,
-              focusedSelectedContentColor = onFocus,
-              pressedSelectedContainerColor = focus,
-              pressedSelectedContentColor = onFocus,
+              containerColor = rest.container,
+              contentColor = rest.content,
+              focusedContainerColor = rest.container,
+              focusedContentColor = rest.content,
+              pressedContainerColor = rest.container,
+              pressedContentColor = rest.content,
+              selectedContainerColor = rest.container,
+              selectedContentColor = rest.content,
+              focusedSelectedContainerColor = rest.container,
+              focusedSelectedContentColor = rest.content,
+              pressedSelectedContainerColor = rest.container,
+              pressedSelectedContentColor = rest.content,
           ),
       scale = FilterChipDefaults.scale(focusedScale = FOCUSED_SCALE),
       border =
           FilterChipDefaults.border(
               border = border,
-              focusedBorder = Border.None,
+              focusedBorder = border,
               selectedBorder = border,
-              focusedSelectedBorder = Border.None,
+              focusedSelectedBorder = border,
           ),
+      interactionSource = interactionSource,
   ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
