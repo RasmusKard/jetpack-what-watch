@@ -17,6 +17,12 @@ internal fun SemanticsNodeInteractionsProvider.holdRemote(key: Key) = sendToTop 
   pressKey(key, HOLD_MILLIS)
 }
 
+internal fun SemanticsNodeInteractionsProvider.pressRemoteDown(key: Key) = sendToTop {
+  keyDown(key)
+}
+
+internal fun SemanticsNodeInteractionsProvider.releaseRemote(key: Key) = sendToTop { keyUp(key) }
+
 private fun SemanticsNodeInteractionsProvider.sendToTop(input: KeyInjectionScope.() -> Unit) {
   val dialogOpen = onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()
   val target = if (dialogOpen) onNode(isDialog()) else onRoot()
