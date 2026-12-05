@@ -28,17 +28,17 @@ import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-/** The reference table's rows in issue #78, in its order. */
+/** The reference table's rows in issue #78, in its order, moved off the current defaults. */
 internal val ReferencePresets: List<Filters> =
     with(Filters.Default) {
       listOf(
-          copy(kinds = TitleKinds.Movies, ratingTenths = Bounds(min = 70, max = null))
+          copy(ratingTenths = Bounds(min = 80, max = null))
               .withGenre(Genre.Horror, GenreChoice.Included),
           copy(kinds = TitleKinds.Shows, years = Bounds(min = 1990, max = 1999))
               .withGenre(Genre.Comedy, GenreChoice.Included),
           copy(
                   kinds = TitleKinds.Shows,
-                  ratingTenths = Bounds(min = 70, max = null),
+                  ratingTenths = Bounds(min = 75, max = null),
                   years = Bounds(min = 1990, max = null),
                   minVotes = 20_000,
               )
@@ -52,7 +52,7 @@ internal val ReferencePresets: List<Filters> =
           ),
           copy(years = Bounds(min = null, max = 1979))
               .withGenre(Genre.Western, GenreChoice.Included),
-          copy(kinds = TitleKinds.Movies, ratingTenths = Bounds(min = null, max = 60)),
+          copy(kinds = TitleKinds.Both, ratingTenths = Bounds(min = null, max = 60)),
           copy(minVotes = 50_000),
           withGenre(Genre.Romance, GenreChoice.Excluded),
           copy(years = Bounds(min = null, max = null)),

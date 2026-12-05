@@ -46,15 +46,15 @@ class FiltersViewModelTest {
   }
 
   @Test
-  fun `starts at both kinds, rating 5_0 and up, 1965 and later, 5 000 votes and up, no presets`() {
+  fun `starts at movies, rating 7_0 and up, 1965 and later, 10 000 votes and up, no presets`() {
     assertEquals(
         FiltersUiState(
             filters =
                 Filters(
-                    kinds = TitleKinds.Both,
-                    ratingTenths = Bounds(min = 50, max = null),
+                    kinds = TitleKinds.Movies,
+                    ratingTenths = Bounds(min = 70, max = null),
                     years = Bounds(min = 1965, max = null),
-                    minVotes = 5_000,
+                    minVotes = 10_000,
                     genres = emptyMap(),
                 ),
             presets = emptyList(),
@@ -66,14 +66,14 @@ class FiltersViewModelTest {
 
   @Test
   fun `saves the current filters as presets numbered in order and writes them to the store`() {
-    viewModel.update(Filters.Default.copy(minVotes = 10_000))
+    viewModel.update(Filters.Default.copy(minVotes = 20_000))
     viewModel.savePreset()
     viewModel.update(Filters.Default.copy(minVotes = 50_000))
     viewModel.savePreset()
 
     val presets = viewModel.uiState.value.presets
     assertEquals(listOf(1, 2), presets.map { it.id })
-    assertEquals(listOf(10_000, 50_000), presets.map { it.filters.minVotes })
+    assertEquals(listOf(20_000, 50_000), presets.map { it.filters.minVotes })
     assertEquals(presets, store.presets())
   }
 
@@ -119,15 +119,15 @@ class FiltersViewModelTest {
   @Test
   fun `deletes a preset from the screen and the store, keeps the filters, and allows saving them again`() {
     val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
-    val movies = Filters.Default.copy(kinds = TitleKinds.Movies)
-    viewModel.update(movies)
+    val both = Filters.Default.copy(kinds = TitleKinds.Both)
+    viewModel.update(both)
     viewModel.savePreset()
     viewModel.update(shows)
     viewModel.savePreset()
 
     viewModel.deletePreset(viewModel.uiState.value.presets.last())
 
-    assertEquals(listOf(movies), viewModel.uiState.value.presets.map { it.filters })
+    assertEquals(listOf(both), viewModel.uiState.value.presets.map { it.filters })
     assertEquals(viewModel.uiState.value.presets, store.presets())
     assertEquals(shows, viewModel.uiState.value.filters)
     assertTrue(viewModel.uiState.value.canSavePreset)

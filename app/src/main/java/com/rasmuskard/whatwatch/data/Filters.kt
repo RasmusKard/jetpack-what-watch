@@ -40,10 +40,10 @@ data class Filters(
   companion object {
     val Default =
         Filters(
-            kinds = TitleKinds.Both,
-            ratingTenths = Bounds(min = 50, max = null),
+            kinds = TitleKinds.Movies,
+            ratingTenths = Bounds(min = 70, max = null),
             years = Bounds(min = 1965, max = null),
-            minVotes = 5_000,
+            minVotes = 10_000,
             genres = emptyMap(),
         )
   }

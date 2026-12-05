@@ -20,26 +20,26 @@ class FilterPresetStoreTest {
 
   @Test
   fun `numbers presets in save order and keeps the earlier ones`() {
-    store.add(Filters.Default.copy(minVotes = 10_000))
     store.add(Filters.Default.copy(minVotes = 20_000))
+    store.add(Filters.Default.copy(minVotes = 30_000))
 
     assertEquals(listOf(1, 2), store.presets().map { it.id })
     assertEquals(
-        listOf(10_000, 20_000),
+        listOf(20_000, 30_000),
         store.presets().map { it.filters.minVotes },
     )
   }
 
   @Test
   fun `deletes one preset by id, keeps the rest in order, and a new store reads the same`() {
-    store.add(Filters.Default.copy(minVotes = 10_000))
     store.add(Filters.Default.copy(minVotes = 20_000))
     store.add(Filters.Default.copy(minVotes = 30_000))
+    store.add(Filters.Default.copy(minVotes = 40_000))
 
     val left = store.delete(2)
 
     val reopened = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
-    assertEquals(listOf(1 to 10_000, 3 to 30_000), left.map { it.id to it.filters.minVotes })
+    assertEquals(listOf(1 to 20_000, 3 to 40_000), left.map { it.id to it.filters.minVotes })
     assertEquals(left, reopened.presets())
   }
 

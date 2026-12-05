@@ -74,10 +74,13 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FiltersScreenTest : FiltersScreenHarness() {
   @Test
-  fun `turns movies off in 7 presses, and 2 more on TV shows, the only kind left, keep it on`() {
+  fun `turns TV shows on in 6 presses, movies off in 2 more, and 2 more on TV shows, the only kind left, keep it on`() {
     showScreen()
 
-    press(List(6) { Key.DirectionLeft } + Key.DirectionCenter)
+    press(List(5) { Key.DirectionLeft } + Key.DirectionCenter)
+    composeTestRule.onNodeWithText("Movies").assertIsSelected()
+    composeTestRule.onNodeWithText("TV shows").assertIsSelected()
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
     press(listOf(Key.DirectionRight, Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Movies").assertIsNotSelected()
@@ -106,19 +109,19 @@ class FiltersScreenTest : FiltersScreenHarness() {
     showScreen()
 
     press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionCenter, Key.DirectionUp))
-    composeTestRule.onNodeWithContentDescription("Minimum 10,000").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Minimum 15,000").assertIsFocused()
     press(listOf(Key.Back))
-    composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Votes, 15,000 votes or more").assertIsFocused()
     press(List(3) { Key.DirectionLeft } + Key.DirectionCenter)
-    composeTestRule.onNodeWithText("TV shows").assertIsNotSelected()
+    composeTestRule.onNodeWithText("TV shows").assertIsSelected()
     press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
     composeTestRule.onNodeWithText("Reset filters").assertIsNotEnabled()
-    composeTestRule.onNodeWithText("TV shows").assertIsSelected()
-    composeTestRule.onNodeWithContentDescription("Votes, 5,000 votes or more").assertIsDisplayed()
+    composeTestRule.onNodeWithText("TV shows").assertIsNotSelected()
+    composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").assertIsDisplayed()
     assertEquals(Filters.Default, viewModel.uiState.value.filters)
   }
 
@@ -153,11 +156,11 @@ class FiltersScreenTest : FiltersScreenHarness() {
     showScreen()
     press(List(4) { Key.DirectionLeft } + Key.DirectionCenter)
     press(listOf(Key.DirectionUp, Key.DirectionCenter))
-    composeTestRule.onNodeWithContentDescription("Rating, 5.1 or more").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Rating, 7.1 or more").assertIsFocused()
 
     press(List(4) { Key.DirectionRight } + Key.DirectionCenter)
 
-    assertEquals(listOf(Filters.Default.copy(ratingTenths = Bounds(min = 51, max = null))), rolled)
+    assertEquals(listOf(Filters.Default.copy(ratingTenths = Bounds(min = 71, max = null))), rolled)
   }
 
   @Test
@@ -209,16 +212,16 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `raises the votes minimum from 5,000 to 25,000 in 6 presses from Votes`() {
+  fun `raises the votes minimum from 10,000 to 30,000 in 6 presses from Votes`() {
     showScreen()
-    composeTestRule.onNodeWithContentDescription("Votes, 5,000 votes or more").requestFocus()
+    composeTestRule.onNodeWithContentDescription("Votes, 10,000 votes or more").requestFocus()
 
     press(listOf(Key.DirectionCenter) + List(4) { Key.DirectionUp } + Key.DirectionCenter)
 
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
-    composeTestRule.onNodeWithContentDescription("Votes, 25,000 votes or more").assertIsFocused()
-    composeTestRule.onNodeWithText("25K").assertIsDisplayed()
-    assertEquals(25_000, viewModel.uiState.value.filters.minVotes)
+    composeTestRule.onNodeWithContentDescription("Votes, 30,000 votes or more").assertIsFocused()
+    composeTestRule.onNodeWithText("30K").assertIsDisplayed()
+    assertEquals(30_000, viewModel.uiState.value.filters.minVotes)
   }
 
   @Test
@@ -302,7 +305,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     answerCount(ApiResult.Success(1_234))
     composeTestRule.onNodeWithText("1,234 titles match these filters").assertIsDisplayed()
 
-    press(List(6) { Key.DirectionLeft } + Key.DirectionCenter)
+    press(List(5) { Key.DirectionLeft } + Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("titles match", substring = true).assertDoesNotExist()
     answerCount(ApiResult.Success(1))
@@ -792,7 +795,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
     assertEquals(
         listOf(AppColorScheme.surface, AppColorScheme.background).map { it.toArgb() },
-        listOf("Rating, 5.0 or more", "Year, Any").map {
+        listOf("Rating, 7.0 or more", "Year, Any").map {
           fillOf(composeTestRule.onNodeWithContentDescription(it), pixels)
         },
     )
