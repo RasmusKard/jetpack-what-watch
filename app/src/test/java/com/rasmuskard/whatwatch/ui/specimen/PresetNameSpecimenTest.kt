@@ -95,7 +95,7 @@ class PresetNameSpecimenTest {
             "Action, Adventure +2, Rating 6.5+",
             "Western, Year 1979 or earlier",
             "Movies, Rating up to 6.0",
-            "Votes 50K+",
+            "Votes 50,000+",
             "Romance excluded",
             "Any year",
         ),

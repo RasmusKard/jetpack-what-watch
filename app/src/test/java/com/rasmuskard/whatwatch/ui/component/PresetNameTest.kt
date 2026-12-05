@@ -76,6 +76,17 @@ class PresetNameTest {
     )
   }
 
+  @Test
+  fun `speaks a compact vote count in full`() {
+    val votes =
+        presetNameParts(Filters.Default.copy(minVotes = 50_000), resources)
+            .filterIsInstance<NamePart.Measure>()
+            .single()
+
+    assertEquals("50K+", votes.value)
+    assertEquals("Votes 50,000+", votes.spoken)
+  }
+
   private fun written(filters: Filters): String =
       presetNameParts(filters, resources).joinToString(", ") { part ->
         when (part) {
