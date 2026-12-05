@@ -12,9 +12,8 @@ https://github.com/user-attachments/assets/5991545e-01b9-464f-af09-fc7b854ba2f9
 
 - Filter by movie or show, IMDb rating, year, number of votes and genres.
 - Save filters you use often as presets.
-- Each result has the poster and plot, plus Watch trailer and Open in Plex when they're available. Up and Down step back through earlier rolls.
-- A title your TV has been shown doesn't come up again. The app's server keeps that list for each TV.
-- English or Estonian, from the button at the top right.
+- View trailer on YouTube.
+- Open in Plex.
 
 ## Supported platforms
 
@@ -32,13 +31,13 @@ The app isn't in an app store. You install it once with the free Downloader app,
 > [!TIP]
 > Downloader code: <kbd>6378868</kbd>
 
-1. **Install Downloader.** Get Downloader by AFTVnews from your TV's app store. On Google TV you can also [install it from your phone](https://play.google.com/store/apps/details?id=com.esaba.downloader) and pick your TV, if both use the same Google account.
+1. **Install [Downloader by AFTVnews](https://play.google.com/store/apps/details?id=com.esaba.downloader) on the TV.** On Google TV you can also install it from your phone and pick your TV, if both use the same Google account.
 2. **Turn on developer mode.** Downloader can only install apps with it on.
-   - **Google TV and Android TV**: <kbd>Settings</kbd> › <kbd>System</kbd> › <kbd>About</kbd>, then select <kbd>Android TV OS build</kbd> 7 times, until the TV says you are now a developer.
-   - **Fire TV**: <kbd>Settings</kbd> › <kbd>My Fire TV</kbd> › <kbd>About</kbd>, then select the device's name repeatedly, until the TV says you are now a developer. Then go to <kbd>Settings</kbd> › <kbd>My Fire TV</kbd> › <kbd>Developer options</kbd> › <kbd>Install unknown apps</kbd> and turn it on for Downloader.
-3. **Enter the code.** Open Downloader and enter the code.
-4. **Allow Downloader.** On Google TV and Android TV, the TV now says Downloader isn't allowed to install apps. Choose <kbd>Settings</kbd>, turn it on for Downloader, then press <kbd>Back</kbd>.
-5. **Install.** Choose <kbd>Install</kbd>, then <kbd>Open</kbd>.
+   - **Google TV and Android TV**: <kbd>Settings</kbd> › <kbd>System</kbd> › <kbd>About</kbd>, then click <kbd>Android TV OS build</kbd> 7 times, until the TV says you are now a developer.
+   - **Fire TV**: <kbd>Settings</kbd> › <kbd>My Fire TV</kbd> › <kbd>About</kbd>, then click the device's name repeatedly, until the TV says you are now a developer. Then go to <kbd>Settings</kbd> › <kbd>My Fire TV</kbd> › <kbd>Developer options</kbd> › <kbd>Install unknown apps</kbd> and turn it on for Downloader.
+3. **Enter the code.** Open Downloader and enter the downloader code listed above.
+   - (Google TV and Android TV) **Allow Downloader.** The TV now says Downloader isn't allowed to install unknown apps. Choose <kbd>Settings</kbd>, turn on <kbd>Downloader</kbd>, then press <kbd>Back</kbd>. Fire TV skips this step.
+4. **Install.** Choose <kbd>Install</kbd>, then <kbd>Open</kbd>.
 
 ## Updates
 
