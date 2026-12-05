@@ -8,7 +8,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 
-/** The wheel a screen reader speaks as [spoken]. */
 internal fun SemanticsNodeInteractionsProvider.wheel(spoken: String) =
     onNode(hasContentDescription(spoken))
 

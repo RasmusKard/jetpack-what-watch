@@ -180,10 +180,6 @@ private fun WheelFace(axis: WheelAxis, value: Int, shape: Shape) {
   }
 }
 
-/**
- * Up and down step [value] one step along [axis] at once; held, they keep stepping until the edge
- * of the reach, and stop when released or when focus leaves.
- */
 @Composable
 private fun Modifier.stepOnUpAndDown(
     axis: WheelAxis,

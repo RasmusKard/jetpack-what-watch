@@ -43,7 +43,6 @@ class DialogOptions(
     val columnModifier: Modifier = Modifier,
     /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
     val keepToSafeArea: Boolean = true,
-    /** An icon that leads the title. */
     @DrawableRes val titleIcon: Int? = null,
 )
 
