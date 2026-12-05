@@ -84,8 +84,10 @@
     <string name="range_spoken">%1$s, %2$s</string>
     <string name="range_no_minimum">No minimum</string>
     <string name="range_no_maximum">No maximum</string>
-    <string name="range_minimum">Minimum %1$s</string>
-    <string name="range_maximum">Maximum %1$s</string>
+    <string name="wheel_minimum">Minimum</string>
+    <string name="wheel_maximum">Maximum</string>
+    <string name="wheel_spoken">%1$s %2$s</string>
+    <string name="wheel_close_hint">Press center or back to close.</string>
     <string name="filters_movies">Movies</string>
     <string name="filters_tv_shows">TV shows</string>
     <string name="filters_rating">Rating</string>

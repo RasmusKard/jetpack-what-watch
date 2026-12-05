@@ -15,7 +15,7 @@ adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.<Activity>
 | `TitleTextSpecimenActivity` | A rolled title's name, facts, genres and plot, for a short, usual and long name and a title with no runtime, plot or genres |
 | `PosterSpecimenActivity` | A loaded poster, one with no URL and one whose image fails. The sample is bundled, so it needs no network. |
 | `GenrePickerSpecimenActivity` | The Genres reel with all 27 genres off, between two buttons. Centre opens the dialog. |
-| `VotesSliderSpecimenActivity` | A 0 to 200 000 votes slider in steps of 5 000. Holding left or right keeps stepping. |
+| `VotesWheelSpecimenActivity` | A button that opens the Votes wheel, 0 to 200 000 in steps of 5 000. Holding up or down keeps stepping. |
 | `RangeControlSpecimenActivity` | The Rating and Year reels side by side. Centre opens the wheels. |
 | `IconSpecimenActivity` | The six filter icons and each genre's icon beside its name |
 | `PresetNameSpecimenActivity` | Each reference preset's name at a 336 dp text width, the most the filters screen gives one |

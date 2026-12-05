@@ -1,12 +1,15 @@
 package com.rasmuskard.whatwatch.ui.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -18,9 +21,12 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -28,6 +34,7 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val SCRIM_ALPHA = 0.75f
+private val TitleIconSize = 22.dp
 
 class DialogOptions(
     val properties: DialogProperties =
@@ -36,6 +43,8 @@ class DialogOptions(
     val columnModifier: Modifier = Modifier,
     /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
     val keepToSafeArea: Boolean = true,
+    /** An icon that leads the title. */
+    @DrawableRes val titleIcon: Int? = null,
 )
 
 /**
@@ -87,7 +96,15 @@ fun AppDialog(
             Modifier.padding(Spacing.lg).then(options.columnModifier),
             verticalArrangement = Arrangement.spacedBy(options.contentSpacing),
         ) {
-          Text(title, style = MaterialTheme.typography.headlineSmall)
+          Row(
+              horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+              verticalAlignment = Alignment.CenterVertically,
+          ) {
+            options.titleIcon?.let {
+              Icon(painterResource(it), contentDescription = null, Modifier.size(TitleIconSize))
+            }
+            Text(title, style = MaterialTheme.typography.headlineSmall)
+          }
           content(initialFocus)
         }
       }
