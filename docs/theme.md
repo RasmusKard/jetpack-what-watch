@@ -43,10 +43,10 @@ Four more styles in `AppTextStyles` cover what has no slot above:
 | Colour | Hex | Job |
 |---|---|---|
 | Aubergine | `#211628` | The screen. |
-| Plum | `#34243F` | A window: a panel, a dialog, a filter that narrows the roll. |
+| Plum | `#34243F` | A window: a panel, a dialog, a filter that narrows the roll, a title's facts. |
 | Linen | `#F6EEE8` | Text, and the fill of the main action. |
 | Heather | `#C4B3CA` | Quiet text, and the outline of a filter that narrows the roll and of a button. |
-| Dusk | `#8A7894` | The outline of a filter that narrows nothing, and other off states. Never text: it does not reach 4.5 to 1. |
+| Dusk | `#8A7894` | The outline of a filter that narrows nothing, other off states, and the rules between a window's parts. Never text: it does not reach 4.5 to 1. |
 | Ice | `#93D9F2` | The focus ring, and nothing else. |
 | Apricot | `#F3B07C` | The Genres filter colour, through `FilterColors`, which also marks an included genre. |
 | Lilac, Gold, Leaf, Rose | `#C9A7F2`, `#F2C14E`, `#8CD67F`, `#F28BA8` | Filter colours only, through `FilterColors`. Rose is also the error colour. |
@@ -71,7 +71,7 @@ tv-material's components read colour roles, and each role is one of the colours 
 | `tertiaryContainer`, `onTertiaryContainer` | Aubergine, Heather | An excluded item. |
 | `error`, `errorContainer`, `onErrorContainer` | Rose, Plum, Linen | Failures, and an action that throws choices away. |
 | `border` | Heather | An outline. |
-| `borderVariant` | Dusk | A quiet outline: a filter that narrows nothing. |
+| `borderVariant` | Dusk | A quiet outline: a filter that narrows nothing; a rule inside a window. |
 | `inverseSurface`, `inverseOnSurface`, `inversePrimary` | Linen, Aubergine, Plum | A light surface with dark text. |
 | `scrim` | Black | Dimming behind an overlay. |
 | `onPrimary`, `onSecondary`, `onTertiary`, `onError` | Aubergine | Text on the colour they name. |
@@ -108,6 +108,10 @@ A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill,
 ## Dialogs
 
 `AppDialog` draws a Plum window with `extraLarge` corners over a black scrim at 75 %. A filter's wheel dialog draws its title icon and the values on its wheels in the filter's colour, as its reel does.
+
+## Title facts
+
+`FactsBand.kt` draws a title's facts on the result screen as one Plum window with `medium` corners: rating, year, runtime and votes in equal columns split by 1 dp Dusk rules, then a Dusk rule and the genres. Each caption carries its filter's icon in the filter's colour; runtime has no filter, so its clock is Heather. Genre icons are Apricot and their names Linen. The window takes no focus.
 
 ## Spacing steps
 

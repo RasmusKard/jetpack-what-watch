@@ -14,6 +14,7 @@ const icons: Record<string, string> = {
   ic_filter_movies: 'movie',
   ic_filter_shows: 'device-tv',
   ic_filter_any_genre: 'category',
+  ic_fact_runtime: 'clock',
   ic_genre_action: 'bolt',
   ic_genre_adventure: 'compass',
   ic_genre_animation: 'palette',
