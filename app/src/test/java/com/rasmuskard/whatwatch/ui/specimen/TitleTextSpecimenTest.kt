@@ -36,7 +36,7 @@ class TitleTextSpecimenTest {
     show()
 
     val shown = eachSample { readTexts().filterNot { it in BUTTONS } }
-    assertEquals(SAMPLES.map { listOf("Poster from TMDB") + it.lines + "Titles you rolled" }, shown)
+    assertEquals(SAMPLES.map { it.lines + "Titles you rolled" }, shown)
   }
 
   @Test
@@ -44,7 +44,9 @@ class TitleTextSpecimenTest {
     show()
 
     val spoken = eachSample { sample ->
-      readSpoken().filterNot { it == "Poster of ${sample.lines[1]}" || it.startsWith("Press ") }
+      readSpoken().filterNot {
+        it == "Poster of ${sample.lines[1]}" || it == "Poster from TMDB" || it.startsWith("Press ")
+      }
     }
     assertEquals(SAMPLES.map { it.spoken }, spoken)
   }

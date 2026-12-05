@@ -8,9 +8,13 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -35,6 +39,7 @@ import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -86,6 +91,24 @@ class ResultScreenTest {
 
     composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
+  fun `credits TMDB with its logo under the poster`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
+    showScreen()
+
+    val poster =
+        composeTestRule
+            .onNodeWithContentDescription("Poster of ", substring = true)
+            .getUnclippedBoundsInRoot()
+    val logo =
+        composeTestRule
+            .onNodeWithContentDescription("Poster from TMDB")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Image))
+            .getUnclippedBoundsInRoot()
+    assertTrue(logo.top >= poster.bottom)
   }
 
   @Test

@@ -1,12 +1,14 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,20 +25,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.ui.theme.AppTextStyles
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val POSTER_ASPECT_RATIO = 2f / 3f
+private val LogoHeight = 12.dp
 private val PlaceholderIconSize = 64.dp
 private val DashWidth = 2.dp
 private val DashLength = 4.dp
 private val DashGap = 2.dp
 
 /**
- * A title's poster at a 2:3 ratio, with "Poster from TMDB" below it as the poster's source.
+ * A title's poster at a 2:3 ratio, with TMDB's logo below it as the poster's source.
  *
  * Give it a width: the poster fills that width. While [posterUrl] is null, loading or failed, a
  * placeholder of the same size stands in for the image.
@@ -56,10 +57,10 @@ fun Poster(posterUrl: String?, contentDescription: String, modifier: Modifier = 
         error = placeholder,
         contentScale = ContentScale.Crop,
     )
-    Text(
-        stringResource(R.string.poster_from_tmdb),
-        style = AppTextStyles.attribution,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Image(
+        painterResource(R.drawable.tmdb_logo),
+        contentDescription = stringResource(R.string.poster_from_tmdb),
+        modifier = Modifier.height(LogoHeight),
     )
   }
 }
