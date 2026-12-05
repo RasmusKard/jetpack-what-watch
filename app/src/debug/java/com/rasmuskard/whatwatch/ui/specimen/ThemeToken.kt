@@ -10,6 +10,10 @@ import androidx.compose.ui.unit.DpSize
 import androidx.tv.material3.ColorScheme
 import androidx.tv.material3.Shapes
 import androidx.tv.material3.Typography
+import com.rasmuskard.whatwatch.ui.theme.AppTextStyles
+import com.rasmuskard.whatwatch.ui.theme.ButtonShape
+import com.rasmuskard.whatwatch.ui.theme.FilterColors
+import com.rasmuskard.whatwatch.ui.theme.Palette
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 internal class ThemeToken<T>(val name: String, val value: T)
@@ -21,14 +25,27 @@ internal fun ColorScheme.colorRoles(): List<ThemeToken<Color>> =
             compareBy({ it.name.removePrefix("on").lowercase() }, { it.name.startsWith("on") }),
         )
 
-/** Every text style, largest font size first. */
+/** Every colour of [Palette], then each filter's colour. */
+internal fun paletteColors(): List<ThemeToken<Color>> =
+    listOf(Palette, FilterColors).flatMap { colors ->
+      val prefix = if (colors === FilterColors) "filter " else ""
+      colors
+          .tokens(Long::class.javaPrimitiveType) { Color((it as Long).toULong()) }
+          .map {
+            ThemeToken(prefix + it.name, it.value)
+          }
+    }
+
+/** Every text style, with those of [AppTextStyles], largest font size first. */
 internal fun Typography.textStyles(): List<ThemeToken<TextStyle>> =
-    tokens(TextStyle::class.java) { it as TextStyle }
+    (tokens(TextStyle::class.java) { it as TextStyle } +
+            AppTextStyles.tokens(TextStyle::class.java) { it as TextStyle })
         .sortedWith(compareBy({ -it.value.fontSize.value }, { it.name }))
 
-/** Every shape, smallest corner first when drawn at [sampleSize]. */
+/** Every shape, with [ButtonShape], smallest corner first when drawn at [sampleSize]. */
 internal fun Shapes.cornerShapes(sampleSize: DpSize): List<ThemeToken<CornerBasedShape>> =
-    tokens(CornerBasedShape::class.java) { it as CornerBasedShape }
+    (tokens(CornerBasedShape::class.java) { it as CornerBasedShape } +
+            ThemeToken<CornerBasedShape>("button", ButtonShape))
         .sortedWith(
             compareBy(
                 {

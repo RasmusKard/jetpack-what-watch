@@ -23,8 +23,20 @@ class AppColorSchemeTest {
   }
 
   @Test
-  fun `an unfocused outline meets the WCAG component contrast against the control fill`() {
-    assertTrue(contrast(AppColorScheme.border, AppColorScheme.surfaceVariant) >= 3.0)
+  fun `every filter colour meets the WCAG body text contrast on the screen and on a window`() {
+    val filterColors = with(FilterColors) { listOf(Type, Rating, Year, Votes, Genres) }
+    val failing = filterColors.flatMap { text ->
+      listOf(Palette.Aubergine, Palette.Plum).filter { contrast(text, it) < 4.5 }
+    }
+    assertEquals(emptyList<Color>(), failing)
+  }
+
+  @Test
+  fun `the focus ring and both outlines meet the WCAG component contrast on the screen and on a window`() {
+    val stateParts = listOf(Palette.Ice, AppColorScheme.border, AppColorScheme.borderVariant)
+    stateParts.forEach { part ->
+      listOf(Palette.Aubergine, Palette.Plum).forEach { assertTrue(contrast(part, it) >= 3.0) }
+    }
   }
 
   @Test

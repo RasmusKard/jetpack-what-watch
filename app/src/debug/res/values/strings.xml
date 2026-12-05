@@ -5,6 +5,8 @@
     <string name="specimen_roll" translatable="false">Roll</string>
     <string name="specimen_reset" translatable="false">Reset</string>
     <string name="specimen_open_in_plex" translatable="false">Open in Plex</string>
+    <string name="specimen_roll_again" translatable="false">Roll again</string>
+    <string name="specimen_delete_preset" translatable="false">Delete preset</string>
     <string name="specimen_last_pressed" translatable="false">Last pressed: %1$s</string>
     <string name="specimen_chip" translatable="false">Chip</string>
     <string name="specimen_movies" translatable="false">Movies</string>

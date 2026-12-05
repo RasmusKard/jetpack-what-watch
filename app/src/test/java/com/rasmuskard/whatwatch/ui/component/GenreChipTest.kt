@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui.component
 import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -36,6 +37,7 @@ import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.shownName
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.theme.Spacing
 import kotlin.math.abs
 import kotlin.math.sqrt
 import org.junit.Assert.assertEquals
@@ -95,7 +97,10 @@ class GenreChipTest {
   private fun showChip() {
     composeTestRule.setContent {
       AppTheme {
-        Column(Modifier.background(AppColorScheme.surface)) {
+        Column(
+            Modifier.background(AppColorScheme.surface),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
           AppButton(ELSEWHERE, onClick = {})
           GenreChip(genre, choice, onChoiceChange = {})
           listOf(AtRest, Focused).forEach { look ->
@@ -142,7 +147,7 @@ private class ChipState(val name: String, val scale: Float, val paper: Color, va
 private val AtRest =
     ChipState("at rest", 1f, AppColorScheme.surface, AppColorScheme.onSurfaceVariant)
 private val Focused =
-    ChipState("focused", FOCUSED_SCALE, AppColorScheme.primary, AppColorScheme.onPrimary)
+    ChipState("focused", FOCUSED_SCALE, AppColorScheme.surface, AppColorScheme.onSurfaceVariant)
 
 private val ICONS = Genre.entries.map { it.icon } + FilterIcon.AnyGenre.drawable
 

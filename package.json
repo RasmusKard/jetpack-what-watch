@@ -3,11 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc && node --test",
-    "theme": "node scripts/theme/generate.ts"
+    "check": "tsc && node --test"
   },
   "devDependencies": {
-    "@material/material-color-utilities": "0.4.0",
     "@types/node": "^26.6.11",
     "entities": "^9.0.0",
     "typescript": "^7.0.2"

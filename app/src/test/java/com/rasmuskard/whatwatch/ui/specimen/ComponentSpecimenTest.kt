@@ -1,5 +1,8 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -9,16 +12,25 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
+import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.theme.Palette
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -129,6 +141,37 @@ class ComponentSpecimenTest {
   }
 
   @Test
+  fun `shows the whole ring on TV shows, the last chip of its row`() {
+    composeTestRule.onRoot().performKeyInput {
+      pressKey(Key.DirectionDown)
+      pressKey(Key.DirectionRight)
+    }
+
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("TV shows"))
+  }
+
+  @Test
+  fun `draws the disabled Reset's text in Linen at 50 percent over its fill`() {
+    val pixels = composeTestRule.screenPixels()
+    val bounds = composeTestRule.onNodeWithText("Reset").assertIsNotEnabled().getBoundsInRoot()
+    fun at(x: Dp, y: Dp) = Color(pixels.getPixel((x.value * 2).toInt(), (y.value * 2).toInt()))
+    val middle = (bounds.top + bounds.bottom) / 2
+    val fill = at(bounds.left + 6.dp, middle)
+    val text =
+        ((bounds.left + 16.dp).value.toInt()..(bounds.right - 16.dp).value.toInt())
+            .flatMap { x -> listOf(-4, -2, 0, 2, 4).map { at(x.dp, middle + it.dp) } }
+            .maxBy { it.luminance() }
+
+    val expected = Palette.Linen.copy(alpha = 0.5f).compositeOver(fill)
+    assertTrue(
+        "text $text, expected $expected",
+        listOf(Color::red, Color::green, Color::blue).all {
+          abs(it(text) - it(expected)) <= 2f / 255
+        },
+    )
+  }
+
+  @Test
   fun `lays out the section labels, every button and every chip inside the safe area`() {
     val outsideSafeArea =
         listOf(
@@ -136,6 +179,8 @@ class ComponentSpecimenTest {
                 "Roll",
                 "Reset",
                 "Open in Plex",
+                "Roll again",
+                "Delete preset",
                 "Chip",
                 "Movies",
                 "TV shows",

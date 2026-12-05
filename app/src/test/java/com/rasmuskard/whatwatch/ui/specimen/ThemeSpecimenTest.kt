@@ -22,11 +22,11 @@ class ThemeSpecimenTest {
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
   @Test
-  fun `shows every colour role, text style, shape and spacing step inside the safe area`() {
+  fun `shows every colour, colour role, text style, shape and spacing step inside the safe area`() {
     composeTestRule.setContent { AppTheme { ThemeSpecimen() } }
 
     val samples =
-        (COLOR_ROLES + TEXT_STYLES + SHAPES).associateWith { hasText(it) } +
+        (COLORS + COLOR_ROLES + TEXT_STYLES + SHAPES).associateWith { hasText(it) } +
             SPACING_STEPS.associateWith { hasTextStartingWith("$it ") }
     val outsideSafeArea = samples.filterValues { composeTestRule.onNode(it).isOutsideSafeArea() }
     assertEquals(emptySet<String>(), outsideSafeArea.keys)
@@ -38,6 +38,26 @@ class ThemeSpecimenTest {
       }
 
   private companion object {
+    val COLORS =
+        listOf(
+            "aubergine",
+            "plum",
+            "linen",
+            "heather",
+            "dusk",
+            "ice",
+            "apricot",
+            "lilac",
+            "gold",
+            "leaf",
+            "rose",
+            "black",
+            "filter type",
+            "filter rating",
+            "filter year",
+            "filter votes",
+            "filter genres",
+        )
     val COLOR_ROLES =
         listOf(
             "primary",
@@ -87,8 +107,12 @@ class ThemeSpecimenTest {
             "labelLarge",
             "labelMedium",
             "labelSmall",
+            "roll",
+            "factValue",
+            "wordmark",
+            "attribution",
         )
-    val SHAPES = listOf("extraSmall", "small", "medium", "large", "extraLarge")
+    val SHAPES = listOf("extraSmall", "small", "medium", "large", "extraLarge", "button")
     val SPACING_STEPS =
         listOf("xxs", "xs", "sm", "md", "lg", "xl", "xxl", "safeAreaHorizontal", "safeAreaVertical")
   }

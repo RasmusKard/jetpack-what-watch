@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequesterModifierNode
 import androidx.compose.ui.focus.FocusTargetModifierNode
@@ -20,9 +19,9 @@ import androidx.compose.ui.focus.saveFocusedChild
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -79,7 +78,10 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
               scrollBy { _, y -> chips.scrollBy(y) }
             }
           }
-          .clip(ShownLinesClip)
+          .graphicsLayer {
+            clip = true
+            shape = ClipAround(chips.focusRoom)
+          }
           .focusRestorer()
           .then(ColumnFocusElement(chips)),
   ) { measurables, constraints ->
@@ -92,6 +94,8 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         if (constraints.hasBoundedWidth) (constraints.maxWidth + gap) / (chipWidth + gap)
         else measurables.size
     val placeables = measurables.map { it.measure(Constraints.fixedWidth(chipWidth)) }
+    val tallest = placeables.maxOfOrNull { it.height } ?: 0
+    chips.focusRoom = Size(focusReach(chipWidth.toDp()).toPx(), focusReach(tallest.toDp()).toPx())
     val lines = placeables.chunked(columns.coerceAtLeast(1))
     var y = 0
     chips.tops = lines.map { line -> y.also { y += line.maxOf { it.height } + gap } }
@@ -118,18 +122,18 @@ fun ChipGroup(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
   }
 }
 
-private val FocusGrowthRoom = Spacing.md / 2
-
-private val ShownLinesClip =
-    object : Shape {
-      override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
-          Outline.Rectangle(size.toRect().inflate(with(density) { FocusGrowthRoom.toPx() }))
-    }
+private class ClipAround(private val room: Size) : Shape {
+  override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
+      Outline.Rectangle(
+          Rect(-room.width, -room.height, size.width + room.width, size.height + room.height),
+      )
+}
 
 private class ChipLines {
   var unscrolledRects: List<IntRect> = emptyList()
   var tops by mutableStateOf(emptyList<Int>())
   var shown by mutableIntStateOf(0)
+  var focusRoom by mutableStateOf(Size.Zero)
   private var first by mutableIntStateOf(0)
 
   val hiddenLines: Int

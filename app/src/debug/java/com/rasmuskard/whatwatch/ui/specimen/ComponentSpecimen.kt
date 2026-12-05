@@ -21,6 +21,7 @@ import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
+import com.rasmuskard.whatwatch.ui.component.ButtonKind
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
@@ -55,6 +56,8 @@ private fun ButtonSamples() {
   val roll = stringResource(R.string.specimen_roll)
   val reset = stringResource(R.string.specimen_reset)
   val openInPlex = stringResource(R.string.specimen_open_in_plex)
+  val rollAgain = stringResource(R.string.specimen_roll_again)
+  val delete = stringResource(R.string.specimen_delete_preset)
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       MainActionButton(
@@ -65,6 +68,8 @@ private fun ButtonSamples() {
       )
       AppButton(reset, onClick = { lastPressed = reset }, enabled = false)
       AppButton(openInPlex, onClick = { lastPressed = openInPlex })
+      AppButton(rollAgain, onClick = { lastPressed = rollAgain }, kind = ButtonKind.Main)
+      AppButton(delete, onClick = { lastPressed = delete }, kind = ButtonKind.Destructive)
     }
     lastPressed?.let {
       Text(

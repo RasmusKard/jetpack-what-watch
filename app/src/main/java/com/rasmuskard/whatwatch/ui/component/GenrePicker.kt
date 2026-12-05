@@ -200,7 +200,7 @@ private fun GenreDialog(
       AppButton(
           stringResource(R.string.genre_picker_clear),
           onClick = onClear,
-          destructive = true,
+          kind = ButtonKind.Destructive,
       )
       AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
     }
