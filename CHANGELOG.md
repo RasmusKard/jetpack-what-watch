@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.5.0...v0.6.0) (2026-12-05)
+
+
+### Features
+
+* Check for updates whenever the app opens ([#135](https://github.com/RasmusKard/jetpack-what-watch/issues/135)) ([265318f](https://github.com/RasmusKard/jetpack-what-watch/commit/265318ffde20ddebc07fd9ff82f65fbf84d2ff90))
+* Default to movies rated 7+ with 10k votes ([#133](https://github.com/RasmusKard/jetpack-what-watch/issues/133)) ([2c93077](https://github.com/RasmusKard/jetpack-what-watch/commit/2c9307775c149b748d265cdf6848ee6dcee9ba69))
+
 ## [0.5.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.4.0...v0.5.0) (2026-12-05)
 
 
