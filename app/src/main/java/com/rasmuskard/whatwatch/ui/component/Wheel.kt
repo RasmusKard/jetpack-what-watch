@@ -84,7 +84,7 @@ internal fun WheelWindow(
                       end = Spacing.lg,
                       bottom = Spacing.lg,
                   ),
-              keepToSafeArea = false,
+              placement = DialogPlacement.FullScreen,
               properties =
                   DialogProperties(
                       usePlatformDefaultWidth = false,

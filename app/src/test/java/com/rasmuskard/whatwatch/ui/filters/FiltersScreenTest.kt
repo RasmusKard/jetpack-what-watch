@@ -232,16 +232,16 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `reaches Eesti keel with 1 press of Up from Roll, and from Movies`() {
+  fun `reaches Settings with 1 press of Up from Roll, and from Movies`() {
     showScreen()
 
     press(listOf(Key.DirectionUp))
-    composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Settings").assertIsFocused()
 
     press(listOf(Key.DirectionDown) + List(6) { Key.DirectionLeft })
     composeTestRule.onNodeWithText("Movies").assertIsFocused()
     press(listOf(Key.DirectionUp))
-    composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Settings").assertIsFocused()
   }
 
   @Test
@@ -545,12 +545,12 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `without a newer release, Left from Eesti keel, the header's only button, stays on it`() {
+  fun `without a newer release, Left from Settings, the header's only button, stays on it`() {
     showScreenWith(FiltersUiState(update = null))
 
     press(listOf(Key.DirectionUp, Key.DirectionLeft))
 
-    composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Settings").assertIsFocused()
   }
 
   @Test
@@ -624,7 +624,11 @@ class FiltersScreenTest : FiltersScreenHarness() {
     showScreen()
     answerCount(ApiResult.Success(1_234))
 
-    val header = listOf("what.watch", "Eesti keel").map(::boundsOf)
+    val header =
+        listOf(
+            boundsOf("what.watch"),
+            composeTestRule.onNodeWithContentDescription("Settings").getUnclippedBoundsInRoot(),
+        )
     val windows =
         listOf(
             composeTestRule.onNodeWithText("Movies"),

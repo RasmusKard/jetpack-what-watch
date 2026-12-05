@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.component
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,15 +8,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -27,10 +32,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import com.rasmuskard.whatwatch.ui.theme.AppShapes
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private const val SCRIM_ALPHA = 0.75f
@@ -42,11 +49,27 @@ class DialogOptions(
     val contentSpacing: Dp = Spacing.md,
     val padding: PaddingValues = PaddingValues(Spacing.lg),
     val columnModifier: Modifier = Modifier,
-    /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
-    val keepToSafeArea: Boolean = true,
     /** Draws the filter's icon, in its colour, before the title. */
     val titleIcon: FilterIcon? = null,
+    val placement: DialogPlacement = DialogPlacement.SafeArea,
 )
+
+enum class DialogPlacement(
+    internal val keepsToSafeArea: Boolean,
+    internal val alignment: Alignment,
+    internal val shape: Shape,
+    internal val size: Modifier,
+) {
+  SafeArea(true, Alignment.Center, AppShapes.extraLarge, Modifier),
+  /** Centred on the whole screen, for a dialog that keeps its own content to the safe area. */
+  FullScreen(false, Alignment.Center, AppShapes.extraLarge, Modifier),
+  EndPanel(
+      false,
+      Alignment.CenterEnd,
+      AppShapes.extraLarge.copy(topEnd = CornerSize(0), bottomEnd = CornerSize(0)),
+      Modifier.fillMaxHeight(),
+  ),
+}
 
 /**
  * Calls [onClose] when back is pressed. [content] receives the [FocusRequester] for its first
@@ -66,6 +89,17 @@ fun AppDialog(
 /** A dialog's [title], after [icon] in the filter's colour when there is one. */
 @Composable
 internal fun DialogTitle(title: String, icon: FilterIcon?, modifier: Modifier = Modifier) {
+  DialogTitle(title, icon?.drawable, modifier, icon?.hue ?: LocalContentColor.current)
+}
+
+/** A dialog's [title], after [icon] in [tint] when there is one. */
+@Composable
+internal fun DialogTitle(
+    title: String,
+    @DrawableRes icon: Int?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) {
   Row(
       modifier,
       horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
@@ -73,10 +107,10 @@ internal fun DialogTitle(title: String, icon: FilterIcon?, modifier: Modifier = 
   ) {
     icon?.let {
       Icon(
-          painterResource(it.drawable),
+          painterResource(it),
           contentDescription = null,
           Modifier.size(TitleIconSize),
-          tint = it.hue,
+          tint = tint,
       )
     }
     Text(title, style = MaterialTheme.typography.headlineSmall)
@@ -102,7 +136,7 @@ fun AppDialog(
               true
             }
             .then(
-                if (options.keepToSafeArea) {
+                if (options.placement.keepsToSafeArea) {
                   Modifier.padding(
                       horizontal = Spacing.safeAreaHorizontal,
                       vertical = Spacing.safeAreaVertical,
@@ -112,10 +146,11 @@ fun AppDialog(
                 },
             )
             .then(modifier),
-        contentAlignment = Alignment.Center,
+        contentAlignment = options.placement.alignment,
     ) {
       Surface(
-          shape = MaterialTheme.shapes.extraLarge,
+          modifier = options.placement.size,
+          shape = options.placement.shape,
           colors =
               SurfaceDefaults.colors(
                   containerColor = colors.surface,

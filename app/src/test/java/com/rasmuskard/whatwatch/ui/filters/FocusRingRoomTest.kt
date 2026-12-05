@@ -46,7 +46,9 @@ class FocusRingRoomTest : FiltersScreenHarness() {
     press(List(6) { Key.DirectionLeft })
     composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Movies"))
     press(listOf(Key.DirectionUp))
-    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Eesti keel"))
+    composeTestRule.assertFocusRingWhole(
+        composeTestRule.onNodeWithContentDescription("Settings"),
+    )
   }
 
   @Test

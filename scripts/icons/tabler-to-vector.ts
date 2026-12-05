@@ -42,6 +42,7 @@ const icons: Record<string, string> = {
   ic_genre_war: 'swords',
   ic_genre_western: 'cactus',
   ic_roll_die: 'dice-5',
+  ic_settings: 'settings',
 };
 
 const box = 'M0 0h24v24H0z';
