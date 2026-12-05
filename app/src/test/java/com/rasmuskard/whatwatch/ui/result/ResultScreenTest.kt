@@ -37,6 +37,7 @@ import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.specimen.isCutByItsBox
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.trailer.Trailer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,7 +60,7 @@ class ResultScreenTest {
   private val plexUrl = "https://watch.plex.tv/movie/a"
   private val trailerUrl = "https://www.youtube.com/watch?v=a"
   private val application = ApplicationProvider.getApplicationContext<Application>()
-  private val watchedTrailers = mutableListOf<String>()
+  private val watchedTrailers = mutableListOf<Trailer>()
   private var filterChanges = 0
 
   @Test
@@ -178,7 +179,7 @@ class ResultScreenTest {
     press(Key.DirectionRight)
     press(Key.DirectionCenter)
 
-    assertEquals(listOf(trailerUrl), watchedTrailers)
+    assertEquals(listOf(Trailer(trailerUrl, "Title 1", 2000)), watchedTrailers)
     assertNull(shadowOf(application).nextStartedActivity)
   }
 

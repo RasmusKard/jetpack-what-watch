@@ -1,13 +1,11 @@
 package com.rasmuskard.whatwatch.ui.trailer
 
-import androidx.compose.ui.input.key.Key
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.BooleanProvider
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants.PlayerState
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.YouTubePlayerListener
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class PlaybackTest {
@@ -15,57 +13,78 @@ class PlaybackTest {
   private val playback = Playback()
 
   @Test
-  fun `seeks 10 s further on each Right press while paused`() {
-    ready(PlayerState.PAUSED, second = 0f)
+  fun `seeks 10 s further each time, no further than the end`() {
+    ready(PlayerState.PAUSED, second = 125f, duration = 151f)
 
-    repeat(3) { playback.handle(Key.DirectionRight) }
+    repeat(3) { playback.seekBy(10f) }
 
-    assertEquals(listOf("seekTo 10.0", "seekTo 20.0", "seekTo 30.0"), player.calls)
+    assertEquals(listOf("seekTo 135.0", "seekTo 145.0", "seekTo 151.0"), player.calls)
+    assertEquals(151f, playback.state.second)
   }
 
   @Test
   fun `seeks back no further than the start`() {
-    ready(PlayerState.PLAYING, second = 5f)
+    ready(PlayerState.PLAYING, second = 5f, duration = 151f)
 
-    playback.handle(Key.DirectionLeft)
+    playback.seekBy(-10f)
 
     assertEquals(listOf("seekTo 0.0"), player.calls)
   }
 
   @Test
-  fun `center pauses while playing`() {
-    ready(PlayerState.PLAYING, second = 0f)
+  fun `pauses while playing and plays while paused`() {
+    ready(PlayerState.PLAYING, second = 0f, duration = 151f)
+    playback.playPause()
+    playback.onStateChange(player, PlayerState.PAUSED)
+    playback.playPause()
 
-    playback.handle(Key.DirectionCenter)
-
-    assertEquals(listOf("pause"), player.calls)
+    assertEquals(listOf("pause", "play"), player.calls)
   }
 
   @Test
-  fun `center plays while paused`() {
-    ready(PlayerState.PAUSED, second = 0f)
+  fun `stays loading until the trailer first plays, then keeps playing while it buffers`() {
+    playback.onReady(player)
+    listOf(PlayerState.UNSTARTED, PlayerState.BUFFERING).forEach {
+      playback.onStateChange(player, it)
+      assertEquals(PlaybackStatus.Loading, playback.state.status)
+    }
 
-    playback.handle(Key.DirectionCenter)
+    playback.onStateChange(player, PlayerState.PLAYING)
+    playback.onStateChange(player, PlayerState.BUFFERING)
 
-    assertEquals(listOf("play"), player.calls)
+    assertEquals(PlaybackStatus.Playing, playback.state.status)
   }
 
   @Test
-  fun `leaves keys it does not handle to others`() {
-    ready(PlayerState.PLAYING, second = 0f)
+  fun `a cued trailer waits as paused`() {
+    playback.onStateChange(player, PlayerState.VIDEO_CUED)
 
-    assertFalse(playback.handle(Key.Back))
+    assertEquals(PlaybackStatus.Paused, playback.state.status)
+  }
+
+  @Test
+  fun `watch again plays from the start`() {
+    ready(PlayerState.ENDED, second = 151f, duration = 151f)
+
+    playback.watchAgain()
+
+    assertEquals(listOf("seekTo 0.0", "play"), player.calls)
+    assertEquals(0f, playback.state.second)
+  }
+
+  @Test
+  fun `sends nothing before the player is ready`() {
+    playback.playPause()
+    playback.seekBy(10f)
+    playback.watchAgain()
+
     assertEquals(emptyList<String>(), player.calls)
   }
 
-  @Test
-  fun `handles no key before the player is ready`() {
-    assertFalse(playback.handle(Key.DirectionCenter))
-  }
-
-  private fun ready(state: PlayerState, second: Float) {
+  private fun ready(state: PlayerState, second: Float, duration: Float) {
     playback.onReady(player)
     playback.onStateChange(player, state)
+    playback.onVideoDuration(player, duration)
     playback.onCurrentSecond(player, second)
   }
 }

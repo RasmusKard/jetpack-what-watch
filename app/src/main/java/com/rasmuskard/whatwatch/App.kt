@@ -39,7 +39,7 @@ fun App(modifier: Modifier = Modifier) {
                 )
               }
               entry<Route.Trailer> {
-                TrailerRoute(it.url, onDone = { backStack.removeLastOrNull() })
+                TrailerRoute(it.trailer, onDone = { backStack.removeLastOrNull() })
               }
             },
     )
