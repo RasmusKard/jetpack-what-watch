@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch
 
 import coil3.ColorImage
+import coil3.Image
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.request.ErrorResult
@@ -11,11 +12,13 @@ import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
 /**
- * Answers every image request with a blank image, so tests never reach the network. A request whose
- * data matches [fails], by default only [FAILING_URL], fails instead.
+ * Answers every image request with [image], by default a blank one, so tests never reach the
+ * network. A request whose data matches [fails], by default only [FAILING_URL], fails instead.
  */
-class FakeImageLoaderRule(private val fails: (Any) -> Boolean = { it == FAILING_URL }) :
-    TestWatcher() {
+class FakeImageLoaderRule(
+    private val fails: (Any) -> Boolean = { it == FAILING_URL },
+    private val image: () -> Image = ::ColorImage,
+) : TestWatcher() {
   private val requested = CopyOnWriteArrayList<Any>()
 
   /** The data of every image request made so far, in request order. */
@@ -32,7 +35,7 @@ class FakeImageLoaderRule(private val fails: (Any) -> Boolean = { it == FAILING_
             .intercept(fails) {
               ErrorResult(null, it.request, IOException("${it.request.data} fails by design"))
             }
-            .default(ColorImage())
+            .default(image())
             .build()
     SingletonImageLoader.setUnsafe { context ->
       ImageLoader.Builder(context).components { add(engine) }.build()
