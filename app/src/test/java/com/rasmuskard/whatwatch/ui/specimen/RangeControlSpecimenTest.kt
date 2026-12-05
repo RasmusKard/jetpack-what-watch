@@ -1,6 +1,6 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +23,8 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.height
@@ -58,19 +59,19 @@ class RangeControlSpecimenTest {
     press(Key.DirectionCenter)
 
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
-    composeTestRule.onNodeWithText("6.0 or more").assertIsDisplayed().assertIsFocused()
+    value("Rating, 6.0 or more").assertIsDisplayed().assertIsFocused()
   }
 
   @Test
   fun `lowers the year maximum from no maximum to 2020 in at most 9 presses`() {
     showSpecimen()
 
-    press(Key.DirectionDown)
+    press(Key.DirectionRight)
     press(Key.DirectionCenter)
     press(Key.DirectionRight)
     press(Key.DirectionDown, times = 6)
 
-    composeTestRule.onNodeWithText("1965 to 2020").assertIsDisplayed()
+    value("Year, 1965 to 2020").assertIsDisplayed()
   }
 
   @Test
@@ -85,7 +86,7 @@ class RangeControlSpecimenTest {
 
     wheel("Maximum 6.2").assertIsFocused()
     assertEquals(listOf(61..62, 62..62), received)
-    composeTestRule.onNodeWithText("6.2 only").assertIsDisplayed()
+    value("Rating, 6.2 only").assertIsDisplayed()
   }
 
   @Test
@@ -100,7 +101,7 @@ class RangeControlSpecimenTest {
 
     wheel("No maximum").assertIsFocused()
     assertEquals(listOf(0..99, 0..100), received)
-    composeTestRule.onNodeWithText("Any").assertIsDisplayed()
+    value("Rating, Any").assertIsDisplayed()
   }
 
   @Test
@@ -131,15 +132,15 @@ class RangeControlSpecimenTest {
   fun `moves focus between the two controls with arrows at rest and changes no value`() {
     showSpecimen()
 
-    press(Key.DirectionDown)
-    composeTestRule.onNodeWithText("1965 or more").assertIsFocused()
-    press(Key.DirectionLeft)
     press(Key.DirectionRight)
-    composeTestRule.onNodeWithText("1965 or more").assertIsFocused()
+    value("Year, 1965 or later").assertIsFocused()
     press(Key.DirectionUp)
+    press(Key.DirectionDown)
+    value("Year, 1965 or later").assertIsFocused()
+    press(Key.DirectionLeft)
 
-    composeTestRule.onNodeWithText("5.0 or more").assertIsFocused()
-    composeTestRule.onNodeWithText("1965 or more").assertIsDisplayed()
+    value("Rating, 5.0 or more").assertIsFocused()
+    value("Year, 1965 or later").assertIsDisplayed()
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
   }
 
@@ -152,8 +153,8 @@ class RangeControlSpecimenTest {
     press(Key.Back)
 
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
-    composeTestRule.onNodeWithText("5.1 or more").assertIsDisplayed().assertIsFocused()
-    composeTestRule.onNodeWithText("1965 or more").assertIsDisplayed()
+    value("Rating, 5.1 or more").assertIsDisplayed().assertIsFocused()
+    value("Year, 1965 or later").assertIsDisplayed()
   }
 
   @Test
@@ -210,7 +211,7 @@ class RangeControlSpecimenTest {
     val ranges = listOf(0..100, 50..100, 0..70, 70..70, 10..20)
     composeTestRule.setContent {
       AppTheme {
-        Column {
+        Row {
           ranges.forEach { range ->
             RangeControl(RangeFilter("Rating", FilterIcon.Rating, TenthsAxis), range, {})
           }
@@ -219,8 +220,10 @@ class RangeControlSpecimenTest {
     }
 
     listOf("Any", "5.0 or more", "7.0 or less", "7.0 only", "1.0 to 2.0").forEach {
-      composeTestRule.onNodeWithText(it).assertIsDisplayed()
-      composeTestRule.onNode(hasContentDescription("Rating, $it")).assertIsDisplayed()
+      value("Rating, $it").assertIsDisplayed()
+    }
+    listOf("Any", "5.0", "or more", "or less", "only", "1.0", "to", "2.0").forEach {
+      composeTestRule.onAllNodesWithText(it, useUnmergedTree = true).onFirst().assertIsDisplayed()
     }
   }
 
@@ -237,8 +240,8 @@ class RangeControlSpecimenTest {
   fun `keeps both controls and each open dialog inside the safe area, at an unchanged size`() {
     showSpecimen()
     val outside = mutableListOf<String>()
-    listOf("5.0 or more", "1965 or more").forEach { restText ->
-      val rest = composeTestRule.onNodeWithText(restText)
+    listOf("Rating, 5.0 or more", "Year, 1965 or later").forEach { restText ->
+      val rest = value(restText)
       if (rest.isOutsideSafeArea()) outside += restText
       val closedBounds = rest.getBoundsInRoot()
 
@@ -254,7 +257,7 @@ class RangeControlSpecimenTest {
       }
       assertEquals(restText, closedBounds, rest.getBoundsInRoot())
       press(Key.DirectionCenter)
-      press(Key.DirectionDown)
+      press(Key.DirectionRight)
     }
     assertEquals(emptyList<String>(), outside)
   }
@@ -298,6 +301,8 @@ class RangeControlSpecimenTest {
   }
 
   private fun dialog() = composeTestRule.onNode(isDialog())
+
+  private fun value(spoken: String) = composeTestRule.onNode(hasContentDescription(spoken))
 
   private fun wheel(spoken: String) = composeTestRule.onNode(hasContentDescription(spoken))
 

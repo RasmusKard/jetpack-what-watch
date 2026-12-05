@@ -65,6 +65,8 @@
     <string name="genre_picker_excluded">%1$s excluded</string>
     <string name="genre_picker_both">%1$s, %2$s</string>
     <string name="genre_picker_description">Genres: %1$s</string>
+    <string name="genre_reel_included">%1$d included</string>
+    <string name="genre_reel_excluded">%1$d excluded</string>
     <string name="genre_picker_done">Done</string>
     <string name="genre_picker_clear">Clear</string>
     <string name="votes_any">Any number of votes</string>
@@ -75,6 +77,8 @@
     <string name="range_any">Any</string>
     <string name="range_at_least">%1$s or more</string>
     <string name="range_at_most">%1$s or less</string>
+    <string name="range_or_later">%1$s or later</string>
+    <string name="range_or_earlier">%1$s or earlier</string>
     <string name="range_between">%1$s to %2$s</string>
     <string name="range_only">%1$s only</string>
     <string name="range_spoken">%1$s, %2$s</string>
@@ -82,7 +86,6 @@
     <string name="range_no_maximum">No maximum</string>
     <string name="range_minimum">Minimum %1$s</string>
     <string name="range_maximum">Maximum %1$s</string>
-    <string name="filters_type">Type</string>
     <string name="filters_movies">Movies</string>
     <string name="filters_tv_shows">TV shows</string>
     <string name="filters_rating">Rating</string>

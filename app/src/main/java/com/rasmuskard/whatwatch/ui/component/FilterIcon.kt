@@ -4,18 +4,21 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.theme.FilterColors
 
-enum class FilterIcon(@DrawableRes val drawable: Int) {
-  Rating(R.drawable.ic_filter_rating),
-  Year(R.drawable.ic_filter_year),
-  Votes(R.drawable.ic_filter_votes),
-  Movies(R.drawable.ic_filter_movies),
-  Shows(R.drawable.ic_filter_shows),
-  AnyGenre(R.drawable.ic_filter_any_genre),
+/** Each filter's icon, and the [hue] its reel draws the icon in. */
+enum class FilterIcon(@DrawableRes val drawable: Int, val hue: Color) {
+  Rating(R.drawable.ic_filter_rating, FilterColors.Rating),
+  Year(R.drawable.ic_filter_year, FilterColors.Year),
+  Votes(R.drawable.ic_filter_votes, FilterColors.Votes),
+  Movies(R.drawable.ic_filter_movies, FilterColors.Type),
+  Shows(R.drawable.ic_filter_shows, FilterColors.Type),
+  Genres(R.drawable.ic_filter_genres, FilterColors.Genres),
 }
 
 val FilterIconSize = 20.dp

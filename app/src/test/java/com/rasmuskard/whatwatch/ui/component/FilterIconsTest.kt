@@ -6,12 +6,12 @@ import org.junit.Test
 
 class FilterIconsTest {
   @Test
-  fun `gives every genre its own icon, not the any-genre one`() {
+  fun `gives every genre its own icon, not the Genres one`() {
     val icons = Genre.entries.associateWith(Genre::icon)
 
     assertEquals(
         emptyList<Genre>(),
-        icons.filterValues { it == FilterIcon.AnyGenre.drawable }.keys.toList(),
+        icons.filterValues { it == FilterIcon.Genres.drawable }.keys.toList(),
     )
     assertEquals(
         emptyList<List<Genre>>(),

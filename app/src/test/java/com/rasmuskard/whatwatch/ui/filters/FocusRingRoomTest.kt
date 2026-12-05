@@ -25,18 +25,19 @@ class FocusRingRoomTest : FiltersScreenHarness() {
 
     press(listOf(Key.DirectionDown))
     composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Drama"))
-    press(listOf(Key.DirectionDown))
+    press(listOf(Key.DirectionRight))
     composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Horror"))
   }
 
   @Test
-  fun `shows the whole ring on the first and last filter`() {
+  fun `shows the whole ring on the reels at both ends and on the header`() {
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionLeft))
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Roll"))
+    press(List(6) { Key.DirectionLeft })
     composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Movies"))
-    press(List(4) { Key.DirectionDown })
-    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Any genre"))
+    press(listOf(Key.DirectionUp))
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Eesti keel"))
   }
 
   @Test

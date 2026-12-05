@@ -4,7 +4,6 @@ import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.runtime.Composable
@@ -53,9 +52,9 @@ private val IconContent: Map<String, InlineTextContent> =
  * Names [filters] on one line by what they change from [Filters.Default], in this order: included
  * genres, type, rating, year, votes, excluded genres. Rating, year and votes show their
  * [FilterIcon] in place of their name, and a screen reader hears the name. Excluded genres are
- * struck through, and a screen reader hears them as excluded. Fills the width it is given and drops
- * whole parts from the end until the rest fits. Takes its colour and text style from
- * `LocalContentColor` and `LocalTextStyle`, like `Text`.
+ * struck through, and a screen reader hears them as excluded. As wide as the name, it drops whole
+ * parts from the end until the rest fits the width it is given. Takes its colour and text style
+ * from `LocalContentColor` and `LocalTextStyle`, like `Text`.
  */
 @Composable
 fun PresetName(filters: Filters, modifier: Modifier = Modifier) {
@@ -64,7 +63,7 @@ fun PresetName(filters: Filters, modifier: Modifier = Modifier) {
   val separator = stringResource(R.string.preset_name_separator)
   val style = LocalTextStyle.current
   val measurer = rememberTextMeasurer()
-  BoxWithConstraints(modifier.fillMaxWidth()) {
+  BoxWithConstraints(modifier) {
     val maxWidth = constraints.maxWidth
     val shown =
         remember(parts, separator, style, measurer, maxWidth) {

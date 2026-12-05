@@ -5,11 +5,11 @@ import android.os.Looper
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
-import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
@@ -26,8 +26,6 @@ abstract class FiltersScreenHarness {
   @get:Rule
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
-  @get:Rule val noWallFromApi = FakeImageLoaderRule(fails = { true })
-
   protected val store = InMemoryFilterPresetStore()
   protected val lastFilters = InMemoryLastFiltersStore()
   protected val titles = FakeTitleRepository()
@@ -43,8 +41,12 @@ abstract class FiltersScreenHarness {
   protected fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
 
   /** The fill colour just inside the left edge of the button that shows [text]. */
-  protected fun fillOf(text: String, pixels: Bitmap): Int {
-    val bounds = composeTestRule.onNodeWithText(text).getUnclippedBoundsInRoot()
+  protected fun fillOf(text: String, pixels: Bitmap): Int =
+      fillOf(composeTestRule.onNodeWithText(text), pixels)
+
+  /** The fill colour just inside the left edge of [node]. */
+  protected fun fillOf(node: SemanticsNodeInteraction, pixels: Bitmap): Int {
+    val bounds = node.getUnclippedBoundsInRoot()
     return pixels.getPixel(
         ((bounds.left + 6.dp).value * 2).toInt(),
         ((bounds.top + bounds.bottom).value).toInt(),
