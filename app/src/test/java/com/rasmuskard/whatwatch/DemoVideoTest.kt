@@ -1,12 +1,10 @@
 package com.rasmuskard.whatwatch
 
-import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.asImage
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
@@ -24,15 +22,18 @@ import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.LastFiltersStore
 import com.rasmuskard.whatwatch.data.ReleaseRepository
 import com.rasmuskard.whatwatch.data.TitleRepository
-import com.rasmuskard.whatwatch.data.TitleType
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.ui.pressRemote
+import com.rasmuskard.whatwatch.ui.pressRemoteDown
+import com.rasmuskard.whatwatch.ui.releaseRemote
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
+import java.net.URI
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
 import org.junit.Rule
@@ -50,7 +51,7 @@ import org.robolectric.annotation.GraphicsMode
 class DemoVideoTest {
   @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
 
-  @get:Rule(order = 1) val imageLoaderRule = FakeImageLoaderRule(image = ::samplePoster)
+  @get:Rule(order = 1) val imageLoaderRule = FakeImageLoaderRule(image = ::poster)
 
   @get:Rule(order = 2)
   val composeTestRule =
@@ -70,23 +71,25 @@ class DemoVideoTest {
 
   @Test
   fun `records the demo`() {
-    listOf(48_112, 31_870, 22_446, 17_925).forEach {
-      fakeTitles.respondCount(ApiResult.Success(it))
-    }
+    listOf(48_112, 52_097).forEach { fakeTitles.respondCount(ApiResult.Success(it)) }
     fakeTitles.respond(ApiResult.Success(demoTitles))
     demoTitles.forEach { fakeTitles.respondTrailer(it.id, ApiResult.Success(TRAILER_URL)) }
 
     recordScreenRoboVideo(composeTestRule, OUTPUT, RoboVideoOptions(fps = FPS)) {
       delay(GLANCE_MILLIS)
-      press(List(2) { Key.DirectionLeft } + Key.DirectionCenter)
-      press(List(3) { Key.DirectionUp } + Key.DirectionCenter)
-      press(List(2) { Key.DirectionRight } + Key.DirectionCenter)
+      press(List(3) { Key.DirectionLeft } + Key.DirectionCenter)
+      composeTestRule.pressRemoteDown(Key.DirectionDown)
+      delay(HOLD_MILLIS)
+      composeTestRule.releaseRemote(Key.DirectionDown)
+      delay(STEP_MILLIS)
+      press(listOf(Key.DirectionCenter) + List(3) { Key.DirectionRight } + Key.DirectionCenter)
       delay(READ_MILLIS)
       press(listOf(Key.DirectionCenter))
       delay(READ_MILLIS)
       press(listOf(Key.DirectionUp))
       delay(GLANCE_MILLIS)
     }
+    assertEquals(listOf(1965, 1920), fakeTitles.countRequests.map { it.years.min })
   }
 
   private fun RoboVideoRecorderScope.press(keys: List<Key>) = keys.forEach {
@@ -108,38 +111,38 @@ private const val FPS = 50
 private const val STEP_MILLIS = 300L
 private const val GLANCE_MILLIS = 400L
 private const val READ_MILLIS = 1_500L
+private const val HOLD_MILLIS = 940L
 private const val TRAILER_URL = "https://www.youtube.com/watch?v=demo"
 
-private fun samplePoster() =
-    ApplicationProvider.getApplicationContext<Context>().assets.open("sample_poster.jpg").use {
+private fun poster(data: Any) =
+    checkNotNull(DemoVideoTest::class.java.getResourceAsStream(URI(data.toString()).path)).use {
       BitmapFactory.decodeStream(it).asImage()
     }
 
 private val demoTitles =
     listOf(
-        fakeTitle(1, "The Long Quiet", plexUrl = "https://watch.plex.tv/movie/the-long-quiet")
+        fakeTitle(1, "The General", plexUrl = "https://watch.plex.tv/movie/the-general")
             .copy(
-                year = 2019,
-                runtimeMinutes = 118,
-                rating = 7.6,
-                votes = 84_210,
-                genres = listOf(Genre.Drama, Genre.Mystery, Genre.SciFi),
+                year = 1926,
+                runtimeMinutes = 78,
+                rating = 8.1,
+                votes = 106_932,
+                genres = listOf(Genre.Action, Genre.Adventure, Genre.Comedy),
                 plot =
-                    "A radio operator at a remote tracking station starts hearing a voice on a " +
-                        "frequency nobody has used since the last crewed flight to the Moon.",
-                posterUrl = "https://image.invalid/the-long-quiet.jpg",
+                    "When Union spies steal his beloved locomotive, a Confederate train engineer " +
+                        "chases it alone deep into enemy territory.",
+                posterUrl = "https://image.invalid/posters/the-general-1926.jpg",
             ),
-        fakeTitle(2, "Saltwater Kings", plexUrl = "https://watch.plex.tv/show/saltwater-kings")
+        fakeTitle(2, "His Girl Friday", plexUrl = "https://watch.plex.tv/movie/his-girl-friday")
             .copy(
-                type = TitleType.TvSeries,
-                year = 2021,
-                runtimeMinutes = 52,
-                rating = 7.9,
-                votes = 41_532,
-                genres = listOf(Genre.Crime, Genre.Drama),
+                year = 1940,
+                runtimeMinutes = 92,
+                rating = 7.8,
+                votes = 69_118,
+                genres = listOf(Genre.Comedy, Genre.Drama, Genre.Romance),
                 plot =
-                    "Two brothers keeping a failing fishing business afloat get pulled into a " +
-                        "smuggling ring that runs along the coast they grew up on.",
-                posterUrl = "https://image.invalid/saltwater-kings.jpg",
+                    "A newspaper editor schemes to keep his star reporter, who is also his ex-wife, " +
+                        "from quitting and remarrying by handing her one last big story.",
+                posterUrl = "https://image.invalid/posters/his-girl-friday-1940.jpg",
             ),
     )
