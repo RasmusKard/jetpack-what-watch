@@ -10,7 +10,9 @@ class SharedPreferencesFilterPresetStore(
     private val json: Json,
 ) : FilterPresetStore {
   override fun presets(): List<FilterPreset> =
-      preferences.readJson<List<FilterPreset>>(json, PRESETS_KEY).orEmpty()
+      preferences.readJson<List<FilterPreset>>(json, PRESETS_KEY).orEmpty().filterNot {
+        it.filters == Filters.Default
+      }
 
   override fun add(filters: Filters): List<FilterPreset> {
     val saved = presets()

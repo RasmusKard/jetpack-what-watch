@@ -20,12 +20,12 @@ class FilterPresetStoreTest {
 
   @Test
   fun `numbers presets in save order and keeps the earlier ones`() {
-    store.add(Filters.Default)
     store.add(Filters.Default.copy(minVotes = 10_000))
+    store.add(Filters.Default.copy(minVotes = 20_000))
 
     assertEquals(listOf(1, 2), store.presets().map { it.id })
     assertEquals(
-        listOf(5_000, 10_000),
+        listOf(10_000, 20_000),
         store.presets().map { it.filters.minVotes },
     )
   }
@@ -56,6 +56,15 @@ class FilterPresetStoreTest {
     preferences.edit().putString(PRESETS_KEY, """[{"id":1,"filters":$stored}]""").commit()
 
     assertEquals(Filters.Default.copy(genres = readableGenres), store.presets().single().filters)
+  }
+
+  @Test
+  fun `leaves out a stored preset that holds the default filters`() {
+    val default = DataModule.json().encodeToString(Filters.Default)
+    preferences.edit().putString(PRESETS_KEY, """[{"id":1,"filters":$default}]""").commit()
+    store.add(sampleFilters)
+
+    assertEquals(listOf(FilterPreset(id = 1, filters = sampleFilters)), store.presets())
   }
 
   @Test

@@ -8,6 +8,7 @@ internal fun nextPresetId(presets: List<FilterPreset>): Int =
     (presets.maxOfOrNull { it.id } ?: 0) + 1
 
 interface FilterPresetStore {
+  /** Every saved preset except any that holds [Filters.Default], which Reset filters covers. */
   fun presets(): List<FilterPreset>
 
   /** Saves [filters] as the next numbered preset and returns every preset. */

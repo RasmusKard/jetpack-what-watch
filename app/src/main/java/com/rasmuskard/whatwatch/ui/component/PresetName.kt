@@ -98,7 +98,7 @@ internal sealed interface NamePart {
   ) : NamePart
 }
 
-/** The parts of [filters]' name, most important first, or "Default filters" when none differ. */
+/** The parts of [filters]' name, most important first; empty when none differ. */
 internal fun presetNameParts(filters: Filters, resources: Resources): List<NamePart> {
   val default = Filters.Default
   val compactVotes =
@@ -108,45 +108,43 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
       )
   val wholeVotes = NumberFormat.getIntegerInstance(resources.configuration.locales[0])
   val votes = filters.minVotes.takeIf { it > 0 }
-  val parts =
-      listOfNotNull(
-          resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
-          kindsName(filters.kinds)?.let { NamePart.Words(resources.getString(it)) },
-          resources
-              .measure(
-                  FilterIcon.Rating,
-                  R.string.filters_rating,
-                  resources.boundsText(filters.ratingTenths, ::ratingText),
-                  R.string.preset_name_any_rating,
-              )
-              .takeIf { filters.ratingTenths != default.ratingTenths },
-          resources
-              .measure(
-                  FilterIcon.Year,
-                  R.string.filters_year,
-                  resources.boundsText(filters.years, Int::toString, R.string.range_or_earlier),
-                  R.string.preset_name_any_year,
-              )
-              .takeIf { filters.years != default.years },
-          resources
-              .measure(
-                  FilterIcon.Votes,
-                  R.string.filters_votes,
+  return listOfNotNull(
+      resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
+      kindsName(filters.kinds)?.let { NamePart.Words(resources.getString(it)) },
+      resources
+          .measure(
+              FilterIcon.Rating,
+              R.string.filters_rating,
+              resources.boundsText(filters.ratingTenths, ::ratingText),
+              R.string.preset_name_any_rating,
+          )
+          .takeIf { filters.ratingTenths != default.ratingTenths },
+      resources
+          .measure(
+              FilterIcon.Year,
+              R.string.filters_year,
+              resources.boundsText(filters.years, Int::toString, R.string.range_or_earlier),
+              R.string.preset_name_any_year,
+          )
+          .takeIf { filters.years != default.years },
+      resources
+          .measure(
+              FilterIcon.Votes,
+              R.string.filters_votes,
+              votes?.let {
+                resources.getString(R.string.preset_name_votes, compactVotes.format(it))
+              },
+              R.string.preset_name_any_votes,
+              spokenValue =
                   votes?.let {
-                    resources.getString(R.string.preset_name_votes, compactVotes.format(it))
+                    resources.getString(R.string.preset_name_votes, wholeVotes.format(it))
                   },
-                  R.string.preset_name_any_votes,
-                  spokenValue =
-                      votes?.let {
-                        resources.getString(R.string.preset_name_votes, wholeVotes.format(it))
-                      },
-              )
-              .takeIf { filters.minVotes != default.minVotes },
-          resources.genreList(filters, GenreChoice.Excluded)?.let {
-            NamePart.Words(it, struck = true)
-          },
-      )
-  return parts.ifEmpty { listOf(NamePart.Words(resources.getString(R.string.preset_name_default))) }
+          )
+          .takeIf { filters.minVotes != default.minVotes },
+      resources.genreList(filters, GenreChoice.Excluded)?.let {
+        NamePart.Words(it, struck = true)
+      },
+  )
 }
 
 private fun fittingParts(
