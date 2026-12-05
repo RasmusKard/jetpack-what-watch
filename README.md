@@ -13,22 +13,19 @@ A TV app for when nobody can pick what to watch. Set filters, press Roll, and ge
 - **Runs on** Google TV and Android TV, such as the Chromecast with Google TV, Google TV Streamer and Nvidia Shield, and on Fire TV with Fire OS.
 - **Doesn't run on** the Fire TV Stick 4K Select or newer Fire TV Sticks, nor on Samsung, LG, Roku or Apple TV.
 
-The app isn't in an app store. You install it once with the free Downloader app. After that, it updates itself.
+The app isn't in an app store. You install it once with the free Downloader app and this code:
 
-### Google TV and Android TV
+> **6378868**
 
-1. Open Settings › System › About and select **Android TV OS build** 7 times, until the TV says you are now a developer. Google TV needs this before it lets Downloader install apps.
-2. Install **Downloader** by AFTVnews from Google Play on the TV. You can also [install it from your phone](https://play.google.com/store/apps/details?id=com.esaba.downloader) and pick your TV, if both use the same Google account.
-3. Open Downloader and enter the code **6378868**.
-4. When the TV says Downloader isn't allowed to install apps, choose **Settings**, turn it on for Downloader, then press Back.
+After that, the app updates itself.
+
+1. Install **Downloader** by AFTVnews from the TV's app store, Google Play or the Amazon Appstore. On Google TV you can also [install it from your phone](https://play.google.com/store/apps/details?id=com.esaba.downloader) and pick your TV, if both use the same Google account.
+2. Turn on developer mode, so that Downloader may install apps:
+   - **Google TV and Android TV**: open Settings › System › About and select **Android TV OS build** 7 times, until the TV says you are now a developer.
+   - **Fire TV**: open Settings › My Fire TV › About and select the device's name repeatedly, until the TV says you are now a developer. Then open Settings › My Fire TV › Developer options › Install unknown apps and turn it on for Downloader.
+3. Open Downloader and enter the code.
+4. On Google TV and Android TV, the TV now says Downloader isn't allowed to install apps. Choose **Settings**, turn it on for Downloader, then press Back.
 5. Choose **Install**, then **Open**.
-
-### Fire TV
-
-1. Open Settings › My Fire TV › About and select the device's name repeatedly, until the TV says you are now a developer.
-2. Install **Downloader** by AFTVnews from the Amazon Appstore.
-3. Open Settings › My Fire TV › Developer options › Install unknown apps and turn it on for Downloader.
-4. Open Downloader, enter the code **6378868**, then choose **Install** and **Open**.
 
 ### Updates
 
