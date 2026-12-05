@@ -104,7 +104,7 @@ constructor(
       }
       val title = unshown.firstOrNull() ?: return@launch finishRoll(ResultPage.NoMatch)
       unshown = unshown.drop(1)
-      finishRoll(ResultPage.Showing(title, title.plexUrl, trailerUrl = null))
+      finishRoll(ResultPage.Showing(title, title.plexUrl, title.trailerUrl))
       lookUpLinks(title)
     }
   }
@@ -120,7 +120,9 @@ constructor(
     if (title.plexUrl == null) {
       viewModelScope.launch { lookUp(title.id, repository::plexUrl) { copy(plexUrl = it) } }
     }
-    viewModelScope.launch { lookUp(title.id, repository::trailerUrl) { copy(trailerUrl = it) } }
+    if (title.trailerUrl == null) {
+      viewModelScope.launch { lookUp(title.id, repository::trailerUrl) { copy(trailerUrl = it) } }
+    }
   }
 
   private suspend fun lookUp(

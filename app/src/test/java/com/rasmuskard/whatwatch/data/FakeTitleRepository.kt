@@ -64,7 +64,12 @@ class FakeTitleRepository : TitleRepository {
 
 data class BatchRequest(val filters: Filters, val excluding: Set<TitleId>)
 
-fun fakeTitle(index: Int, name: String = "Title $index", plexUrl: String? = null) =
+fun fakeTitle(
+    index: Int,
+    name: String = "Title $index",
+    plexUrl: String? = null,
+    trailerUrl: String? = null,
+) =
     Title(
         id = TitleId("tt$index"),
         name = name,
@@ -77,4 +82,5 @@ fun fakeTitle(index: Int, name: String = "Title $index", plexUrl: String? = null
         plot = null,
         posterUrl = null,
         plexUrl = plexUrl,
+        trailerUrl = trailerUrl,
     )
