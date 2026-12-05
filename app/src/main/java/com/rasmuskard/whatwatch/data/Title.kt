@@ -36,4 +36,5 @@ data class Title(
     val plot: String?,
     val posterUrl: String?,
     val plexUrl: String?,
+    val trailerUrl: String? = null,
 )

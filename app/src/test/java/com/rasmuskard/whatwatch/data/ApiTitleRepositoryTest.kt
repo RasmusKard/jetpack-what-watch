@@ -235,6 +235,17 @@ class ApiTitleRepositoryTest {
       )
 
   @Test
+  fun `reads the trailer link a row carries`() = runTest {
+    val trailer = "https://www.youtube.com/watch?v=a"
+    server.enqueue(MockResponse().setBody("[${row(tconst = "tt1", trailerUrl = trailer)}]"))
+    server.enqueue(MockResponse().setBody("[]"))
+
+    val titles = repository.randomTitles(unfiltered, emptySet()).titles()
+
+    assertEquals(listOf(trailer), titles.map { it.trailerUrl })
+  }
+
+  @Test
   fun `plexUrl and trailerUrl post the title id and return the link`() = runTest {
     titleLinks.forEach { (path, link) ->
       server.enqueue(MockResponse().setBody("\"https://example.com/link\""))
@@ -507,12 +518,19 @@ class ApiTitleRepositoryTest {
 
   private fun rows(ids: IntRange) = ids.joinToString(",", "[", "]") { row(tconst = "tt$it") }
 
-  private fun row(tconst: String, titleType: String = "movie", genres: String = "[]") =
+  private fun row(
+      tconst: String,
+      titleType: String = "movie",
+      genres: String = "[]",
+      trailerUrl: String? = null,
+  ) =
       """{"tconst":"$tconst","primaryTitle":"A title","titleType":"$titleType",""" +
           """"startYear":2000,""" +
           """"runtimeMinutes":90,"averageRating":7.5,"numVotes":100,"genres":$genres,""" +
           """"rnd":0.5,""" +
-          """"plot":null,"posterUrl":null,"plexUrl":null}"""
+          """"plot":null,"posterUrl":null,"plexUrl":null""" +
+          (trailerUrl?.let { ""","trailerUrl":"$it"""" } ?: "") +
+          "}"
 
   private fun ApiResult<List<Title>>.titles(): List<Title> {
     assertTrue("Expected Success, got $this", this is ApiResult.Success)

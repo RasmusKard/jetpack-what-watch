@@ -172,6 +172,17 @@ class ResultViewModelTest {
   }
 
   @Test
+  fun `a title with a stored trailer link shows it and asks for none`() {
+    val title = fakeTitle(1, trailerUrl = trailerA)
+    repository.respond(ApiResult.Success(listOf(title)))
+
+    val viewModel = ResultViewModel(filters, repository)
+
+    assertEquals(ResultPage.Showing(title, plexUrl = null, trailerA), viewModel.uiState.value.page)
+    assertEquals(emptyList<TitleId>(), repository.trailerRequests)
+  }
+
+  @Test
   fun `looks up the trailer of the shown title and shows it once found`() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2))))
     val viewModel = ResultViewModel(filters, repository)
