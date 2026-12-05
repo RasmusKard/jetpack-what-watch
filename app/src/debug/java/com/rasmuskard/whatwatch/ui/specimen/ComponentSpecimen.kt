@@ -25,7 +25,6 @@ import com.rasmuskard.whatwatch.ui.component.ButtonKind
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
-import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
@@ -34,7 +33,6 @@ fun ComponentSpecimen(modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       SpecimenSection(stringResource(R.string.specimen_button)) { ButtonSamples() }
-      SpecimenSection(stringResource(R.string.specimen_chip)) { ChipSamples() }
       SpecimenSection(stringResource(R.string.specimen_genre_chip)) { GenreChipSamples() }
     }
   }
@@ -77,20 +75,6 @@ private fun ButtonSamples() {
           style = MaterialTheme.typography.bodyMedium,
       )
     }
-  }
-}
-
-@Composable
-private fun ChipSamples() {
-  var movies by remember { mutableStateOf(true) }
-  var tvShows by remember { mutableStateOf(false) }
-  ChipGroup {
-    ToggleChip(stringResource(R.string.specimen_movies), movies, onClick = { movies = !movies })
-    ToggleChip(
-        stringResource(R.string.specimen_tv_shows),
-        tvShows,
-        onClick = { tvShows = !tvShows },
-    )
   }
 }
 

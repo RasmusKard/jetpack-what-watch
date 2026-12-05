@@ -8,9 +8,6 @@
     <string name="specimen_roll_again" translatable="false">Roll again</string>
     <string name="specimen_delete_preset" translatable="false">Delete preset</string>
     <string name="specimen_last_pressed" translatable="false">Last pressed: %1$s</string>
-    <string name="specimen_chip" translatable="false">Chip</string>
-    <string name="specimen_movies" translatable="false">Movies</string>
-    <string name="specimen_tv_shows" translatable="false">TV shows</string>
     <string name="specimen_short_name" translatable="false">Short name</string>
     <string name="specimen_usual_name" translatable="false">Usual name</string>
     <string name="specimen_long_name" translatable="false">Long name</string>

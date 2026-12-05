@@ -36,8 +36,8 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
+import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
-import com.rasmuskard.whatwatch.ui.component.ToggleChip
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.shownName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -71,11 +71,11 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `excludes Western, the last genre, in at most 11 presses`() {
+  fun `excludes Western, the last genre, in at most 9 presses`() {
     showSpecimen()
 
-    press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionRight))
-    press(List(6) { Key.DirectionDown })
+    press(listOf(Key.DirectionCenter, Key.DirectionRight))
+    press(List(5) { Key.DirectionDown })
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
 
     chip("Western").assertIsFocused().assertChoice("Excluded")
@@ -150,7 +150,7 @@ class GenrePickerSpecimenTest {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
-    press(List(7) { Key.DirectionDown } + Key.DirectionRight)
+    press(listOf(Key.DirectionUp, Key.DirectionRight))
     composeTestRule.onNodeWithText("Done").assertIsFocused()
     press(Key.DirectionCenter)
 
@@ -177,13 +177,13 @@ class GenrePickerSpecimenTest {
     press(listOf(Key.DirectionCenter, Key.DirectionLeft))
     chip("Action").assertIsFocused()
     press(List(6) { Key.DirectionRight })
-    chip("Biography").assertIsFocused()
+    chip("Comedy").assertIsFocused()
 
     press(List(6) { Key.DirectionLeft })
     press(listOf(Key.DirectionDown, Key.DirectionLeft))
-    chip("Comedy").assertIsFocused()
+    chip("Crime").assertIsFocused()
     press(List(6) { Key.DirectionRight })
-    chip("Drama").assertIsFocused()
+    chip("Fantasy").assertIsFocused()
   }
 
   @Test
@@ -203,42 +203,42 @@ class GenrePickerSpecimenTest {
     showSpecimen()
 
     press(listOf(Key.DirectionCenter, Key.DirectionDown))
-    chip("Comedy").assertIsFocused()
+    chip("Crime").assertIsFocused()
     press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionDown))
-    chip("Game-Show").assertIsFocused()
+    chip("Horror").assertIsFocused()
 
     press(Key.DirectionUp)
-    chip("Drama").assertIsFocused()
+    chip("Family").assertIsFocused()
     press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft, Key.DirectionUp))
     chip("Action").assertIsFocused()
   }
 
   @Test
-  fun `down from a column with no chip in the last line reaches Done, and up comes back`() {
+  fun `down from a column with no chip in the last line reaches the nearest chip in it`() {
     showSpecimen()
 
     press(List(4) { if (it == 0) Key.DirectionCenter else Key.DirectionRight })
-    press(List(5) { Key.DirectionDown })
+    press(List(4) { Key.DirectionDown })
     chip("Talk-Show").assertIsFocused()
     press(Key.DirectionDown)
-    composeTestRule.onNodeWithText("Done").assertIsFocused()
 
-    press(Key.DirectionUp)
-    chip("Talk-Show").assertIsFocused()
+    chip("Western").assertIsFocused()
   }
 
   @Test
-  fun `up from the first line stays in the modal, and down from the last line reaches Clear, then Done`() {
+  fun `up from the first line reaches Clear, then Done, and down comes back to the chip`() {
     showSpecimen()
 
-    press(listOf(Key.DirectionCenter, Key.DirectionUp))
-    composeTestRule.onNodeWithText("Action").assertIsFocused()
-    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
-
-    press(List(7) { Key.DirectionDown })
+    press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionUp))
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
-    press(Key.DirectionRight)
+    press(listOf(Key.DirectionLeft, Key.DirectionRight, Key.DirectionRight))
     composeTestRule.onNodeWithText("Done").assertIsFocused()
+    press(Key.DirectionDown)
+    chip("Adventure").assertIsFocused()
+
+    press(List(3) { Key.DirectionRight } + Key.DirectionUp)
+    composeTestRule.onNodeWithText("Done").assertIsFocused()
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
   }
 
   @Test
@@ -250,8 +250,8 @@ class GenrePickerSpecimenTest {
           LaunchedEffect(Unit) { above.requestFocus() }
           AppButton("Above", onClick = {}, Modifier.focusRequester(above))
           ChipGroup {
-            ToggleChip("First", selected = false, onClick = {})
-            ToggleChip("Second", selected = false, onClick = {})
+            GenreChip(Genre.Action, GenreChoice.Off, onChoiceChange = {})
+            GenreChip(Genre.Comedy, GenreChoice.Off, onChoiceChange = {})
           }
         }
       }
@@ -261,7 +261,7 @@ class GenrePickerSpecimenTest {
     composeTestRule.onNodeWithText("Above").assertIsFocused()
     press(Key.DirectionDown)
 
-    composeTestRule.onNodeWithText("Second").assertIsFocused()
+    composeTestRule.onNodeWithText("Comedy").assertIsFocused()
   }
 
   @Test
@@ -285,17 +285,12 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `reaches Clear then Done at text scale 1_2 in at most 8 downs and a right`() {
+  fun `reaches Clear in 1 press and Done in 1 more at text scale 1_2`() {
     setFontScale(LARGE_TEXT_SCALE)
     try {
       showSpecimen()
 
-      press(Key.DirectionCenter)
-      var downs = 0
-      while (downs < ACTION_ROW_DOWNS && !isFocused("Clear")) {
-        press(Key.DirectionDown)
-        downs++
-      }
+      press(listOf(Key.DirectionCenter, Key.DirectionUp))
 
       composeTestRule.onNodeWithText("Clear").assertIsFocused().assertIsDisplayed()
       press(Key.DirectionRight)
@@ -310,26 +305,28 @@ class GenrePickerSpecimenTest {
   }
 
   @Test
-  fun `a screen reader scrolls the chips to the hidden lines`() {
-    showSpecimen()
-    press(Key.DirectionCenter)
-    val hidden = Genre.entries.map { it.shownName } - shownChips().toSet()
-    val group =
-        composeTestRule.onNode(
-            hasAnyAncestor(isDialog()) and SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy),
-        )
+  fun `a screen reader scrolls the chips to the hidden lines at text scale 1_2`() =
+      withFontScale(LARGE_TEXT_SCALE) {
+        showSpecimen()
+        press(Key.DirectionCenter)
+        val hidden = Genre.entries.map { it.shownName } - shownChips().toSet()
+        val group =
+            composeTestRule.onNode(
+                hasAnyAncestor(isDialog()) and
+                    SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy),
+            )
 
-    group.performSemanticsAction(SemanticsActions.ScrollBy) {
-      it(0f, group.fetchSemanticsNode().size.height.toFloat())
-    }
+        group.performSemanticsAction(SemanticsActions.ScrollBy) {
+          it(0f, group.fetchSemanticsNode().size.height.toFloat())
+        }
 
-    assertTrue(hidden.isNotEmpty())
-    assertTrue(shownChips().containsAll(hidden))
-    assertNoChipCut()
-  }
+        assertTrue(hidden.isNotEmpty())
+        assertTrue(shownChips().containsAll(hidden))
+        assertNoChipCut()
+      }
 
   @Test
-  fun `stops at line ends and leaves for Done from a gap column with the chips scrolled`() =
+  fun `stops at line ends and climbs back to Clear with the chips scrolled`() =
       withFontScale(LARGE_TEXT_SCALE) {
         showSpecimen()
 
@@ -339,16 +336,13 @@ class GenrePickerSpecimenTest {
         chip("Western").assertIsFocused()
         press(listOf(Key.DirectionLeft, Key.DirectionLeft, Key.DirectionLeft))
         chip("Thriller").assertIsFocused()
-        press(listOf(Key.DirectionUp, Key.DirectionLeft))
-        chip("Sci-Fi").assertIsFocused()
-        press(List(3) { Key.DirectionRight })
-        chip("Talk-Show").assertIsFocused()
-        press(Key.DirectionRight)
-        chip("Talk-Show").assertIsFocused()
         assertTrue("Action" !in shownChips())
-        press(Key.DirectionDown)
+        press(List(6) { Key.DirectionUp })
+        chip("Action").assertIsFocused()
+        assertNoChipCut()
+        press(Key.DirectionUp)
 
-        composeTestRule.onNodeWithText("Done").assertIsFocused()
+        composeTestRule.onNodeWithText("Clear").assertIsFocused()
       }
 
   @Test
@@ -359,12 +353,12 @@ class GenrePickerSpecimenTest {
       assertReachesEveryChip(LARGE_TEXT_SCALE)
 
   @Test
-  fun `reaches Western in at most 9 presses and Done in 1 more at text scale 1_0`() =
-      assertReachesWesternThenDone(1f)
+  fun `reaches Western in at most 7 presses at text scale 1_0`() =
+      assertReachesWestern(1f, rights = 1, downs = 5)
 
   @Test
-  fun `reaches Western in at most 9 presses and Done in 1 more at text scale 1_2`() =
-      assertReachesWesternThenDone(LARGE_TEXT_SCALE)
+  fun `reaches Western in at most 9 presses at text scale 1_2`() =
+      assertReachesWestern(LARGE_TEXT_SCALE, rights = 2, downs = 6)
 
   private fun assertReachesEveryChip(fontScale: Float) =
       withFontScale(fontScale) {
@@ -395,17 +389,15 @@ class GenrePickerSpecimenTest {
         assertEquals(Genre.entries.map { it.shownName }.toSet(), reached.toSet())
       }
 
-  private fun assertReachesWesternThenDone(fontScale: Float) =
+  private fun assertReachesWestern(fontScale: Float, rights: Int, downs: Int) =
       withFontScale(fontScale) {
         showSpecimen()
 
-        press(List(3) { if (it == 0) Key.DirectionCenter else Key.DirectionRight })
-        press(List(6) { Key.DirectionDown })
+        press(listOf(Key.DirectionCenter) + List(rights) { Key.DirectionRight })
+        press(List(downs) { Key.DirectionDown })
+
         assertNoChipCut()
         assertEquals("Western", focusedChip())
-        press(Key.DirectionDown)
-
-        composeTestRule.onNodeWithText("Done").assertIsFocused().assertIsDisplayed()
       }
 
   private fun assertNoChipCut() {
@@ -446,14 +438,6 @@ class GenrePickerSpecimenTest {
     }
   }
 
-  private fun isFocused(text: String) =
-      composeTestRule
-          .onAllNodes(
-              hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true),
-          )
-          .fetchSemanticsNodes()
-          .isNotEmpty()
-
   /**
    * The dialog's own window takes its density from the resources, not from the composition, so a
    * [androidx.compose.ui.test.DeviceConfigurationOverride] would not reach it.
@@ -471,7 +455,13 @@ class GenrePickerSpecimenTest {
   private fun showPicker(choices: Map<Genre, GenreChoice>, modifier: Modifier = Modifier) {
     composeTestRule.setContent {
       AppTheme {
-        GenrePicker(Genre.entries, choices, onChoiceChange = { _, _ -> }, onClear = {}, modifier)
+        GenrePicker(
+            choices,
+            matchCount = "",
+            onChoiceChange = { _, _ -> },
+            onClear = {},
+            modifier,
+        )
       }
     }
   }
@@ -510,9 +500,8 @@ class GenrePickerSpecimenTest {
           .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
 }
 
-private const val GENRE_COLUMNS = 4
+private const val GENRE_COLUMNS = 5
 private const val LARGE_TEXT_SCALE = 1.2f
-private const val ACTION_ROW_DOWNS = 8
 
 private fun SemanticsNodeInteraction.assertDescription(spoken: String): SemanticsNodeInteraction =
     assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(spoken)))

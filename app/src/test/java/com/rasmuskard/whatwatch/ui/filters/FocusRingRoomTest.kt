@@ -56,9 +56,9 @@ class FocusRingRoomTest : FiltersScreenHarness() {
     composeTestRule.focusDialogWindow()
 
     composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Action"))
-    press(List(3) { Key.DirectionRight })
-    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Biography"))
-    listOf("Drama", "Game-Show", "Musical", "Romance", "Talk-Show").forEach {
+    press(List(4) { Key.DirectionRight })
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Comedy"))
+    listOf("Fantasy", "Music", "Romance", "Thriller").forEach {
       press(listOf(Key.DirectionDown))
       composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText(it))
     }

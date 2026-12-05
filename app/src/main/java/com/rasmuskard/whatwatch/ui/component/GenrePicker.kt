@@ -5,19 +5,21 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.tv.material3.LocalContentColor
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -28,31 +30,34 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 private const val NAMED_GENRES_MAX = 5
 private const val GENRE_ICONS_MAX = 8
 private const val GENRE_ICONS_PER_LINE = 4
+private const val GENRE_COLUMNS = 5
+private val ClearIconSize = 22.dp
 
 /**
  * The genre filter: a [Reel] that lists the included genres, each with its icon, then the excluded
  * ones with their icons slashed. Past [NAMED_GENRES_MAX] genres it counts each group instead and
- * shows only their icons. A centre press opens a dialog with a [GenreChip] for each of [genres], in
- * that order; "Done" or back closes it, and "Clear" calls [onClear] to turn every genre off. A
- * genre missing from [choices] is off. A screen reader hears the whole selection in words.
+ * shows only their icons. A centre press opens a dialog headed by [matchCount], with a [GenreChip]
+ * for each genre in [Genre.entries] order, five to a line at most; "Done" or back closes it, and
+ * "Clear" calls [onClear] to turn every genre off. A genre missing from [choices] is off. A screen
+ * reader hears the whole selection in words.
  */
 @Composable
 fun GenrePicker(
-    genres: List<Genre>,
     choices: Map<Genre, GenreChoice>,
+    matchCount: String,
     onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
   val dialog = rememberDialogLauncher()
   GenreReel(
-      included = genres.filter { choices[it] == GenreChoice.Included },
-      excluded = genres.filter { choices[it] == GenreChoice.Excluded },
+      included = Genre.entries.filter { choices[it] == GenreChoice.Included },
+      excluded = Genre.entries.filter { choices[it] == GenreChoice.Excluded },
       onClick = dialog::open,
       modifier = modifier.focusRequester(dialog.returnFocus),
   )
   if (dialog.isOpen) {
-    GenreDialog(genres, choices, onChoiceChange, onClear, onClose = dialog::close)
+    GenreDialog(choices, matchCount, onChoiceChange, onClear, onClose = dialog::close)
   }
 }
 
@@ -101,7 +106,7 @@ private fun GenreName(genre: Genre, choice: GenreChoice) {
       horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
       verticalAlignment = Alignment.CenterVertically,
   ) {
-    GenreIcon(genre, choice)
+    GenreIcon(genre, choice, backdrop = colors.surface)
     Text(
         stringResource(genre.label),
         style = MaterialTheme.typography.labelLarge,
@@ -133,7 +138,7 @@ private fun GenreCount(@StringRes heading: Int, genres: List<Genre>, choice: Gen
             horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-          lineGenres.forEach { GenreIcon(it, choice) }
+          lineGenres.forEach { GenreIcon(it, choice, backdrop = colors.surface) }
           val isLast = line == (shown.size - 1) / GENRE_ICONS_PER_LINE
           if (isLast && shown.size < genres.size) {
             Text(
@@ -147,23 +152,6 @@ private fun GenreCount(@StringRes heading: Int, genres: List<Genre>, choice: Gen
     }
   }
 }
-
-@Composable
-private fun GenreIcon(genre: Genre, choice: GenreChoice) {
-  CompositionLocalProvider(LocalContentColor provides genreInk(choice)) {
-    SlashableIcon(
-        genre.icon,
-        slashed = choice == GenreChoice.Excluded,
-        cut = MaterialTheme.colorScheme.surface,
-    )
-  }
-}
-
-@Composable
-@ReadOnlyComposable
-private fun genreInk(choice: GenreChoice) =
-    if (choice == GenreChoice.Included) MaterialTheme.colorScheme.tertiary
-    else MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 private fun spokenSelection(included: List<String>, excluded: List<String>): String {
@@ -180,19 +168,20 @@ private fun spokenSelection(included: List<String>, excluded: List<String>): Str
 
 @Composable
 private fun GenreDialog(
-    genres: List<Genre>,
     choices: Map<Genre, GenreChoice>,
+    matchCount: String,
     onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
   AppDialog(
       onClose = onClose,
-      title = stringResource(R.string.genre_picker_heading),
+      header = { GenreDialogHeader(matchCount, onClear, onClose) },
+      modifier = Modifier.padding(horizontal = Spacing.sm),
       options = DialogOptions(contentSpacing = Spacing.lg),
   ) { firstChip ->
-    ChipGroup(Modifier.weight(1f, fill = false)) {
-      genres.forEachIndexed { index, genre ->
+    ChipGroup(Modifier.weight(1f, fill = false), maxColumns = GENRE_COLUMNS) {
+      Genre.entries.forEachIndexed { index, genre ->
         GenreChip(
             genre,
             choices[genre] ?: GenreChoice.Off,
@@ -201,13 +190,45 @@ private fun GenreDialog(
         )
       }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-      AppButton(
-          stringResource(R.string.genre_picker_clear),
-          onClick = onClear,
-          kind = ButtonKind.Destructive,
+  }
+}
+
+@Composable
+private fun GenreDialogHeader(matchCount: String, onClear: () -> Unit, onDone: () -> Unit) {
+  val colors = MaterialTheme.colorScheme
+  Row(
+      Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+      Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+        Text(
+            stringResource(R.string.genre_picker_heading),
+            Modifier.alignByBaseline(),
+            style = MaterialTheme.typography.headlineSmall,
+        )
+        Text(
+            matchCount,
+            Modifier.alignByBaseline(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+      }
+      Text(
+          stringResource(R.string.genre_picker_hint),
+          style = MaterialTheme.typography.bodySmall,
+          color = colors.onSurfaceVariant,
       )
-      AppButton(stringResource(R.string.genre_picker_done), onClick = onClose)
     }
+    FocusButton(onClear, ButtonKind.Outline.look()) {
+      Icon(
+          painterResource(R.drawable.ic_clear),
+          contentDescription = null,
+          Modifier.padding(end = Spacing.xs).size(ClearIconSize),
+      )
+      Text(stringResource(R.string.genre_picker_clear))
+    }
+    AppButton(stringResource(R.string.genre_picker_done), onClick = onDone, kind = ButtonKind.Main)
   }
 }

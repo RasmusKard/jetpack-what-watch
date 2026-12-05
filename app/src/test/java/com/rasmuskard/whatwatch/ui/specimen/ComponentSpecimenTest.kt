@@ -68,42 +68,15 @@ class ComponentSpecimenTest {
   }
 
   @Test
-  fun `turns Movies off in at most 2 presses`() {
-    composeTestRule.onNodeWithText("Movies").assertIsSelected()
-
-    composeTestRule.onRoot().performKeyInput {
-      pressKey(Key.DirectionDown)
-      pressKey(Key.DirectionCenter)
-    }
-
-    composeTestRule.onNodeWithText("Movies").assertIsFocused().assertIsNotSelected()
+  fun `says which of the three choices each genre starts in, and selects the chosen ones`() {
+    composeTestRule.onNodeWithText("Action").assertChoice("Off").assertIsNotSelected()
+    composeTestRule.onNodeWithText("Comedy").assertChoice("Included").assertIsSelected()
+    composeTestRule.onNodeWithText("Drama").assertChoice("Excluded").assertIsSelected()
   }
 
   @Test
-  fun `turns TV shows on in at most 3 presses`() {
-    composeTestRule.onNodeWithText("TV shows").assertIsNotSelected()
-
+  fun `cycles Action from off through included and excluded back to off in at most 4 presses`() {
     composeTestRule.onRoot().performKeyInput {
-      pressKey(Key.DirectionDown)
-      pressKey(Key.DirectionRight)
-      pressKey(Key.DirectionCenter)
-    }
-
-    composeTestRule.onNodeWithText("TV shows").assertIsFocused().assertIsSelected()
-    composeTestRule.onNodeWithText("Movies").assertIsSelected()
-  }
-
-  @Test
-  fun `says which of the three choices each genre starts in`() {
-    composeTestRule.onNodeWithText("Action").assertChoice("Off")
-    composeTestRule.onNodeWithText("Comedy").assertChoice("Included")
-    composeTestRule.onNodeWithText("Drama").assertChoice("Excluded")
-  }
-
-  @Test
-  fun `cycles Action from off through included and excluded back to off in at most 5 presses`() {
-    composeTestRule.onRoot().performKeyInput {
-      pressKey(Key.DirectionDown)
       pressKey(Key.DirectionDown)
       pressKey(Key.DirectionCenter)
     }
@@ -117,9 +90,8 @@ class ComponentSpecimenTest {
   }
 
   @Test
-  fun `excludes the included Comedy in at most 4 presses`() {
+  fun `excludes the included Comedy in at most 3 presses`() {
     composeTestRule.onRoot().performKeyInput {
-      pressKey(Key.DirectionDown)
       pressKey(Key.DirectionDown)
       pressKey(Key.DirectionRight)
       pressKey(Key.DirectionCenter)
@@ -130,24 +102,23 @@ class ComponentSpecimenTest {
   }
 
   @Test
-  fun `keeps focus on TV shows, the last chip of its row, when pressing right`() {
+  fun `keeps focus on Thriller, the last chip of its row, when pressing right`() {
     composeTestRule.onRoot().performKeyInput {
       pressKey(Key.DirectionDown)
-      pressKey(Key.DirectionRight)
-      pressKey(Key.DirectionRight)
+      repeat(6) { pressKey(Key.DirectionRight) }
     }
 
-    composeTestRule.onNodeWithText("TV shows").assertIsFocused()
+    composeTestRule.onNodeWithText("Thriller").assertIsFocused()
   }
 
   @Test
-  fun `shows the whole ring on TV shows, the last chip of its row`() {
+  fun `shows the whole ring on Thriller, the last chip of its row`() {
     composeTestRule.onRoot().performKeyInput {
       pressKey(Key.DirectionDown)
-      pressKey(Key.DirectionRight)
+      repeat(5) { pressKey(Key.DirectionRight) }
     }
 
-    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("TV shows"))
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Thriller"))
   }
 
   @Test
@@ -181,9 +152,6 @@ class ComponentSpecimenTest {
                 "Open in Plex",
                 "Roll again",
                 "Delete preset",
-                "Chip",
-                "Movies",
-                "TV shows",
                 "Genre chip",
                 "Action",
                 "Comedy",

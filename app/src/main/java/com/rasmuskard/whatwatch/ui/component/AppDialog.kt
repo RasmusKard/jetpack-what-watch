@@ -60,6 +60,28 @@ fun AppDialog(
     options: DialogOptions = DialogOptions(),
     content: @Composable ColumnScope.(initialFocus: FocusRequester) -> Unit,
 ) {
+  val header: @Composable () -> Unit = {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+      options.titleIcon?.let {
+        Icon(painterResource(it), contentDescription = null, Modifier.size(TitleIconSize))
+      }
+      Text(title, style = MaterialTheme.typography.headlineSmall)
+    }
+  }
+  AppDialog(onClose, header, modifier, options, content)
+}
+
+@Composable
+fun AppDialog(
+    onClose: () -> Unit,
+    header: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    options: DialogOptions = DialogOptions(),
+    content: @Composable ColumnScope.(initialFocus: FocusRequester) -> Unit,
+) {
   val colors = MaterialTheme.colorScheme
   Dialog(onDismissRequest = onClose, properties = options.properties) {
     Box(
@@ -97,15 +119,7 @@ fun AppDialog(
             Modifier.padding(options.padding).then(options.columnModifier),
             verticalArrangement = Arrangement.spacedBy(options.contentSpacing),
         ) {
-          Row(
-              horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
-              verticalAlignment = Alignment.CenterVertically,
-          ) {
-            options.titleIcon?.let {
-              Icon(painterResource(it), contentDescription = null, Modifier.size(TitleIconSize))
-            }
-            Text(title, style = MaterialTheme.typography.headlineSmall)
-          }
+          header()
           content(initialFocus)
         }
       }

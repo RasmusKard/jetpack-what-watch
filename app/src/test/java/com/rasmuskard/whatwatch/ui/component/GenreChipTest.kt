@@ -4,10 +4,12 @@ import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,11 +28,10 @@ import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.roundToIntRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.Icon
-import com.rasmuskard.whatwatch.R
+import androidx.tv.material3.LocalContentColor
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.screenPixels
@@ -73,25 +74,36 @@ class GenreChipTest {
   }
 
   @Test
-  fun `marks off, included and excluded with three different shapes`() {
+  fun `draws the icon bare when off, in Apricot when included, and slashed when excluded`() {
     showChip()
-    val marks =
+    val expected =
         mapOf(
-            GenreChoice.Off to R.drawable.chip_mark_off,
-            GenreChoice.Included to R.drawable.chip_mark_check,
-            GenreChoice.Excluded to R.drawable.chip_mark_cross,
+            GenreChoice.Off to "bare in #ffc4b3ca",
+            GenreChoice.Included to "bare in #fff3b07c",
+            GenreChoice.Excluded to "slashed in #ffc4b3ca",
         )
 
     val shown =
         GenreChoice.entries.associateWith {
           choice = it
+          composeTestRule.onNodeWithText(ELSEWHERE).requestFocus()
           val pixels = composeTestRule.screenPixels()
-          val chip = pixels.luma(composeTestRule.onNodeWithText(genre.shownName).pixelBounds())
-          val templates = marks.values.associateWith { template(pixels, "mark:$it") }
-          chip.shownWhere(templates, expected = marks.getValue(it))
+          val bounds = composeTestRule.onNodeWithText(genre.shownName).pixelBounds()
+          val chip = pixels.luma(bounds)
+          val templates = listOf(BARE, SLASHED).associateWith { template(pixels, it) }
+          val slash = if (it == GenreChoice.Excluded) SLASHED else BARE
+          val form = chip.shownWhere(templates, expected = slash)
+          val at = bounds.topLeft + chip.bestMatch(templates.getValue(slash))
+          val paper = pixels.getPixel(bounds.left + PAPER_INSET, bounds.center.y)
+          val size = templates.getValue(slash).width
+          val ink =
+              (0 until size)
+                  .flatMap { y -> (0 until size).map { x -> pixels.at(at, x, y) } }
+                  .maxBy { distance(it, paper) }
+          "$form in #${Integer.toHexString(ink)}"
         }
 
-    assertEquals(marks, shown)
+    assertEquals(expected, shown)
   }
 
   private fun showChip() {
@@ -106,13 +118,15 @@ class GenreChipTest {
           listOf(AtRest, Focused).forEach { look ->
             Templates(look.name, ICONS, FilterIconSize * look.scale, look.paper, look.ink)
           }
-          Templates(
-              "mark",
-              ChipLook.entries.map { it.mark },
-              MarkSize,
-              AtRest.paper,
-              AtRest.ink,
-          )
+          Row(Modifier.background(AppColorScheme.background)) {
+            CompositionLocalProvider(LocalContentColor provides AppColorScheme.onSurfaceVariant) {
+              listOf(BARE, SLASHED).forEach {
+                Box(Modifier.testTag(it)) {
+                  SlashableIcon(genre.icon, slashed = it == SLASHED, AppColorScheme.background)
+                }
+              }
+            }
+          }
         }
       }
     }
@@ -225,9 +239,11 @@ private fun distance(a: Int, b: Int) =
     listOf(16, 8, 0).maxOf { abs((a shr it and 0xff) - (b shr it and 0xff)) }
 
 private const val ELSEWHERE = "Elsewhere"
+private const val BARE = "bare"
+private const val SLASHED = "slashed"
+private const val PAPER_INSET = 6
 private const val COLOUR_TOLERANCE = 8
 private const val MATCH = 0.9f
 private const val LUMA_RED = 0.2126f
 private const val LUMA_GREEN = 0.7152f
 private const val LUMA_BLUE = 0.0722f
-private val MarkSize = 18.dp

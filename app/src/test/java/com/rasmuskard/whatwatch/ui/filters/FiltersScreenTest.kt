@@ -26,6 +26,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -240,7 +241,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `clears every chosen genre in at most 15 presses, and Clear keeps focus`() {
+  fun `clears every chosen genre in at most 4 presses, and Clear keeps focus`() {
     viewModel.update(
         Filters.Default.copy(
             genres =
@@ -249,8 +250,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     )
     showScreen()
 
-    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
-    press(List(7) { Key.DirectionDown } + Key.DirectionLeft + Key.DirectionCenter)
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter, Key.DirectionUp, Key.DirectionCenter))
 
     composeTestRule.onNodeWithText("Clear").assertIsFocused()
     assertEquals(emptyMap<Genre, GenreChoice>(), viewModel.uiState.value.filters.genres)
@@ -303,6 +303,27 @@ class FiltersScreenTest : FiltersScreenHarness() {
     composeTestRule.onNodeWithText("titles match", substring = true).assertDoesNotExist()
     answerCount(ApiResult.Success(1))
     composeTestRule.onNodeWithText("1 title matches these filters").assertIsDisplayed()
+  }
+
+  @Test
+  fun `heads the genre dialog with the match count, which follows each genre change`() {
+    showScreen()
+    answerCount(ApiResult.Success(1_234))
+    press(listOf(Key.DirectionLeft, Key.DirectionCenter))
+    val inDialog = hasAnyAncestor(isDialog())
+    composeTestRule
+        .onNode(hasText("1,234 titles match these filters") and inDialog)
+        .assertIsDisplayed()
+
+    press(listOf(Key.DirectionCenter))
+    answerCount(ApiResult.Success(87))
+
+    composeTestRule
+        .onNode(hasText("87 titles match these filters") and inDialog)
+        .assertIsDisplayed()
+    composeTestRule
+        .onNode(hasText("Press center to include a genre, again to exclude it.") and inDialog)
+        .assertIsDisplayed()
   }
 
   @Test
