@@ -42,20 +42,12 @@ internal val AppTypography: Typography =
         labelSmall = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 12.sp, 16.sp),
     )
 
-/** Text styles the boards use that [AppTypography] has no slot for. */
 object AppTextStyles {
-  /** The Roll window's label. */
   val roll = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 28.sp, 40.sp)
-
-  /** A fact's value, such as a title's rating, and a reel's value too long for `displaySmall`. */
   val factValue = style(AtkinsonHyperlegibleNext, FontWeight.Bold, 24.sp, 32.sp)
-
-  /** The what.watch wordmark in the header. */
   val wordmark =
       style(AtkinsonHyperlegibleNext, FontWeight.ExtraBold, 24.sp, 32.sp)
           .copy(letterSpacing = (-0.01).em)
-
-  /** A source credit under an image, such as "Poster from TMDB". */
   val attribution = style(AtkinsonHyperlegibleNext, FontWeight.Normal, 12.sp, 16.sp)
 }
 

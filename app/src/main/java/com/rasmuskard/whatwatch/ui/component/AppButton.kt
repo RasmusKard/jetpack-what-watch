@@ -31,12 +31,9 @@ private const val DISABLED_CONTENT_ALPHA = 0.5f
 private val MainIconSize = 28.dp
 private val MainContentPadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)
 
-/** The three looks of a button with a text label. */
 enum class ButtonKind {
-  /** The screen's main action, such as Roll again or Done. */
   Main,
   Outline,
-  /** An action that throws choices away. */
   Destructive,
 }
 

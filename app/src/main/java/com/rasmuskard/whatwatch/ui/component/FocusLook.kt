@@ -37,13 +37,9 @@ private const val FOCUS_MILLIS = 300
 private const val UNFOCUS_MILLIS = 500
 private const val PRESS_MILLIS = 120
 
-/** How a control looks without focus. Focus adds the [focusRing] and changes none of these. */
 internal data class RestLook(val container: Color, val content: Color, val outline: Color)
 
 /**
- * The one focus look: while focused, the element grows by [FOCUSED_SCALE] and shows an Ice ring
- * outside its edge. Pressing it returns it to full size and keeps the ring.
- *
  * tv-material scales the element itself when given [FOCUSED_SCALE], inside its own bounds; this
  * draws the ring outside them and scales it along with the same timing, so focus search and layout
  * still see the unscaled bounds.
@@ -93,7 +89,6 @@ internal fun outline(color: Color, shape: Shape): Border {
   )
 }
 
-/** [shape] grown by [by] on every side, its corner radii grown with it. */
 private class GrownShape(private val shape: Shape, private val by: Dp) : Shape {
   override fun createOutline(
       size: Size,

@@ -20,7 +20,6 @@ object Palette {
   val Black = Color(color = 0xFF000000)
 }
 
-/** Each filter's colour, for its icon and, while the filter narrows the roll, its value. */
 object FilterColors {
   val Type = Palette.Lilac
   val Rating = Palette.Gold
