@@ -28,7 +28,7 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val PosterWidth = 220.dp
+private val PosterWidth = 250.dp
 private val ArrowSize = 24.dp
 
 /**
@@ -43,7 +43,7 @@ internal fun PageLayout(
     history: @Composable () -> Unit,
 ) {
   Row(
-      Modifier.fillMaxSize().padding(start = Spacing.sm, top = Spacing.lg, bottom = Spacing.lg),
+      Modifier.fillMaxSize(),
       horizontalArrangement = Arrangement.spacedBy(Spacing.xl),
   ) {
     Box(Modifier.width(PosterWidth).padding(top = Spacing.xxs)) { poster() }
