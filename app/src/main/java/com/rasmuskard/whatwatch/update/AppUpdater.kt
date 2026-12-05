@@ -6,9 +6,9 @@ import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import androidx.core.app.PendingIntentCompat
 import androidx.core.content.IntentCompat
+import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.NewerRelease
 import com.rasmuskard.whatwatch.data.ReleaseRepository
-import com.rasmuskard.whatwatch.data.getOrNull
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,12 +34,12 @@ enum class InstallState {
 }
 
 /**
- * Checks once, when created, whether a newer release is out, and installs it on request. Android
- * shows its own confirm dialog and stops the app when the install succeeds.
+ * Checks on request whether a newer release is out, and installs it on request. Android shows its
+ * own confirm dialog and stops the app when the install succeeds.
  */
 class AppUpdater(
     private val context: Context,
-    releases: ReleaseRepository,
+    private val releases: ReleaseRepository,
     private val client: OkHttpClient,
     private val scope: CoroutineScope,
 ) {
@@ -48,8 +48,18 @@ class AppUpdater(
   /** The newer release; null when there is none, or it is not known yet. */
   val state: StateFlow<AvailableUpdate?> = update.asStateFlow()
 
-  init {
-    scope.launch { update.value = releases.newerRelease().getOrNull()?.let(::AvailableUpdate) }
+  /**
+   * Looks for a newer release. A failed check, or one that finds the release already shown, keeps
+   * the update and its install state; so does any check while an install is in progress.
+   */
+  fun check() {
+    scope.launch {
+      val found = releases.newerRelease() as? ApiResult.Success ?: return@launch
+      update.update { current ->
+        if (current?.install == InstallState.InProgress || current?.release == found.value) current
+        else found.value?.let(::AvailableUpdate)
+      }
+    }
   }
 
   fun install() {
