@@ -23,8 +23,8 @@ val sampleFilters =
  * [Filters] itself no longer allows.
  */
 fun storedDefaultFilters(genres: String): String =
-    """{"kinds":"Both","ratingTenths":{"min":50,"max":null},"years":{"min":1965,"max":null},""" +
-        """"minVotes":5000,"genres":$genres}"""
+    """{"kinds":"Movies","ratingTenths":{"min":70,"max":null},"years":{"min":1965,"max":null},""" +
+        """"minVotes":10000,"genres":$genres}"""
 
 /** Drama stored as off, as an older build did, and a genre this build does not know. */
 const val STORED_OFF_AND_UNKNOWN_GENRES =

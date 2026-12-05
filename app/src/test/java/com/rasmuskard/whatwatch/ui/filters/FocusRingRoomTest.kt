@@ -69,7 +69,7 @@ class FocusRingRoomTest : FiltersScreenHarness() {
   @Test
   fun `shows only the wheel's ring while a wheel window is open, none on the reel behind`() {
     showScreen()
-    val rating = composeTestRule.onNodeWithContentDescription("Rating, 5.0 or more")
+    val rating = composeTestRule.onNodeWithContentDescription("Rating, 7.0 or more")
     rating.requestFocus()
 
     press(listOf(Key.DirectionCenter))
@@ -77,7 +77,7 @@ class FocusRingRoomTest : FiltersScreenHarness() {
 
     composeTestRule.onAllNodes(isDialog()).assertCountEquals(1)
     composeTestRule.assertFocusRingWhole(
-        composeTestRule.onNodeWithContentDescription("Minimum 5.0"),
+        composeTestRule.onNodeWithContentDescription("Minimum 7.0"),
     )
     composeTestRule.assertNoFocusRing(rating)
   }
@@ -85,7 +85,7 @@ class FocusRingRoomTest : FiltersScreenHarness() {
   @Test
   fun `keeps the reel behind an open wheel window at its resting size`() {
     showScreen()
-    val rating = composeTestRule.onNodeWithContentDescription("Rating, 5.0 or more")
+    val rating = composeTestRule.onNodeWithContentDescription("Rating, 7.0 or more")
     composeTestRule.onNodeWithContentDescription("Year", substring = true).requestFocus()
     val atRest = rating.captureToImage().asAndroidBitmap()
     rating.requestFocus()

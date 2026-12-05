@@ -110,7 +110,9 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
   val votes = filters.minVotes.takeIf { it > 0 }
   return listOfNotNull(
       resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
-      kindsName(filters.kinds)?.let { NamePart.Words(resources.getString(it)) },
+      NamePart.Words(resources.getString(kindsName(filters.kinds))).takeIf {
+        filters.kinds != default.kinds
+      },
       resources
           .measure(
               FilterIcon.Rating,
@@ -218,11 +220,11 @@ private fun Resources.genreList(filters: Filters, choice: GenreChoice): String? 
 }
 
 @StringRes
-private fun kindsName(kinds: TitleKinds): Int? =
+private fun kindsName(kinds: TitleKinds): Int =
     when (kinds) {
       TitleKinds.Movies -> R.string.filters_movies
       TitleKinds.Shows -> R.string.filters_tv_shows
-      TitleKinds.Both -> null
+      TitleKinds.Both -> R.string.preset_name_both_kinds
     }
 
 /**

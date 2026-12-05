@@ -21,12 +21,12 @@ class PresetNameTest {
   fun `names every row of the reference table, before fitting it to a width`() {
     assertEquals(
         listOf(
-            "Horror, Movies, [star] 7.0+",
+            "Horror, [star] 8.0+",
             "Comedy, TV shows, [calendar] 1990–1999",
-            "Horror, TV shows, [star] 7.0+, [calendar] 1990+, [people] 20K+",
+            "Horror, TV shows, [star] 7.5+, [calendar] 1990+, [people] 20K+",
             "Action, Adventure +2, [star] 6.5+",
             "Western, [calendar] 1979 or earlier",
-            "Movies, [star] up to 6.0",
+            "Movies and TV shows, [star] up to 6.0",
             "[people] 50K+",
             "~~Romance~~",
             "[calendar] Any year",
@@ -38,13 +38,13 @@ class PresetNameTest {
   @Test
   fun `puts included genres first and excluded genres last, each list cut to two names`() {
     val filters =
-        Filters.Default.copy(kinds = TitleKinds.Movies)
+        Filters.Default.copy(kinds = TitleKinds.Shows)
             .withGenre(Genre.War, GenreChoice.Excluded)
             .withGenre(Genre.Drama, GenreChoice.Included)
             .withGenre(Genre.Crime, GenreChoice.Excluded)
             .withGenre(Genre.Horror, GenreChoice.Excluded)
 
-    assertEquals("Drama, Movies, ~~Crime, Horror +1~~", written(filters))
+    assertEquals("Drama, TV shows, ~~Crime, Horror +1~~", written(filters))
   }
 
   @Test

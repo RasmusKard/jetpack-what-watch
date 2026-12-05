@@ -40,12 +40,12 @@ class PresetNameSpecimenTest {
 
     assertEquals(
         listOf(
-            "Horror, Movies, Rating 7.0+",
+            "Horror, Rating 8.0+",
             "Comedy, TV shows, Year 1990–1999",
-            "Horror, TV shows, Rating 7.0+, Year 1990+",
+            "Horror, TV shows, Rating 7.5+, Year 1990+",
             "Action, Adventure +2, Rating 6.5+",
             "Western, Year 1979 or earlier",
-            "Movies, Rating up to 6.0",
+            "Movies and TV shows, Rating up to 6.0",
             "Votes 50K+",
             "Romance",
             "Year Any year",
@@ -89,12 +89,12 @@ class PresetNameSpecimenTest {
 
     assertEquals(
         listOf(
-            "Horror, Movies, Rating 7.0+",
+            "Horror, Rating 8.0+",
             "Comedy, TV shows, Year 1990–1999",
-            "Horror, TV shows, Rating 7.0+, Year 1990+",
+            "Horror, TV shows, Rating 7.5+, Year 1990+",
             "Action, Adventure +2, Rating 6.5+",
             "Western, Year 1979 or earlier",
-            "Movies, Rating up to 6.0",
+            "Movies and TV shows, Rating up to 6.0",
             "Votes 50,000+",
             "Romance excluded",
             "Any year",
@@ -121,7 +121,7 @@ class PresetNameSpecimenTest {
       }
     }
     val wholeParts =
-        listOf("Horror", "TV shows", "Rating 7.0+", "Year 1990+", "Votes 20K+").runningReduce {
+        listOf("Horror", "TV shows", "Rating 7.5+", "Year 1990+", "Votes 20K+").runningReduce {
             name,
             part ->
           "$name, $part"

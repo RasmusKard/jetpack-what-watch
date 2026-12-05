@@ -83,7 +83,7 @@ class SettingsTest : FiltersScreenHarness() {
 
     composeTestRule.onNodeWithText("Soovita").assertIsDisplayed()
     composeTestRule.onNodeWithText("Reiting").assertIsDisplayed()
-    composeTestRule.onNodeWithContentDescription("Reiting, alates 5,0").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Reiting, alates 7,0").assertIsDisplayed()
     composeTestRule.onNodeWithText("Kõik žanrid").assertIsDisplayed()
 
     press(listOf(Key.DirectionUp))

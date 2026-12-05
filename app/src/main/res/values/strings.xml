@@ -126,6 +126,7 @@
     <string name="preset_name_at_least">%1$s+</string>
     <string name="preset_name_at_most">up to %1$s</string>
     <string name="preset_name_between">%1$s–%2$s</string>
+    <string name="preset_name_both_kinds">Movies and TV shows</string>
     <string name="preset_name_any_rating">Any rating</string>
     <string name="preset_name_any_year">Any year</string>
     <string name="preset_name_any_votes">Any vote count</string>

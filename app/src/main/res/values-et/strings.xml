@@ -109,6 +109,7 @@
     <string name="preset_name_at_least">%1$s+</string>
     <string name="preset_name_at_most">kuni %1$s</string>
     <string name="preset_name_between">%1$s–%2$s</string>
+    <string name="preset_name_both_kinds">Filmid ja sarjad</string>
     <string name="preset_name_any_rating">Kõik reitingud</string>
     <string name="preset_name_any_year">Kõik aastad</string>
     <string name="preset_name_any_votes">Ükskõik mitu häält</string>
