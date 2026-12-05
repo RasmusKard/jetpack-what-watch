@@ -113,7 +113,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `after deleting the only preset, focus lands on Roll and the row says it is empty`() {
+  fun `after deleting the only preset, focus lands on Roll`() {
     savePresets(drama)
     showScreen()
 
@@ -121,7 +121,6 @@ class PresetsPanelTest : FiltersScreenHarness() {
     deleteFocusedPreset()
 
     composeTestRule.onNodeWithText("Roll").assertIsFocused()
-    composeTestRule.onNodeWithText("No saved presets yet.").assertIsDisplayed()
     assertEquals(emptyList<Filters>(), store.presets().map { it.filters })
   }
 
@@ -241,16 +240,16 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `heads the row with the preset count, and the focused preset's place in it`() {
+  fun `heads the row with the focused preset's place among the presets`() {
     savePresets(drama, horror, comedy)
     showScreen()
-    composeTestRule.onNodeWithText("Saved presets · 3").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Saved presets").assertIsDisplayed()
 
     press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onNodeWithText("Saved presets · 2 of 3").assertIsDisplayed()
 
     press(listOf(Key.DirectionUp))
-    composeTestRule.onNodeWithText("Saved presets · 3").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Saved presets").assertIsDisplayed()
   }
 
   @Test

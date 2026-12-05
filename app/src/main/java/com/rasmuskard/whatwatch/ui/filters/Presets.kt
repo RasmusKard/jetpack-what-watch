@@ -130,10 +130,10 @@ private fun SaveAndReset(
 @Composable
 private fun presetsHeading(presets: List<FilterPreset>, focusedId: Int?): String {
   val focused = presets.indexOfFirst { it.id == focusedId }
-  return when {
-    presets.isEmpty() -> stringResource(R.string.presets_heading)
-    focused >= 0 -> stringResource(R.string.presets_heading_position, focused + 1, presets.size)
-    else -> stringResource(R.string.presets_heading_count, presets.size)
+  return if (focused >= 0) {
+    stringResource(R.string.presets_heading_position, focused + 1, presets.size)
+  } else {
+    stringResource(R.string.presets_heading)
   }
 }
 
@@ -145,14 +145,6 @@ private fun PresetList(
     onMenu: (FilterPreset) -> Unit,
     focusOf: (FilterPreset) -> Modifier,
 ) {
-  if (presets.isEmpty()) {
-    Text(
-        stringResource(R.string.presets_empty),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    return
-  }
   presets.forEach { preset ->
     key(preset.id) {
       PresetButton(
