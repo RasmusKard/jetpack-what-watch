@@ -104,7 +104,18 @@
     <string name="filters_no_match">Nothing matches. Loosen a filter to roll.</string>
     <string name="filters_update">Update to %1$s</string>
     <string name="filters_updating">Updating…</string>
-    <string name="filters_update_failed">Update failed. Try again.</string>
+    <string name="whats_new_title">What\'s new in %1$s</string>
+    <string name="whats_new_installed">You have %1$s</string>
+    <string name="whats_new_bullet" translatable="false">•</string>
+    <string name="whats_new_new">New</string>
+    <string name="whats_new_fixed">Fixed</string>
+    <string name="whats_new_install">Install update</string>
+    <string name="whats_new_not_now">Not now</string>
+    <string name="whats_new_downloading">Downloading…</string>
+    <string name="whats_new_close">Close</string>
+    <string name="whats_new_confirm">When the download finishes, Android asks you to confirm the install.</string>
+    <string name="whats_new_failed">The update didn\'t download. Check the connection and try again.</string>
+    <string name="whats_new_try_again">Try again</string>
     <string name="presets_heading">Saved presets</string>
     <string name="presets_heading_count">Saved presets · %1$d</string>
     <string name="presets_heading_position">Saved presets · %1$d of %2$d</string>

@@ -19,6 +19,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -47,9 +48,12 @@ import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.data.ReleaseNotes
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.data.fakeRelease
 import com.rasmuskard.whatwatch.navigation.Route
+import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
+import com.rasmuskard.whatwatch.ui.focusDialogWindow
 import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
@@ -395,45 +399,141 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `with a newer release, starts its install in 2 presses from launch, inside the safe area`() {
+  fun `from Roll, starts an update install in at most 3 presses, from a button inside the safe area`() {
     var installs = 0
     showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) { installs++ }
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
 
     press(listOf(Key.DirectionUp))
     val button = composeTestRule.onNodeWithText("Update to 0.2.0").assertIsFocused()
-    press(listOf(Key.DirectionCenter))
+    assertFalse(button.isOutsideSafeArea())
+    press(listOf(Key.DirectionCenter, Key.DirectionCenter))
 
     assertEquals(1, installs)
-    assertFalse(button.isOutsideSafeArea())
   }
 
   @Test
-  fun `while updating, the button says so and is disabled, with focus on Roll`() {
-    var state by
-        showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) {
-          it.value = it.value.withInstall(InstallState.InProgress)
-        }
+  fun `the update button opens What's new with the notes of every newer release`() {
+    val notes = ReleaseNotes(new = listOf("Add D", "Add C"), fixed = listOf("Fix C"))
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.4.0", "0.2.0", notes))))
 
     press(listOf(Key.DirectionUp, Key.DirectionCenter))
 
-    composeTestRule.onNodeWithText("Updating…").assertIsDisplayed().assertIsNotEnabled()
-    composeTestRule.onNodeWithText("Roll").assertIsFocused()
-
-    state = state.withInstall(InstallState.NotStarted)
-
-    composeTestRule.onNodeWithText("Update to 0.2.0").assertIsEnabled().assertIsFocused()
-    composeTestRule.onNodeWithText("Update failed", substring = true).assertDoesNotExist()
+    listOf("What's new in 0.4.0", "You have 0.2.0", "New", "Add D", "Add C", "Fixed", "Fix C")
+        .forEach { composeTestRule.onNodeWithText(it).assertIsDisplayed() }
+    assertTrue(
+        composeTestRule.onNodeWithText("Add D").getUnclippedBoundsInRoot().top <
+            composeTestRule.onNodeWithText("Add C").getUnclippedBoundsInRoot().top,
+    )
+    composeTestRule.onNodeWithText("Install update").assertIsFocused()
   }
 
   @Test
-  fun `after a failed update, says so below an enabled button`() {
-    showScreenWith(
-        FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"), InstallState.Failed)),
-    )
+  fun `Not now closes What's new and leaves focus on the update button`() {
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"))))
 
-    composeTestRule.onNodeWithText("Update to 0.2.0").assertIsEnabled()
-    val message = composeTestRule.onNodeWithText("Update failed. Try again.").assertIsDisplayed()
-    assertFalse(message.isOutsideSafeArea())
+    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionRight, Key.DirectionCenter))
+
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
+    composeTestRule.onNodeWithText("Update to 0.2.0").assertIsFocused()
+  }
+
+  @Test
+  fun `while downloading, What's new focuses Close, and the header button says Updating…`() {
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) {
+      it.value = it.value.withInstall(InstallState.InProgress)
+    }
+
+    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionCenter))
+
+    composeTestRule.onNodeWithText("Downloading…").assertIsDisplayed().assertIsNotEnabled()
+    composeTestRule
+        .onNodeWithText("When the download finishes, Android asks you to confirm the install.")
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithText("Close").assertIsFocused()
+    composeTestRule.onNodeWithText("Updating…").assertIsNotEnabled()
+  }
+
+  @Test
+  fun `Close while downloading leaves What's new with focus on Roll`() {
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) {
+      it.value = it.value.withInstall(InstallState.InProgress)
+    }
+
+    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionCenter, Key.DirectionCenter))
+
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
+    composeTestRule.onNodeWithText("Roll").assertIsFocused()
+  }
+
+  @Test
+  fun `after a failed download, What's new says so and Try again installs again`() {
+    var installs = 0
+    var state by
+        showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) {
+          installs++
+          it.value = it.value.withInstall(InstallState.InProgress)
+        }
+    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionCenter))
+
+    state = state.withInstall(InstallState.Failed)
+
+    composeTestRule
+        .onNodeWithText("The update didn't download. Check the connection and try again.")
+        .assertIsDisplayed()
+    composeTestRule.onNodeWithText("Try again").assertIsFocused()
+    press(listOf(Key.DirectionCenter))
+    assertEquals(2, installs)
+    composeTestRule.onNodeWithText("Close").assertIsFocused()
+  }
+
+  @Test
+  fun `long notes scroll inside What's new while its buttons stay put`() {
+    val notes = ReleaseNotes(new = List(20) { "Feature $it" }, fixed = listOf("Last fix"))
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.4.0", notes = notes))))
+    press(listOf(Key.DirectionUp, Key.DirectionCenter))
+    val install = composeTestRule.onNodeWithText("Install update")
+    val buttonsAt = install.assertIsDisplayed().getUnclippedBoundsInRoot()
+    assertFalse(install.isOutsideSafeArea())
+    composeTestRule.onNodeWithText("Last fix").assertIsNotDisplayed()
+
+    press(listOf(Key.DirectionUp) + List(8) { Key.DirectionDown })
+
+    composeTestRule.onNodeWithText("Last fix").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Feature 0").assertIsNotDisplayed()
+    assertEquals(buttonsAt, install.assertIsDisplayed().getUnclippedBoundsInRoot())
+    press(listOf(Key.DirectionDown))
+    install.assertIsFocused()
+  }
+
+  @Test
+  fun `long notes show their whole ring while focused inside What's new`() {
+    val notes = ReleaseNotes(new = List(20) { "Feature $it" })
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.4.0", notes = notes))))
+    press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionUp))
+    composeTestRule.focusDialogWindow()
+
+    composeTestRule.assertFocusRingWhole(
+        composeTestRule.onNode(isFocused() and hasAnyAncestor(isDialog())),
+    )
+  }
+
+  @Test
+  fun `Left from the update button, the header's first, stays on it`() {
+    showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0"))))
+
+    press(listOf(Key.DirectionUp, Key.DirectionLeft))
+
+    composeTestRule.onNodeWithText("Update to 0.2.0").assertIsFocused()
+  }
+
+  @Test
+  fun `without a newer release, Left from Eesti keel, the header's only button, stays on it`() {
+    showScreenWith(FiltersUiState(update = null))
+
+    press(listOf(Key.DirectionUp, Key.DirectionLeft))
+
+    composeTestRule.onNodeWithText("Eesti keel").assertIsFocused()
   }
 
   @Test

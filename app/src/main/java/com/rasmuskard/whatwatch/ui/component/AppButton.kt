@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -35,6 +37,7 @@ private const val DISABLED_CONTAINER_ALPHA = 0.4f
 private const val DISABLED_CONTENT_ALPHA = 0.5f
 
 private val MainIconSize = 40.dp
+private val IconSize = 22.dp
 private val ContentPadding =
     PaddingValues(
         horizontal = Spacing.lg,
@@ -57,6 +60,22 @@ fun AppButton(
     kind: ButtonKind = ButtonKind.Outline,
 ) {
   FocusButton(onClick.takeIf { enabled }, kind.look(), modifier) { Text(text) }
+}
+
+/** An [AppButton] with [icon] before [text]. */
+@Composable
+fun AppButton(
+    text: String,
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    kind: ButtonKind = ButtonKind.Outline,
+) {
+  FocusButton(onClick, kind.look(), modifier) {
+    Icon(painterResource(icon), contentDescription = null, Modifier.size(IconSize))
+    Spacer(Modifier.width(Spacing.xs))
+    Text(text)
+  }
 }
 
 /**

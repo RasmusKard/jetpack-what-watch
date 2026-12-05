@@ -32,6 +32,12 @@
         <activity
             android:name=".ui.specimen.TrailerSpecimenActivity"
             android:exported="true" />
+        <activity
+            android:name=".ui.specimen.WhatsNewSpecimenActivity"
+            android:exported="true" />
+        <activity
+            android:name=".ui.specimen.LongWhatsNewSpecimenActivity"
+            android:exported="true" />
     </application>
 
 </manifest>

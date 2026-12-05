@@ -9,7 +9,9 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.AppVersion
 import com.rasmuskard.whatwatch.data.FakeReleaseRepository
+import com.rasmuskard.whatwatch.data.NewerRelease
 import com.rasmuskard.whatwatch.data.Release
+import com.rasmuskard.whatwatch.data.ReleaseNotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,7 +41,12 @@ class AppUpdaterTest {
   private val application = ApplicationProvider.getApplicationContext<Application>()
   private val installer = application.packageManager.packageInstaller
   private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-  private val release = Release(AppVersion(0, 2, 0), server.url("/app-release.apk"))
+  private val release =
+      NewerRelease(
+          Release(AppVersion(0, 2, 0), server.url("/app-release.apk")),
+          installed = AppVersion(0, 1, 0),
+          ReleaseNotes(),
+      )
   private val updater = testAppUpdater(FakeReleaseRepository(ApiResult.Success(release)), scope)
 
   @Test

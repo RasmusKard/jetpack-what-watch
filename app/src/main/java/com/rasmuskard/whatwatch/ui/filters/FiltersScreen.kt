@@ -32,6 +32,7 @@ import com.rasmuskard.whatwatch.ui.component.MainActionButton
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import com.rasmuskard.whatwatch.update.InstallState
 
 private val RollWidth = 122.dp
 internal val ContentInset = Spacing.sm
@@ -82,14 +83,17 @@ fun FiltersScreen(
   val filtersFocus = remember { FocusRequester() }
   val presetsFocus = remember { FocusRequester() }
   val updateFocus = remember { FocusRequester() }
+  val updating = state.update?.install == InstallState.InProgress
   var focusRoll by remember { mutableStateOf(true) }
   var rollHeldFocus by remember { mutableStateOf(false) }
+  fun focusStart() = if (canRoll) rollFocus.requestFocus() else presetsFocus.requestFocus()
   LaunchedEffect(state) {
     if (focusRoll) {
       focusRoll = false
-      if (canRoll) rollFocus.requestFocus() else presetsFocus.requestFocus()
+      focusStart()
     }
   }
+  LaunchedEffect(updating) { if (updating) focusStart() }
   LaunchedEffect(canRoll) {
     if (!canRoll && rollHeldFocus) {
       rollHeldFocus = false
@@ -101,16 +105,13 @@ fun FiltersScreen(
         Modifier.padding(start = ContentInset, top = Spacing.md, end = ContentInset),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-      FiltersHeader(state.update, updateFocus) {
-        focusRoll = true
-        actions.onInstallUpdate()
-      }
+      FiltersHeader(state.update, updateFocus, actions.onInstallUpdate)
       FilterReels(filters, matchCount, onFiltersChange, filtersFocus) {
         Roll(
             onRoll,
             canRoll,
             Modifier.focusRequester(rollFocus)
-                .focusProperties { if (state.update != null) up = updateFocus }
+                .focusProperties { if (state.update != null && !updating) up = updateFocus }
                 .onFocusChanged {
                   if (it.hasFocus) rollHeldFocus = true else if (canRoll) rollHeldFocus = false
                 },

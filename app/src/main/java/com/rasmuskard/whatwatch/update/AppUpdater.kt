@@ -6,7 +6,7 @@ import android.content.IntentSender
 import android.content.pm.PackageInstaller
 import androidx.core.app.PendingIntentCompat
 import androidx.core.content.IntentCompat
-import com.rasmuskard.whatwatch.data.Release
+import com.rasmuskard.whatwatch.data.NewerRelease
 import com.rasmuskard.whatwatch.data.ReleaseRepository
 import com.rasmuskard.whatwatch.data.getOrNull
 import java.io.IOException
@@ -23,7 +23,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 data class AvailableUpdate(
-    val release: Release,
+    val release: NewerRelease,
     val install: InstallState = InstallState.NotStarted,
 )
 
@@ -57,7 +57,7 @@ class AppUpdater(
     update.value = available.copy(install = InstallState.InProgress)
     scope.launch {
       try {
-        withContext(Dispatchers.IO) { downloadAndCommit(available.release.apkUrl) }
+        withContext(Dispatchers.IO) { downloadAndCommit(available.release.latest.apkUrl) }
       } catch (_: IOException) {
         update.value = available.copy(install = InstallState.Failed)
       }
