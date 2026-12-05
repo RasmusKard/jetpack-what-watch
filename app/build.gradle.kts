@@ -16,6 +16,7 @@ val signing =
             "SIGNING_KEY_PASSWORD",
         )
         .associateWith { providers.environmentVariable(it).orNull.orEmpty() }
+val demo = providers.gradleProperty("demo").isPresent
 
 android {
   namespace = "com.rasmuskard.whatwatch"
@@ -84,7 +85,11 @@ android {
   }
   testOptions {
     unitTests.isIncludeAndroidResources = true
-    unitTests.all { it.systemProperty("liveApi", providers.gradleProperty("liveApi").isPresent) }
+    unitTests.all {
+      it.systemProperty("liveApi", providers.gradleProperty("liveApi").isPresent)
+      it.systemProperty("roborazzi.test.record", demo)
+      if (demo) it.maxHeapSize = "4g"
+    }
   }
 }
 
@@ -121,6 +126,8 @@ dependencies {
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.androidx.test.ext.junit)
   testImplementation(libs.robolectric)
+  testImplementation(libs.roborazzi)
+  testImplementation(libs.hilt.android.testing)
   testImplementation(libs.compose.ui.test.junit4)
   testImplementation(libs.coil.test)
   testImplementation(libs.okhttp.mockwebserver)
@@ -132,6 +139,7 @@ dependencies {
   androidTestImplementation(libs.hilt.android.testing)
   androidTestImplementation(libs.coil.test)
   kspAndroidTest(libs.hilt.compiler)
+  kspTest(libs.hilt.compiler)
 
   detektPlugins(libs.compose.detekt.rules)
 }
