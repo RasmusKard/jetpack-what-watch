@@ -14,6 +14,7 @@ https://github.com/user-attachments/assets/5991545e-01b9-464f-af09-fc7b854ba2f9
 - Save filters you use often as presets.
 - View trailer on YouTube.
 - Open in Plex.
+- A title doesn't come up twice in one roll session. Go back to Filters and roll again to start over.
 
 ## Supported platforms
 

@@ -7,6 +7,14 @@ import okhttp3.HttpUrl
 internal fun HttpUrl.titles(filters: Filters): HttpUrl =
     newBuilder().addPathSegment("title_full").addFilters(filters).build()
 
+/** This titles URL without the titles [ids]. */
+internal fun HttpUrl.excluding(ids: Set<TitleId>): HttpUrl =
+    if (ids.isEmpty()) this
+    else
+        newBuilder()
+            .addQueryParameter("tconst", ids.joinToString(",", "not.in.(", ")") { it.value })
+            .build()
+
 private fun HttpUrl.Builder.addFilters(filters: Filters) = apply {
   when (filters.kinds) {
     TitleKinds.Movies -> addQueryParameter("titleType", "not.in.$SHOW_TYPES")

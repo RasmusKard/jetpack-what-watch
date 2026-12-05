@@ -63,7 +63,7 @@ Signing needs these repository secrets (`gh secret set`), with the key under the
 | `SIGNING_STORE_PASSWORD` | The keystore password |
 | `SIGNING_KEY_PASSWORD` | The key password |
 
-**Back up the keystore.** Without it, installed apps can't update to a new version, and every device gets a new seen history, because `ANDROID_ID` depends on the signing key.
+**Back up the keystore.** Without it, installed apps can't update to a new version.
 
 **Keep the APK's name `app-release.apk`.** The Downloader code in the [install steps](README.md#install-on-your-tv) opens `https://github.com/RasmusKard/jetpack-what-watch/releases/latest/download/app-release.apk`, which serves the asset of that name from the latest release.
 

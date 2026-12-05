@@ -368,16 +368,15 @@ class ResultScreenTest {
 
   @Test
   fun `offers Change filters while the next roll loads, steps back, then forward to it`() {
-    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexUrl))))
     showScreen()
-    repository.holdSeen()
     press(Key.DirectionCenter)
     composeTestRule.onNodeWithText("Loading titles…").assertIsDisplayed()
     composeTestRule.onNodeWithText("Change filters").assertIsFocused()
 
     press(Key.DirectionUp)
     composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
-    repository.releaseSeen()
+    repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
     composeTestRule.waitForIdle()
     composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
 
@@ -388,9 +387,8 @@ class ResultScreenTest {
 
   @Test
   fun `stays on the result screen when a double press of Roll again lands on Change filters`() {
-    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexUrl))))
     showScreen()
-    repository.holdSeen()
     composeTestRule.mainClock.autoAdvance = false
 
     press(Key.DirectionCenter)

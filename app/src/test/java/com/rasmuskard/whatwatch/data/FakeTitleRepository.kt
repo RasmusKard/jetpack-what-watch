@@ -6,28 +6,21 @@ import kotlinx.coroutines.channels.Channel
 /**
  * Answers each [randomTitles] call with the next result passed to [respond], each [matchCount] call
  * with the next result passed to [respondCount], each [plexUrl] call with the next result passed to
- * [respondPlex], each [trailerUrl] call with the result passed to [respondTrailer] for its id, and
- * each [markSeen] call with the next result passed to [respondSeen], or success when none is
- * queued. Records every [markSeen] id in order. [holdSeen] makes the next [markSeen] calls suspend
- * until [releaseSeen].
+ * [respondPlex], and each [trailerUrl] call with the result passed to [respondTrailer] for its id.
  */
 class FakeTitleRepository : TitleRepository {
   private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
   private val counts = Channel<ApiResult<Int>>(Channel.UNLIMITED)
   private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
   private val trailerUrls = mutableMapOf<TitleId, CompletableDeferred<ApiResult<String?>>>()
-  private val seenResults = ArrayDeque<ApiResult<Unit>>()
-  private var seenGate: CompletableDeferred<Unit>? = null
 
-  val batchRequests = mutableListOf<Filters>()
+  val batchRequests = mutableListOf<BatchRequest>()
 
   val countRequests = mutableListOf<Filters>()
 
   val plexRequests = mutableListOf<TitleId>()
 
   val trailerRequests = mutableListOf<TitleId>()
-
-  val seenRequests = mutableListOf<TitleId>()
 
   fun respond(result: ApiResult<List<Title>>) {
     batches.trySend(result)
@@ -45,21 +38,11 @@ class FakeTitleRepository : TitleRepository {
     trailerUrls.getOrPut(id) { CompletableDeferred() }.complete(result)
   }
 
-  fun respondSeen(result: ApiResult<Unit>) {
-    seenResults.addLast(result)
-  }
-
-  fun holdSeen() {
-    seenGate = CompletableDeferred()
-  }
-
-  fun releaseSeen() {
-    seenGate?.complete(Unit)
-    seenGate = null
-  }
-
-  override suspend fun randomTitles(filters: Filters): ApiResult<List<Title>> {
-    batchRequests += filters
+  override suspend fun randomTitles(
+      filters: Filters,
+      excluding: Set<TitleId>,
+  ): ApiResult<List<Title>> {
+    batchRequests += BatchRequest(filters, excluding)
     return batches.receive()
   }
 
@@ -77,13 +60,9 @@ class FakeTitleRepository : TitleRepository {
     trailerRequests += id
     return trailerUrls.getOrPut(id) { CompletableDeferred() }.await()
   }
-
-  override suspend fun markSeen(id: TitleId): ApiResult<Unit> {
-    seenRequests += id
-    seenGate?.await()
-    return seenResults.removeFirstOrNull() ?: ApiResult.Success(Unit)
-  }
 }
+
+data class BatchRequest(val filters: Filters, val excluding: Set<TitleId>)
 
 fun fakeTitle(index: Int, name: String = "Title $index", plexUrl: String? = null) =
     Title(

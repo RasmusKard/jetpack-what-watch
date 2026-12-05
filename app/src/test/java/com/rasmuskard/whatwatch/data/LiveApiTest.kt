@@ -8,7 +8,7 @@ import org.junit.Before
 import org.junit.Test
 
 class LiveApiTest {
-  // Anonymous and read-only: these checks never log in and never record watched titles.
+  // Anonymous: these checks never log in.
   private val repository =
       ApiTitleRepository(DataModule.okHttpClient(), DataModule.json(), DataModule.apiBaseUrl())
 
@@ -19,9 +19,20 @@ class LiveApiTest {
 
   @Test
   fun `production returns random titles`() = runTest {
-    val result = repository.randomTitles(Filters.Default)
+    val result = repository.randomTitles(Filters.Default, excluding = emptySet())
 
     assertTrue("Got $result", result is ApiResult.Success && result.value.isNotEmpty())
+  }
+
+  @Test
+  fun `production leaves out the excluded titles`() = runTest {
+    val first = repository.randomTitles(Filters.Default, excluding = emptySet())
+    val excluded = (first as ApiResult.Success).value.mapTo(HashSet()) { it.id }
+
+    val second = (repository.randomTitles(Filters.Default, excluded) as ApiResult.Success).value
+
+    assertTrue(second.isNotEmpty())
+    assertEquals(emptyList<TitleId>(), second.map { it.id }.filter { it in excluded })
   }
 
   @Test
@@ -40,6 +51,7 @@ class LiveApiTest {
                         Genre.Comedy to GenreChoice.Excluded,
                     ),
             ),
+            excluding = emptySet(),
         )
 
     assertTrue("Got $result", result is ApiResult.Success && result.value.isNotEmpty())

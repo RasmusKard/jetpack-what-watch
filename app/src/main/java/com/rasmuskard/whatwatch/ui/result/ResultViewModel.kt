@@ -30,6 +30,9 @@ sealed interface ResultPage {
   data object NoMatch : Status
 
   data class Failed(val error: ApiError) : Status
+
+  /** The session has shown as many titles as a batch request can leave out. */
+  data object SessionFull : Status
 }
 
 /**
@@ -92,15 +95,15 @@ constructor(
   private fun roll() {
     viewModelScope.launch {
       if (unshown.isEmpty()) {
-        when (val result = repository.randomTitles(filters)) {
+        val excluded = state.value.shown.mapTo(HashSet()) { it.title.id }
+        if (excluded.size >= MAX_EXCLUDED_TITLES) return@launch finishRoll(ResultPage.SessionFull)
+        when (val result = repository.randomTitles(filters, excluded)) {
           is ApiResult.Failure -> return@launch finishRoll(ResultPage.Failed(result.error))
           is ApiResult.Success -> unshown = result.value
         }
       }
       val title = unshown.firstOrNull() ?: return@launch finishRoll(ResultPage.NoMatch)
       unshown = unshown.drop(1)
-      val recorded = repository.markSeen(title.id)
-      if (recorded is ApiResult.Failure) return@launch finishRoll(ResultPage.Failed(recorded.error))
       finishRoll(ResultPage.Showing(title, title.plexUrl, trailerUrl = null))
       lookUpLinks(title)
     }
@@ -136,3 +139,5 @@ constructor(
     fun create(filters: Filters): ResultViewModel
   }
 }
+
+private const val MAX_EXCLUDED_TITLES = 1000
