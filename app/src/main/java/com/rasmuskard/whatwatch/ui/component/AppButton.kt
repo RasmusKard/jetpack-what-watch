@@ -85,11 +85,11 @@ fun MainActionButton(
 }
 
 /**
- * A filter's value as one focus stop. A value [inEffect] narrows the roll and has the window look;
- * any other value, such as "Any", is an outline on no fill.
+ * A saved preset as an outline button. A preset [inEffect] holds the current filters and takes the
+ * window look.
  */
 @Composable
-internal fun FilterValue(
+internal fun PresetButton(
     onClick: () -> Unit,
     inEffect: Boolean,
     modifier: Modifier = Modifier,
@@ -97,11 +97,14 @@ internal fun FilterValue(
     content: @Composable RowScope.() -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
-  val rest =
-      if (inEffect)
-          RestLook(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
-      else RestLook(Color.Transparent, colors.onSurfaceVariant, colors.border)
-  val look = ButtonLook(rest, MaterialTheme.shapes.small, ContentPadding)
+  val look =
+      if (inEffect) {
+        val rest =
+            RestLook(colors.secondaryContainer, colors.onSecondaryContainer, colors.secondary)
+        ButtonLook(rest, ButtonShape, ContentPadding)
+      } else {
+        ButtonKind.Outline.look()
+      }
   FocusButton(onClick, look, modifier, onLongClick, content)
 }
 

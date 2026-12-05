@@ -1,6 +1,8 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import android.content.res.Resources
+import android.icu.text.CompactDecimalFormat
+import android.icu.text.NumberFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,6 +101,13 @@ internal sealed interface NamePart {
 /** The parts of [filters]' name, most important first, or "Default filters" when none differ. */
 internal fun presetNameParts(filters: Filters, resources: Resources): List<NamePart> {
   val default = Filters.Default
+  val compactVotes =
+      CompactDecimalFormat.getInstance(
+          resources.configuration.locales[0],
+          CompactDecimalFormat.CompactStyle.SHORT,
+      )
+  val wholeVotes = NumberFormat.getIntegerInstance(resources.configuration.locales[0])
+  val votes = filters.minVotes.takeIf { it > 0 }
   val parts =
       listOfNotNull(
           resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
@@ -115,7 +124,7 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
               .measure(
                   FilterIcon.Year,
                   R.string.filters_year,
-                  resources.boundsText(filters.years, Int::toString),
+                  resources.boundsText(filters.years, Int::toString, R.string.range_or_earlier),
                   R.string.preset_name_any_year,
               )
               .takeIf { filters.years != default.years },
@@ -123,10 +132,14 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
               .measure(
                   FilterIcon.Votes,
                   R.string.filters_votes,
-                  filters.minVotes
-                      .takeIf { it > 0 }
-                      ?.let { resources.getString(R.string.preset_name_votes, it) },
+                  votes?.let {
+                    resources.getString(R.string.preset_name_votes, compactVotes.format(it))
+                  },
                   R.string.preset_name_any_votes,
+                  spokenValue =
+                      votes?.let {
+                        resources.getString(R.string.preset_name_votes, wholeVotes.format(it))
+                      },
               )
               .takeIf { filters.minVotes != default.minVotes },
           resources.genreList(filters, GenreChoice.Excluded)?.let {
@@ -214,20 +227,28 @@ private fun kindsName(kinds: TitleKinds): Int? =
       TitleKinds.Both -> null
     }
 
-/** [value] heard after its filter's [name], or the [any] text alone when [value] is null. */
+/**
+ * [value] heard after its filter's [name] (as [spokenValue] when that differs from what is shown),
+ * or the [any] text alone when [value] is null.
+ */
 private fun Resources.measure(
     icon: FilterIcon,
     @StringRes name: Int,
     value: String?,
     @StringRes any: Int,
+    spokenValue: String? = value,
 ): NamePart.Measure {
   val filterName = getString(name)
   if (value == null) return getString(any).let { NamePart.Measure(icon, filterName, it, it) }
-  return NamePart.Measure(icon, filterName, value, "$filterName $value")
+  return NamePart.Measure(icon, filterName, value, "$filterName $spokenValue")
 }
 
 /** [bounds] as text, or null when they are unbounded. */
-private fun Resources.boundsText(bounds: Bounds, value: (Int) -> String): String? =
+private fun Resources.boundsText(
+    bounds: Bounds,
+    value: (Int) -> String,
+    @StringRes atMost: Int = R.string.preset_name_at_most,
+): String? =
     when {
       bounds.min != null && bounds.max != null ->
           if (bounds.min == bounds.max) {
@@ -236,6 +257,6 @@ private fun Resources.boundsText(bounds: Bounds, value: (Int) -> String): String
             getString(R.string.preset_name_between, value(bounds.min), value(bounds.max))
           }
       bounds.min != null -> getString(R.string.preset_name_at_least, value(bounds.min))
-      bounds.max != null -> getString(R.string.preset_name_at_most, value(bounds.max))
+      bounds.max != null -> getString(atMost, value(bounds.max))
       else -> null
     }

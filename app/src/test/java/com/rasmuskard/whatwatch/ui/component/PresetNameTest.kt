@@ -23,11 +23,11 @@ class PresetNameTest {
         listOf(
             "Horror, Movies, [star] 7.0+",
             "Comedy, TV shows, [calendar] 1990–1999",
-            "Horror, TV shows, [star] 7.0+, [calendar] 1990+, [people] 20,000+",
+            "Horror, TV shows, [star] 7.0+, [calendar] 1990+, [people] 20K+",
             "Action, Adventure +2, [star] 6.5+",
-            "Western, [calendar] up to 1979",
+            "Western, [calendar] 1979 or earlier",
             "Movies, [star] up to 6.0",
-            "[people] 50,000+",
+            "[people] 50K+",
             "~~Romance~~",
             "[calendar] Any year",
         ),
@@ -74,6 +74,17 @@ class PresetNameTest {
           it.name
         },
     )
+  }
+
+  @Test
+  fun `speaks a compact vote count in full`() {
+    val votes =
+        presetNameParts(Filters.Default.copy(minVotes = 50_000), resources)
+            .filterIsInstance<NamePart.Measure>()
+            .single()
+
+    assertEquals("50K+", votes.value)
+    assertEquals("Votes 50,000+", votes.spoken)
   }
 
   private fun written(filters: Filters): String =

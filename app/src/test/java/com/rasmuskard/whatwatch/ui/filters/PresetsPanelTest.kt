@@ -6,10 +6,14 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,14 +25,14 @@ import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
+import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.holdRemote
 import com.rasmuskard.whatwatch.ui.screenPixels
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +67,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
 
     assertEquals(
         listOf(AppColorScheme.background, AppColorScheme.secondaryContainer).map { it.toArgb() },
-        listOf("Votes 20,000+", "Votes 50,000+").map { fillOf(it, pixels) },
+        listOf("Votes 20K+", "Votes 50K+").map { fillOf(it, pixels) },
     )
     composeTestRule.onNodeWithText("Save as preset").assertIsNotEnabled()
   }
@@ -127,7 +131,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
     viewModel.update(drama)
     showScreen()
     answerCount(ApiResult.Success(0))
-    press(listOf(Key.DirectionDown))
+    press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onNode(isFocused()).assertTextEquals("Drama")
 
     deleteFocusedPreset()
@@ -184,7 +188,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
     composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
     press(listOf(Key.DirectionCenter))
 
-    composeTestRule.onNodeWithText("50,000+", substring = true).assertIsFocused()
+    composeTestRule.onNodeWithText("50K+", substring = true).assertIsFocused()
     composeTestRule.onNodeWithText("Save as preset").assertIsNotEnabled()
     assertEquals(listOf(votes), store.presets().map { it.filters })
   }
@@ -199,29 +203,74 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun `with 20 presets, brings each into view on the way right, reaches Save and Reset after them in 22 presses`() {
-    val years = 2001..2020
+  fun `moving down into the preset row lands on its first item, then on the item focused there last, in 1 press`() {
+    savePresets(drama, horror, comedy)
+    viewModel.update(Filters.Default.copy(minVotes = 50_000))
+    showScreen()
+
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
+    press(listOf(Key.DirectionRight, Key.DirectionRight, Key.DirectionRight, Key.DirectionUp))
+    composeTestRule.onNodeWithText("Save as preset").assertIsNotFocused()
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Horror").assertIsFocused()
+  }
+
+  @Test
+  fun `keeps focus in the preset row when Right or Left reaches its end, with Save and Reset disabled`() {
+    savePresets(drama, horror)
+    showScreen()
+
+    press(listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionRight))
+    composeTestRule.onNodeWithText("Horror").assertIsFocused()
+    press(listOf(Key.DirectionLeft, Key.DirectionLeft))
+    composeTestRule.onNodeWithText("Drama").assertIsFocused()
+  }
+
+  @Test
+  fun `from Roll, loads the 8th of 9 presets in 11 presses`() {
+    val years = 2001..2009
     savePresets(*years.map { Filters.Default.copy(years = Bounds(it, it)) }.toTypedArray())
     viewModel.update(drama)
     showScreen()
 
-    years.forEachIndexed { index, year ->
-      press(listOf(if (index == 0) Key.DirectionDown else Key.DirectionRight))
-      val preset = composeTestRule.onNodeWithText("$year", substring = true)
-      assertFalse(preset.assertIsFocused().isOutsideSafeArea())
-    }
-    press(listOf(Key.DirectionRight))
-    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
-    press(listOf(Key.DirectionRight))
-    composeTestRule.onNodeWithText("Reset filters").assertIsFocused()
-    press(listOf(Key.DirectionLeft))
-    composeTestRule.onNodeWithText("Save as preset").assertIsFocused()
+    press(listOf(Key.DirectionDown) + List(9) { Key.DirectionRight } + Key.DirectionCenter)
 
-    val offScreen =
-        listOf("Roll", "Save as preset", "Reset filters").filter {
-          composeTestRule.onNodeWithText(it).isOutsideSafeArea()
-        }
-    assertEquals(emptyList<String>(), offScreen)
+    assertEquals(Filters.Default.copy(years = Bounds(2008, 2008)), viewModel.uiState.value.filters)
+    composeTestRule.onNode(isFocused()).assert(hasText("2008", substring = true))
+  }
+
+  @Test
+  fun `heads the row with the preset count, and the focused preset's place in it`() {
+    savePresets(drama, horror, comedy)
+    showScreen()
+    composeTestRule.onNodeWithText("Saved presets · 3").assertIsDisplayed()
+
+    press(listOf(Key.DirectionDown, Key.DirectionRight))
+    composeTestRule.onNodeWithText("Saved presets · 2 of 3").assertIsDisplayed()
+
+    press(listOf(Key.DirectionUp))
+    composeTestRule.onNodeWithText("Saved presets · 3").assertIsDisplayed()
+  }
+
+  @Test
+  fun `with 20 presets, keeps each focused item and its whole ring inside the safe area both ways`() {
+    val years = 2001..2020
+    savePresets(*years.map { Filters.Default.copy(years = Bounds(it, it)) }.toTypedArray())
+    viewModel.update(drama)
+    showScreen()
+    val row = listOf("Save as preset", "Reset filters") + years.map { "$it" }
+
+    press(listOf(Key.DirectionDown))
+    assertRingInsideSafeArea(row.first())
+    row.drop(1).forEach {
+      press(listOf(Key.DirectionRight))
+      assertRingInsideSafeArea(it)
+    }
+    row.reversed().drop(1).forEach {
+      press(listOf(Key.DirectionLeft))
+      assertRingInsideSafeArea(it)
+    }
   }
 
   @Test
@@ -257,6 +306,20 @@ class PresetsPanelTest : FiltersScreenHarness() {
           composeTestRule.onNodeWithText(it).textLayout().lineCount
         },
     )
+  }
+
+  private fun assertRingInsideSafeArea(text: String) {
+    val bounds =
+        composeTestRule
+            .onNodeWithText(text, substring = true)
+            .assertIsFocused()
+            .getUnclippedBoundsInRoot()
+    val reach = focusReach(bounds.right - bounds.left)
+    assertTrue(
+        "$text spans ${bounds.left}..${bounds.right} with a ${reach} ring",
+        bounds.left - reach >= 48.dp && bounds.right + reach <= 912.dp,
+    )
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText(text, substring = true))
   }
 
   private fun deleteFocusedPreset() {

@@ -100,6 +100,8 @@
     </plurals>
     <string name="filters_no_match">Filtritele ei vasta midagi, muuda filtreid.</string>
     <string name="presets_heading">Lemmikud</string>
+    <string name="presets_heading_count">Lemmikud · %1$d</string>
+    <string name="presets_heading_position">Lemmikud · %1$d/%2$d</string>
     <string name="presets_save">Lisa lemmikutesse</string>
     <string name="presets_empty">Lemmikuid veel pole.</string>
     <string name="preset_menu_heading">Lemmik</string>
@@ -113,7 +115,7 @@
     <string name="preset_name_any_rating">Kõik reitingud</string>
     <string name="preset_name_any_year">Kõik aastad</string>
     <string name="preset_name_any_votes">Ükskõik mitu häält</string>
-    <string name="preset_name_votes">%1$,d+</string>
+    <string name="preset_name_votes">%1$s+</string>
     <string name="result_poster">Plakat: %1$s</string>
     <string name="result_roll_again">Soovita uuesti</string>
     <string name="result_watch_trailer">Vaata treilerit</string>

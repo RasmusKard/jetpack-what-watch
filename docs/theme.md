@@ -100,7 +100,7 @@ One focus look everywhere, from `FocusLook.kt`: the focused element grows to 1.0
 | `Outline` | No fill, 2 dp Heather outline, Linen text | Every other action. |
 | `Destructive` | No fill, 2 dp Rose outline, Rose text | An action that throws choices away, such as Delete preset. |
 
-A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill, no outline, and cannot take focus. Buttons and filter values pad their text by `lg` on each side.
+A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill, no outline, and cannot take focus. A saved preset is an `Outline` button, filled Plum while it holds the current filters. Buttons pad their text by `lg` on each side.
 
 ## Reels
 
