@@ -23,7 +23,6 @@ import com.rasmuskard.whatwatch.update.AvailableUpdate
 import com.rasmuskard.whatwatch.update.InstallState
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-/** The update boards' release notes, of 0.4.0 over 0.3.0. */
 internal val BoardNotes =
     ReleaseNotes(
         new =
@@ -35,7 +34,6 @@ internal val BoardNotes =
         fixed = listOf("Keep focus on Roll after deleting the last preset"),
     )
 
-/** [BoardNotes], then the notes of 0.3.0 and 0.2.0: too long for the window. */
 internal val LongNotes =
     BoardNotes +
         ReleaseNotes(
@@ -51,10 +49,6 @@ internal val LongNotes =
                 ),
         )
 
-/**
- * The filters screen with an update to 0.4.0 from [installed] whose notes are [notes]. Nothing is
- * downloaded: the first install fails at once, and every later one keeps downloading.
- */
 @Composable
 fun WhatsNewSpecimen(notes: ReleaseNotes, installed: AppVersion) {
   var state by remember {
@@ -74,16 +68,16 @@ fun WhatsNewSpecimen(notes: ReleaseNotes, installed: AppVersion) {
     )
   }
   var installs by remember { mutableIntStateOf(0) }
+  fun failFirstThenDownload() {
+    installs++
+    val install = if (installs == 1) InstallState.Failed else InstallState.InProgress
+    state = state.copy(update = state.update?.copy(install = install))
+  }
   FiltersScreen(
       state,
       onFiltersChange = { state = state.copy(filters = it) },
       onRoll = {},
-      actions =
-          PanelActions(onSave = {}, onLoad = {}, onDelete = {}) {
-            installs++
-            val install = if (installs == 1) InstallState.Failed else InstallState.InProgress
-            state = state.copy(update = state.update?.copy(install = install))
-          },
+      actions = PanelActions(onSave = {}, onLoad = {}, onDelete = {}, ::failFirstThenDownload),
   )
 }
 

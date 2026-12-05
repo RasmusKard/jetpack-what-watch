@@ -31,10 +31,6 @@ import com.rasmuskard.whatwatch.update.InstallState
 
 private val HeaderHeight = 40.dp
 
-/**
- * The logo, and the update button that opens What's new, and the language toggle. Left from the
- * first button stays in the header.
- */
 @Composable
 internal fun FiltersHeader(
     update: AvailableUpdate?,
@@ -56,12 +52,7 @@ internal fun FiltersHeader(
       Text(stringResource(R.string.app_name), style = AppTextStyles.wordmark)
     }
     Row(
-        Modifier.focusProperties {
-              onExit = {
-                if (requestedFocusDirection == FocusDirection.Left) cancelFocusChange()
-              }
-            }
-            .focusGroup(),
+        Modifier.keepingLeftFocusInside(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -77,7 +68,11 @@ internal fun FiltersHeader(
   }
 }
 
-/** Reads "Updating…" and is disabled while the update downloads. */
+private fun Modifier.keepingLeftFocusInside() = focusProperties {
+  onExit = { if (requestedFocusDirection == FocusDirection.Left) cancelFocusChange() }
+}
+    .focusGroup()
+
 @Composable
 private fun UpdateButton(
     update: AvailableUpdate,

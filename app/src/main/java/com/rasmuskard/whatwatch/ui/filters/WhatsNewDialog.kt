@@ -61,11 +61,6 @@ private val AlertIconSize = 22.dp
 private val NotesScrollStep = 104.dp
 private val ButtonHeight = 48.dp
 
-/**
- * The notes of every release newer than this build, and the buttons that install the latest. Notes
- * too long for the window scroll inside it: they take focus, and Up and Down scroll them, while the
- * buttons stay put. Down past their end goes to the button the window focuses first.
- */
 @Composable
 internal fun WhatsNewDialog(update: AvailableUpdate, onInstall: () -> Unit, onClose: () -> Unit) {
   AppDialog(
@@ -193,7 +188,6 @@ private fun Status(install: InstallState) {
   }
 }
 
-/** Focus goes to Install update, Close while downloading, and Try again after a failure. */
 @Composable
 private fun Actions(
     install: InstallState,
