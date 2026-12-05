@@ -24,10 +24,10 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 private val ChipPadding = PaddingValues(horizontal = Spacing.sm, vertical = Spacing.xs)
 
 /**
- * Shows [genre]'s icon and name. An included genre's icon is Apricot and an excluded one's is
- * slashed; both sit in an outlined window, while an off genre is its icon and name alone. A centre
- * press calls [onChoiceChange] with [GenreChoice.next] of [choice]. A screen reader hears the
- * choice by name.
+ * Shows [genre]'s icon and name. An included genre's icon is in the Genres filter's hue and an
+ * excluded one's is slashed; both sit in an outlined window, while an off genre is its icon and
+ * name alone. A centre press calls [onChoiceChange] with [GenreChoice.next] of [choice]. A screen
+ * reader hears the choice by name.
  */
 @Composable
 fun GenreChip(
@@ -80,5 +80,5 @@ internal fun GenreIcon(genre: Genre, choice: GenreChoice, backdrop: Color) {
 @Composable
 @ReadOnlyComposable
 internal fun genreInk(choice: GenreChoice) =
-    if (choice == GenreChoice.Included) MaterialTheme.colorScheme.tertiary
+    if (choice == GenreChoice.Included) FilterIcon.Genres.hue
     else MaterialTheme.colorScheme.onSurfaceVariant

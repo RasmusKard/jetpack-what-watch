@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -57,8 +59,9 @@ private val ChevronSize = 22.dp
 
 /**
  * A window in the middle of the screen titled [title] after [icon], holding [wheels] side by side
- * above "Press center or back to close." Back calls [onClose]. [wheels] receives the
- * [FocusRequester] for the wheel that takes focus when the window opens.
+ * above "Press center or back to close." The icon and the wheels' values are in the icon's hue, as
+ * on the filter's reel. Back calls [onClose]. [wheels] receives the [FocusRequester] for the wheel
+ * that takes focus when the window opens.
  */
 @Composable
 internal fun WheelWindow(
@@ -72,7 +75,7 @@ internal fun WheelWindow(
       title = title,
       options =
           DialogOptions(
-              titleIcon = icon.drawable,
+              titleIcon = icon,
               contentSpacing = Spacing.sm,
               padding =
                   PaddingValues(
@@ -90,11 +93,13 @@ internal fun WheelWindow(
                   ),
           ),
   ) { firstWheel ->
-    Row(
-        Modifier.align(Alignment.CenterHorizontally),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
-    ) {
-      wheels(firstWheel)
+    CompositionLocalProvider(LocalContentColor provides icon.hue) {
+      Row(
+          Modifier.align(Alignment.CenterHorizontally),
+          horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+      ) {
+        wheels(firstWheel)
+      }
     }
     Text(
         stringResource(R.string.wheel_close_hint),
@@ -126,7 +131,8 @@ internal class WheelAxis(
  * [value] as a wheel under its [axis]'s label, with the values one step above and below it beside
  * chevrons. Up and down step one value along the axis and call [onValueChange] at once; held, they
  * keep stepping, faster the longer they are held, until the edge of the reach. Centre calls
- * [onClose]. At the edge value the wheel is a dashed outline that reads as the edge text.
+ * [onClose]. The value is in the content colour around the wheel. At the edge value the wheel is a
+ * dashed outline that reads as the edge text.
  */
 @Composable
 internal fun Wheel(
@@ -142,9 +148,10 @@ internal fun Wheel(
       else stringResource(R.string.wheel_spoken, axis.label, axis.valueText(value))
   val colors = MaterialTheme.colorScheme
   val shape = MaterialTheme.shapes.medium
+  val ink = LocalContentColor.current
   val rest =
-      if (atEdge) RestLook(Color.Transparent, colors.onSurface, Color.Transparent)
-      else RestLook(colors.surface, colors.onSurface, colors.border)
+      if (atEdge) RestLook(Color.Transparent, ink, Color.Transparent)
+      else RestLook(colors.surface, ink, colors.border)
   Column(
       modifier,
       horizontalAlignment = Alignment.CenterHorizontally,

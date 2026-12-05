@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.component
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,8 @@ class DialogOptions(
     val columnModifier: Modifier = Modifier,
     /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
     val keepToSafeArea: Boolean = true,
-    @DrawableRes val titleIcon: Int? = null,
+    /** Draws the filter's icon, in its colour, before the title. */
+    val titleIcon: FilterIcon? = null,
 )
 
 /**
@@ -66,7 +66,12 @@ fun AppDialog(
         verticalAlignment = Alignment.CenterVertically,
     ) {
       options.titleIcon?.let {
-        Icon(painterResource(it), contentDescription = null, Modifier.size(TitleIconSize))
+        Icon(
+            painterResource(it.drawable),
+            contentDescription = null,
+            Modifier.size(TitleIconSize),
+            tint = it.hue,
+        )
       }
       Text(title, style = MaterialTheme.typography.headlineSmall)
     }

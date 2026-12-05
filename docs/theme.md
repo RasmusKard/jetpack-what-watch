@@ -48,11 +48,11 @@ Four more styles in `AppTextStyles` cover what has no slot above:
 | Heather | `#C4B3CA` | Quiet text, and the outline of a filter that narrows the roll and of a button. |
 | Dusk | `#8A7894` | The outline of a filter that narrows nothing, and other off states. Never text: it does not reach 4.5 to 1. |
 | Ice | `#93D9F2` | The focus ring, and nothing else. |
-| Apricot | `#F3B07C` | An included genre. |
+| Apricot | `#F3B07C` | The Genres filter colour, through `FilterColors`, which also marks an included genre. |
 | Lilac, Gold, Leaf, Rose | `#C9A7F2`, `#F2C14E`, `#8CD67F`, `#F28BA8` | Filter colours only, through `FilterColors`. Rose is also the error colour. |
 | Black | `#000000` | The scrim behind a dialog, at 75 %. |
 
-`FilterColors` gives each filter its colour, for its icon and, while the filter narrows the roll, its value: Type Lilac, Rating Gold, Year Leaf, Votes Rose, Genres Apricot. Colour never carries a filter's state alone: a narrowing filter also has a solid outline.
+`FilterColors` gives each filter its colour, for its icon and, while the filter narrows the roll, its value, both on its reel and in the dialog that edits it: Type Lilac, Rating Gold, Year Leaf, Votes Rose, Genres Apricot. Colour never carries a filter's state alone: a narrowing filter also has a solid outline.
 
 ## Colour roles
 
@@ -67,7 +67,7 @@ tv-material's components read colour roles, and each role is one of the colours 
 | `primary`, `surfaceTint` | Ice | Focus. Components draw the focus ring from `FocusLook.kt`, not from this role. |
 | `primaryContainer`, `onPrimaryContainer` | Linen, Aubergine | The main action's fill and its text. |
 | `secondary`, `secondaryContainer`, `onSecondaryContainer` | Heather, Plum, Linen | A chosen item: the window look. |
-| `tertiary` | Apricot | An included genre. |
+| `tertiary` | Apricot | Nothing of the app's own: an included genre takes the Genres filter colour. |
 | `tertiaryContainer`, `onTertiaryContainer` | Aubergine, Heather | An excluded item. |
 | `error`, `errorContainer`, `onErrorContainer` | Rose, Plum, Linen | Failures, and an action that throws choices away. |
 | `border` | Heather | An outline. |
@@ -107,7 +107,7 @@ A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill,
 
 ## Dialogs
 
-`AppDialog` draws a Plum window with `extraLarge` corners over a black scrim at 75 %.
+`AppDialog` draws a Plum window with `extraLarge` corners over a black scrim at 75 %. A filter's wheel dialog draws its title icon and the values on its wheels in the filter's colour, as its reel does.
 
 ## Spacing steps
 

@@ -6,6 +6,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,12 +24,16 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.colorsIn
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.VotesWheel
 import com.rasmuskard.whatwatch.ui.component.WheelWindow
+import com.rasmuskard.whatwatch.ui.dialogPixels
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.theme.FilterColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Rule
@@ -140,6 +146,20 @@ class VotesWheelSpecimenTest {
   }
 
   @Test
+  fun `draws the title icon and the value in the Votes colour`() {
+    showWheel(votes = 5_000)
+    val pixels = composeTestRule.dialogPixels()
+    val title = composeTestRule.onNodeWithText("Votes").pixelBounds()
+    val wheel = composeTestRule.wheel("Minimum 5,000").pixelBounds()
+    val votes = FilterColors.Votes.toArgb()
+
+    val beforeTitle = pixels.colorsIn(0 until title.left, title.top until title.bottom)
+    val onWheel = pixels.colorsIn(wheel.left until wheel.right, wheel.top until wheel.bottom)
+
+    assertEquals(listOf(true, true), listOf(votes in beforeTitle, votes in onWheel))
+  }
+
+  @Test
   fun `rejects votes that are not a step`() {
     assertThrows(IllegalArgumentException::class.java) { showWheel(votes = 7_500) }
   }
@@ -200,6 +220,9 @@ class VotesWheelSpecimenTest {
     }
     return received
   }
+
+  private fun SemanticsNodeInteraction.pixelBounds() =
+      fetchSemanticsNode().boundsInRoot.roundToIntRect()
 
   private fun press(key: Key, times: Int = 1) {
     repeat(times) { composeTestRule.pressRemote(key) }
