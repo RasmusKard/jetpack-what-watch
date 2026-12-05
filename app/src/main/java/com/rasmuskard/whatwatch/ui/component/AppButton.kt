@@ -39,6 +39,7 @@ private const val DISABLED_CONTENT_ALPHA = 0.5f
 
 private val MainIconSize = 40.dp
 private val IconSize = 22.dp
+private val IconOnlySize = 40.dp
 private val LargePadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)
 private val ContentPadding =
     PaddingValues(
@@ -77,6 +78,19 @@ fun AppButton(
     kind: ButtonKind = ButtonKind.Outline,
 ) {
   FocusButton(onClick, kind.look(), modifier, content = label(text, icon))
+}
+
+/** An outline [AppButton] 40 dp square that shows only [icon], named by [contentDescription]. */
+@Composable
+fun IconOnlyButton(
+    @DrawableRes icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+  FocusButton(onClick, ButtonKind.Outline.look(PaddingValues()), modifier.size(IconOnlySize)) {
+    Icon(painterResource(icon), contentDescription, Modifier.size(IconSize))
+  }
 }
 
 /** An [AppButton] 48 dp tall, with [icon] before [text]. */

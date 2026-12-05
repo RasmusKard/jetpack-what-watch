@@ -56,11 +56,14 @@ internal fun FiltersHeader(
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-      val buttonHeight = Modifier.wrapContentHeight(unbounded = true)
       update?.let {
-        UpdateButton(it, { whatsNewOpen = true }, buttonHeight.focusRequester(updateFocus))
+        UpdateButton(
+            it,
+            { whatsNewOpen = true },
+            Modifier.wrapContentHeight(unbounded = true).focusRequester(updateFocus),
+        )
       }
-      LanguageToggle(buttonHeight)
+      SettingsButton()
     }
   }
   if (whatsNewOpen && update != null) {

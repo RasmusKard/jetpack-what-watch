@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">what.watch</string>
+    <string name="settings">Settings</string>
+    <string name="settings_language">Language</string>
     <string name="language_tag">en</string>
     <string name="language_english" translatable="false">English</string>
     <string name="language_estonian" translatable="false">Eesti keel</string>
