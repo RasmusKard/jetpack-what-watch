@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc && node --test",
-    "start": "node scripts/device/start.ts"
+    "start": "node scripts/device/start.ts",
+    "demo": "node scripts/demo/record.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

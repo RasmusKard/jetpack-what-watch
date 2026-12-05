@@ -2,6 +2,8 @@
 
 A TV app for when nobody can pick what to watch. Set filters, press Roll, and get one random movie or show from IMDb that matches.
 
+![what.watch on a TV: a filter changes, Roll shows a title, Roll again shows another](docs/demo.gif)
+
 - Filter by movie or show, IMDb rating, year, number of votes and genres.
 - Save filters you use often as presets.
 - Each result has the poster and plot, plus Watch trailer and Open in Plex when they're available. Up and Down step back through earlier rolls.
