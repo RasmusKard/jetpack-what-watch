@@ -46,7 +46,6 @@ internal fun ScrollingRow(modifier: Modifier = Modifier, content: @Composable Ro
   }
 }
 
-/** Scrolls as little as keeps the item and its [focusReach] in view. */
 private class RingInView(private val density: Density) : BringIntoViewSpec {
   override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
     val margin = with(density) { focusReach(size.toDp()).toPx() }

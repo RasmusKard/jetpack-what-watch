@@ -28,17 +28,17 @@ private val SprocketMargin = 24.dp
 private val SprocketCorner = 1.5.dp
 
 /**
- * What tells a reel's state apart beyond its fill: a dashed Dusk outline when it is not [inEffect],
+ * What tells a reel's state apart beyond its fill: a dashed Dusk outline when it is not [filled],
  * and, when it is and [sprockets] is set, sprocket holes down both edges like film.
  */
 internal fun Modifier.reelMarks(
-    inEffect: Boolean,
+    filled: Boolean,
     shape: Shape,
     colors: ColorScheme,
     sprockets: Boolean,
 ): Modifier = drawBehind {
   when {
-    !inEffect -> dashedOutline(shape, colors.borderVariant)
+    !filled -> dashedOutline(shape, colors.borderVariant)
     sprockets -> sprocketHoles(colors.background)
   }
 }

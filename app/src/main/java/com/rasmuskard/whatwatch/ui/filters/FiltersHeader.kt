@@ -35,7 +35,6 @@ import com.rasmuskard.whatwatch.update.InstallState
 
 private val HeaderHeight = 40.dp
 
-/** The die and wordmark, and on the right the update button while a newer release is out. */
 @Composable
 internal fun FiltersHeader(
     update: AvailableUpdate?,
@@ -60,7 +59,6 @@ internal fun FiltersHeader(
   }
 }
 
-/** Today's update button, and the line that says an install failed, to its left. */
 @Composable
 private fun RowScope.UpdateButton(
     update: AvailableUpdate,

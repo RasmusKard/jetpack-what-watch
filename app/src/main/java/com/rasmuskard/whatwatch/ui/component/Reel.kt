@@ -44,7 +44,6 @@ private val CaptionIconSize = 18.dp
 private val TypeIconSize = 40.dp
 private const val WIDEST_NUMBER = 5
 
-/** One line of a reel's value: a number, or the words around one. */
 internal class ReelLine(val text: String, val isNumber: Boolean)
 
 /**
@@ -69,8 +68,12 @@ internal fun reelLines(template: String, numbers: List<String>): List<ReelLine> 
   words(template.length)
 }
 
-/** A filter's [caption] and [icon], and whether it is [inEffect]: whether it narrows the roll. */
-internal data class ReelLook(val caption: String, val icon: FilterIcon, val inEffect: Boolean)
+/**
+ * A filter's [caption] and [icon], and whether it is [filled]: a window in the filter's colour
+ * rather than a dashed outline. A reel is filled while its filter narrows the roll, a Type half
+ * while its kind is selected.
+ */
+internal data class ReelLook(val caption: String, val icon: FilterIcon, val filled: Boolean)
 
 /**
  * A filter as a tall window with its icon and caption at the top and [content], centred, below. A
@@ -86,14 +89,14 @@ internal fun Reel(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-  val (caption, icon, inEffect) = look
+  val (caption, icon, filled) = look
   val shape = MaterialTheme.shapes.large
   val colors = MaterialTheme.colorScheme
-  val ink = if (inEffect) icon.hue else colors.onSurface
-  Window(WindowLook(inEffect, shape, ink), onClick, modifier) {
+  val ink = if (filled) icon.hue else colors.onSurface
+  Window(WindowLook(filled, shape, ink), onClick, modifier) {
     Column(
         Modifier.fillMaxSize()
-            .reelMarks(inEffect, shape, colors, sprockets = true)
+            .reelMarks(filled, shape, colors, sprockets = true)
             .padding(vertical = Spacing.md, horizontal = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -166,10 +169,9 @@ enum class HalfSide {
 }
 
 /**
- * One kind of title, such as Movies, as the [side] half of the Type window. Selected, which [look]
- * gives as in effect, it is a window with the kind's icon in the Type colour; off, a dashed outline
- * with the icon slashed. A centre press calls [onClick]. A screen reader hears whether it is
- * selected.
+ * One kind of title, such as Movies, as the [side] half of the Type window. Selected, it is a
+ * window with the kind's icon in the Type colour; off, a dashed outline with the icon slashed. A
+ * centre press calls [onClick]. A screen reader hears whether it is selected.
  */
 @Composable
 internal fun TypeHalf(
@@ -210,7 +212,7 @@ internal fun TypeHalf(
 
 /**
  * [drawable] at [size] in the content colour, with a slash across it when [slashed]. The slash cuts
- * the icon in [cut], the colour behind it, so it reads apart from the icon's own strokes.
+ * the icon in [cut], the colour behind it.
  */
 @Composable
 internal fun SlashableIcon(
@@ -238,10 +240,8 @@ private fun halfShape(side: HalfSide): CornerBasedShape {
   }
 }
 
-/** A window when [inEffect], else no fill, in [shape] with [ink] as the content colour. */
-private class WindowLook(val inEffect: Boolean, val shape: Shape, val ink: Color)
+private class WindowLook(val filled: Boolean, val shape: Shape, val ink: Color)
 
-/** The focus stop every reel and half shares. */
 @Composable
 private fun Window(
     look: WindowLook,
@@ -252,7 +252,7 @@ private fun Window(
   val colors = MaterialTheme.colorScheme
   val ink = look.ink
   val rest =
-      if (look.inEffect) RestLook(colors.surface, ink, colors.border)
+      if (look.filled) RestLook(colors.surface, ink, colors.border)
       else RestLook(Color.Transparent, ink, Color.Transparent)
   FocusButton(
       onClick,

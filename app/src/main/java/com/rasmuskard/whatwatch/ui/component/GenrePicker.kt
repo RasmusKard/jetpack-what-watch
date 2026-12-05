@@ -74,7 +74,7 @@ private fun GenreReel(
       )
   val anyGenre = included.isEmpty() && excluded.isEmpty()
   Reel(
-      ReelLook(stringResource(R.string.filters_genres), FilterIcon.Genres, inEffect = !anyGenre),
+      ReelLook(stringResource(R.string.filters_genres), FilterIcon.Genres, filled = !anyGenre),
       onClick,
       modifier.semantics { contentDescription = description },
   ) {

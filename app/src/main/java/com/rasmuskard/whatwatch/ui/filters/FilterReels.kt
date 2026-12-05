@@ -133,7 +133,7 @@ private fun KindHalf(kind: TitleKinds, kinds: TitleKinds, onKindsChange: (TitleK
       ReelLook(
           stringResource(if (movies) R.string.filters_movies else R.string.filters_tv_shows),
           if (movies) FilterIcon.Movies else FilterIcon.Shows,
-          inEffect = on,
+          filled = on,
       ),
       side = if (movies) HalfSide.Start else HalfSide.End,
       onClick = {
@@ -173,10 +173,6 @@ private fun BoundsReel(
   )
 }
 
-/**
- * The lowest vote count as a reel. A centre press opens a [VotesSlider] in a dialog, and back
- * closes it.
- */
 @Composable
 private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifier = Modifier) {
   val dialog = rememberDialogLauncher()
@@ -189,7 +185,7 @@ private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifi
   val template = pluralStringResource(R.plurals.votes_or_more, votes)
   val number = votesNumber(votes)
   Reel(
-      ReelLook(label, FilterIcon.Votes, inEffect = !any),
+      ReelLook(label, FilterIcon.Votes, filled = !any),
       onClick = dialog::open,
       modifier.focusRequester(dialog.returnFocus).semantics { contentDescription = spoken },
   ) {
@@ -208,7 +204,6 @@ private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifi
   }
 }
 
-/** [votes] in full while that fits a reel at full size, such as "5,000", and compact past it. */
 @Composable
 private fun votesNumber(votes: Int): String {
   val locale = LocalConfiguration.current.locales[0]
