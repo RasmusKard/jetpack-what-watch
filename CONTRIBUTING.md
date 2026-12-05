@@ -23,7 +23,7 @@ adb shell monkey -p com.rasmuskard.whatwatch -c android.intent.category.LEANBACK
 
 Debug builds include [specimen screens](docs/specimens.md) that show each part of the UI in every state.
 
-After a UI change, re-record the demo at the top of the [README](README.md) with `npm run demo`, which needs [ffmpeg](https://ffmpeg.org).
+After a UI change, re-record the demo at the top of the [README](README.md) with `npm run demo`, which needs [ffmpeg](https://ffmpeg.org). It writes `build/demo.mp4`. Edit the README on GitHub and drag the file in to replace the video link.
 
 ## Run the checks
 
