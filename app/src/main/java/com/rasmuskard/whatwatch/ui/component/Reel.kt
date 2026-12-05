@@ -77,10 +77,9 @@ internal data class ReelLook(val caption: String, val icon: FilterIcon, val fill
 
 /**
  * A filter as a tall window with its icon and caption at the top and [content], centred, below. A
- * filter in effect narrows the roll: a window with a solid outline and sprocket holes down both
- * edges, its content in the filter's colour. Any other filter is a dashed outline on no fill. A
- * centre press calls [onClick]. Unless given a size, it is [ReelMinWidth] wide and at least
- * [ReelMinHeight] tall.
+ * filter in effect narrows the roll: a window with a solid outline, its content in the filter's
+ * colour. Any other filter is a dashed outline on no fill. A centre press calls [onClick]. Unless
+ * given a size, it is [ReelMinWidth] wide and at least [ReelMinHeight] tall.
  */
 @Composable
 internal fun Reel(
@@ -96,7 +95,7 @@ internal fun Reel(
   Window(WindowLook(filled, shape, ink), onClick, modifier) {
     Column(
         Modifier.fillMaxSize()
-            .reelMarks(filled, shape, colors, sprockets = true)
+            .reelMarks(filled, shape, colors)
             .padding(vertical = Spacing.md, horizontal = Spacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -191,7 +190,7 @@ internal fun TypeHalf(
   ) {
     Column(
         Modifier.fillMaxSize()
-            .reelMarks(selected, shape, colors, sprockets = false)
+            .reelMarks(selected, shape, colors)
             .padding(vertical = Spacing.md, horizontal = Spacing.xxs),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

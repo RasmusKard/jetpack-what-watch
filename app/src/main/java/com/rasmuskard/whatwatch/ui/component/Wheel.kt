@@ -182,7 +182,7 @@ private fun WheelFace(axis: WheelAxis, value: Int, shape: Shape) {
   Column(
       Modifier.width(axis.width)
           .height(WheelHeight)
-          .reelMarks(filled = !atEdge, shape, colors, sprockets = false)
+          .reelMarks(filled = !atEdge, shape, colors)
           .padding(horizontal = Spacing.xs),
       verticalArrangement = Arrangement.spacedBy(WheelGap, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,

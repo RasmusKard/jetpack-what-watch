@@ -103,7 +103,7 @@ A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill,
 
 ## Reels
 
-`Reel.kt` draws each filter as a window in the filters screen's row. A filter that narrows the roll is a Plum window with a 2 dp Heather outline and sprocket holes down both edges, its icon and numbers in the filter's colour. A filter that narrows nothing is a 2 dp dashed Dusk outline on no fill, with no sprocket holes. The two Type halves follow the same rule without sprocket holes, and an off half slashes its icon. The Roll window is the `Main` button look in `large` corners.
+`Reel.kt` draws each filter as a window in the filters screen's row. A filter that narrows the roll is a Plum window with a 2 dp Heather outline, its icon and numbers in the filter's colour. A filter that narrows nothing is a 2 dp dashed Dusk outline on no fill. The two Type halves follow the same rule, and an off half slashes its icon. The Roll window is the `Main` button look in `large` corners.
 
 ## Dialogs
 
