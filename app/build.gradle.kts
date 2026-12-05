@@ -61,7 +61,7 @@ android {
       buildConfigField(
           "String",
           "RELEASES_URL",
-          "\"https://api.github.com/repos/RasmusKard/jetpack-what-watch/releases/latest\"",
+          "\"https://api.github.com/repos/RasmusKard/jetpack-what-watch/releases\"",
       )
       signingConfig = signingConfigs.findByName("release")
       isMinifyEnabled = true

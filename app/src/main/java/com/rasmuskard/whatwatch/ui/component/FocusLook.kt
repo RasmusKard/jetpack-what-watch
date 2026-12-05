@@ -5,12 +5,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.InteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -63,10 +66,12 @@ internal fun focusedScale(): Float =
  * tv-material scales the element itself when given [FOCUSED_SCALE], inside its own bounds; this
  * draws the ring outside them and scales it along with the same timing, so focus search and layout
  * still see the unscaled bounds. The ring shows only while the element's window has input focus.
+ * Focus is read from the focus target that follows this modifier, not from [interactionSource],
+ * which drops the focus of an element focused in the frame it is composed.
  */
 @Composable
 internal fun focusRing(interactionSource: InteractionSource, shape: Shape): Modifier {
-  val elementFocused by interactionSource.collectIsFocusedAsState()
+  var elementFocused by remember { mutableStateOf(false) }
   val focused = elementFocused && LocalWindowInfo.current.isWindowFocused
   val pressed by interactionSource.collectIsPressedAsState()
   val scale by
@@ -84,20 +89,21 @@ internal fun focusRing(interactionSource: InteractionSource, shape: Shape): Modi
               ),
           label = "focus-ring-scale",
       )
-  return Modifier.drawWithCache {
-    val offset = (FocusRingGap + FocusRingWidth / 2).toPx()
-    val grown = Size(size.width + 2 * offset, size.height + 2 * offset)
-    val ring =
-        GrownShape(shape, FocusRingGap + FocusRingWidth / 2)
-            .createOutline(grown, layoutDirection, this)
-    val stroke = Stroke(FocusRingWidth.toPx())
-    onDrawWithContent {
-      drawContent()
-      if (focused) {
-        scale(scale) { inset(-offset) { drawOutline(ring, Palette.Ice, style = stroke) } }
+  return Modifier.onFocusChanged { elementFocused = it.isFocused }
+      .drawWithCache {
+        val offset = (FocusRingGap + FocusRingWidth / 2).toPx()
+        val grown = Size(size.width + 2 * offset, size.height + 2 * offset)
+        val ring =
+            GrownShape(shape, FocusRingGap + FocusRingWidth / 2)
+                .createOutline(grown, layoutDirection, this)
+        val stroke = Stroke(FocusRingWidth.toPx())
+        onDrawWithContent {
+          drawContent()
+          if (focused) {
+            scale(scale) { inset(-offset) { drawOutline(ring, Palette.Ice, style = stroke) } }
+          }
+        }
       }
-    }
-  }
 }
 
 /** A 2 dp outline drawn inside the element's edge, like a CSS border. */

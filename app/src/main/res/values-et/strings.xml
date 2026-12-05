@@ -129,5 +129,15 @@
     <string name="result_next">Vajuta paremale, et näha järgmist tulemust</string>
     <string name="filters_update">Uuenda versioonile %1$s</string>
     <string name="filters_updating">Uuendan…</string>
-    <string name="filters_update_failed">Uuendamine ebaõnnestus. Proovi uuesti.</string>
+    <string name="whats_new_title">Mis on versioonis %1$s uut</string>
+    <string name="whats_new_installed">Sinu versioon on %1$s</string>
+    <string name="whats_new_new">Uut</string>
+    <string name="whats_new_fixed">Parandatud</string>
+    <string name="whats_new_install">Paigalda uuendus</string>
+    <string name="whats_new_not_now">Mitte praegu</string>
+    <string name="whats_new_downloading">Laadin alla…</string>
+    <string name="whats_new_close">Sulge</string>
+    <string name="whats_new_confirm">Kui allalaadimine lõpeb, palub Android sul paigaldamise kinnitada.</string>
+    <string name="whats_new_failed">Uuendus jäi alla laadimata. Kontrolli internetiühendust ja proovi uuesti.</string>
+    <string name="whats_new_try_again">Proovi uuesti</string>
 </resources>
