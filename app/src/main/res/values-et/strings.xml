@@ -146,7 +146,7 @@
     <string name="whats_new_fixed">Parandatud</string>
     <string name="whats_new_install">Paigalda uuendus</string>
     <string name="whats_new_not_now">Mitte praegu</string>
-    <string name="whats_new_downloading">Laadin alla…</string>
+    <string name="whats_new_installing">Paigaldan…</string>
     <string name="whats_new_close">Sulge</string>
     <string name="whats_new_confirm">Kui allalaadimine lõpeb, palub Android sul paigaldamise kinnitada.</string>
     <string name="whats_new_failed">Uuendus jäi alla laadimata. Kontrolli internetiühendust ja proovi uuesti.</string>
