@@ -84,10 +84,10 @@ class DemoVideoTest {
       delay(STEP_MILLIS)
       press(listOf(Key.DirectionCenter) + List(3) { Key.DirectionRight } + Key.DirectionCenter)
       delay(READ_MILLIS)
-      press(listOf(Key.DirectionCenter))
-      delay(READ_MILLIS)
-      press(listOf(Key.DirectionUp))
-      delay(GLANCE_MILLIS)
+      repeat(2) {
+        press(listOf(Key.DirectionCenter))
+        delay(READ_MILLIS)
+      }
     }
     assertEquals(listOf(1965, 1920), fakeTitles.countRequests.map { it.years.min })
   }
@@ -144,5 +144,17 @@ private val demoTitles =
                     "A newspaper editor schemes to keep his star reporter, who is also his ex-wife, " +
                         "from quitting and remarrying by handing her one last big story.",
                 posterUrl = "https://image.invalid/posters/his-girl-friday-1940.jpg",
+            ),
+        fakeTitle(3, "Charade", plexUrl = "https://watch.plex.tv/movie/charade")
+            .copy(
+                year = 1963,
+                runtimeMinutes = 113,
+                rating = 7.8,
+                votes = 95_502,
+                genres = listOf(Genre.Comedy, Genre.Mystery, Genre.Romance),
+                plot =
+                    "After her husband is murdered, a young widow in Paris is chased by several men " +
+                        "who want the fortune he stole, while a charming stranger offers help.",
+                posterUrl = "https://image.invalid/posters/charade-1963.jpg",
             ),
     )
