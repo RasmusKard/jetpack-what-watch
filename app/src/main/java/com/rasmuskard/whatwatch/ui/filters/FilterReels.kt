@@ -57,7 +57,7 @@ private val HalfWidth = 76.dp
 /**
  * Every filter as a window in one row, all as tall as the tallest: Movies and TV shows as the two
  * halves of Type, then Rating, Year, Votes and Genres as reels, then [roll] as the last window.
- * [filtersFocus] focuses the filter that had focus last, or Movies the first time.
+ * [filtersFocus] focuses Movies.
  */
 @Composable
 internal fun FilterReels(
