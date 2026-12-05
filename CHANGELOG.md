@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.4.0...v0.5.0) (2026-12-05)
+
+
+### Features
+
+* Add npm start to run the app on a device ([#119](https://github.com/RasmusKard/jetpack-what-watch/issues/119)) ([9fe2308](https://github.com/RasmusKard/jetpack-what-watch/commit/9fe2308496cae2a0d0cfd37ea18042755efab327))
+* Draw wheel dialogs in the filter's colour ([#127](https://github.com/RasmusKard/jetpack-what-watch/issues/127)) ([1edecc5](https://github.com/RasmusKard/jetpack-what-watch/commit/1edecc5b552c9864451c66e90abe128254bbf564))
+* Drop the sprocket holes from filter reels ([#128](https://github.com/RasmusKard/jetpack-what-watch/issues/128)) ([f50260e](https://github.com/RasmusKard/jetpack-what-watch/commit/f50260ec551ea4d4ada7e9d9610fccd8971f945d))
+* Move the language choice into Settings ([#131](https://github.com/RasmusKard/jetpack-what-watch/issues/131)) ([a943631](https://github.com/RasmusKard/jetpack-what-watch/commit/a943631d56b9d5510d39ac264761665b8acc4d8f))
+* Never repeat a title in one roll session ([#132](https://github.com/RasmusKard/jetpack-what-watch/issues/132)) ([01660ef](https://github.com/RasmusKard/jetpack-what-watch/commit/01660ef2a17e7d8e34c73f4a04cbe06a17f87c3e))
+
+
+### Bug Fixes
+
+* Hide presets that hold the default filters ([#121](https://github.com/RasmusKard/jetpack-what-watch/issues/121)) ([c9cfce2](https://github.com/RasmusKard/jetpack-what-watch/commit/c9cfce2f8fb7fd353eece89594b33bc35fc5f2bd))
+
 ## [0.4.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.3.0...v0.4.0) (2026-12-05)
 
 
