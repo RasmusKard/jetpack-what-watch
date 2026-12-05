@@ -488,6 +488,23 @@ class FiltersScreenTest : FiltersScreenHarness() {
   }
 
   @Test
+  fun `shows the whole ring on the button each install state focuses`() {
+    var state by
+        showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.2.0")))) {
+          it.value = it.value.withInstall(InstallState.InProgress)
+        }
+    press(listOf(Key.DirectionUp, Key.DirectionCenter))
+    composeTestRule.focusDialogWindow()
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Install update"))
+
+    press(listOf(Key.DirectionCenter))
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Close"))
+
+    state = state.withInstall(InstallState.Failed)
+    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText("Try again"))
+  }
+
+  @Test
   fun `long notes scroll inside What's new while its buttons stay put`() {
     val notes = ReleaseNotes(new = List(20) { "Feature $it" }, fixed = listOf("Last fix"))
     showScreenWith(FiltersUiState(update = AvailableUpdate(fakeRelease("0.4.0", notes = notes))))
