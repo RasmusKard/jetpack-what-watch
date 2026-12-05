@@ -35,7 +35,6 @@ Four more styles in `AppTextStyles` cover what has no slot above:
 | `roll` | The Roll window's label. |
 | `factValue` | A fact's value, such as a title's rating; a reel's value too long for `displaySmall`. |
 | `wordmark` | The what.watch wordmark in the header. |
-| `attribution` | A source credit under an image, such as "Poster from TMDB". |
 
 ## Colours
 

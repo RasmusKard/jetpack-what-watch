@@ -6,7 +6,7 @@ Early development. What works:
 
 - **Filters screen**: movies, TV shows or both, rating range, year range, fewest votes, genres to include or exclude, side by side in one row that ends with Roll.
 - **Presets**: save the current filters as a preset named by what they change. Save as preset, Reset filters and the saved presets share one row under the filters that scrolls with focus. Presets stay on the device across restarts.
-- **Result screen**: poster, facts and plot, Roll again, Watch trailer when the title has a YouTube trailer, Open in Plex when Plex has a link. Left and right step through the titles rolled since leaving the filters. Back returns to the filters as you left them.
+- **Result screen**: poster, facts and plot, Roll again, Watch trailer when the title has a YouTube trailer, Open in Plex when Plex has a link. Up and down step through the titles rolled since leaving the filters. Back or Change filters returns to the filters as you left them.
 - **Language**: English or Estonian, switched with the button at the top right of the filters screen. Until you switch, the app follows the TV's language.
 - **Seen history**: each shown title is recorded per device on the title server, so later rolls leave it out, also after a restart.
 

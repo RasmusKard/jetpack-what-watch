@@ -110,7 +110,6 @@ class ThemeSpecimenTest {
             "roll",
             "factValue",
             "wordmark",
-            "attribution",
         )
     val SHAPES = listOf("extraSmall", "small", "medium", "large", "extraLarge", "button")
     val SPACING_STEPS =

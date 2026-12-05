@@ -113,6 +113,5 @@ class AppThemeTest {
           "roll" to AppTextStyles.roll,
           "factValue" to AppTextStyles.factValue,
           "wordmark" to AppTextStyles.wordmark,
-          "attribution" to AppTextStyles.attribution,
       )
 }
