@@ -48,7 +48,6 @@ object AppTextStyles {
   val wordmark =
       style(AtkinsonHyperlegibleNext, FontWeight.ExtraBold, 24.sp, 32.sp)
           .copy(letterSpacing = (-0.01).em)
-  val attribution = style(AtkinsonHyperlegibleNext, FontWeight.Normal, 12.sp, 16.sp)
 }
 
 private fun style(family: FontFamily, weight: FontWeight, size: TextUnit, lineHeight: TextUnit) =
