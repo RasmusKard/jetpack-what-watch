@@ -77,6 +77,7 @@ class VotesWheelSpecimenTest {
     press(Key.DirectionCenter)
     press(Key.DirectionUp)
     press(Key.DirectionCenter)
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
     composeTestRule.onNodeWithText("10,000 votes or more").assertIsFocused()
     press(Key.DirectionCenter)
     press(Key.DirectionDown, times = 2)

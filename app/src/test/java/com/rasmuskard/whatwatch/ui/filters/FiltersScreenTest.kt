@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.SemanticsProperties.Text as TextKey
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -208,6 +210,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
     press(listOf(Key.DirectionCenter) + List(4) { Key.DirectionUp } + Key.DirectionCenter)
 
+    composeTestRule.onAllNodes(isDialog()).assertCountEquals(0)
     composeTestRule.onNodeWithContentDescription("Votes, 25,000 votes or more").assertIsFocused()
     composeTestRule.onNodeWithText("25K").assertIsDisplayed()
     assertEquals(25_000, viewModel.uiState.value.filters.minVotes)
