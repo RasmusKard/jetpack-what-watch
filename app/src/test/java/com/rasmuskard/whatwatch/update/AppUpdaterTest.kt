@@ -47,7 +47,8 @@ class AppUpdaterTest {
           installed = AppVersion(0, 1, 0),
           ReleaseNotes(),
       )
-  private val updater = testAppUpdater(FakeReleaseRepository(ApiResult.Success(release)), scope)
+  private val releases = FakeReleaseRepository(ApiResult.Success(release))
+  private val updater = testAppUpdater(releases, scope)
 
   @Test
   fun `a newer release from the check is ready to install`() {
@@ -59,6 +60,45 @@ class AppUpdaterTest {
     val failed = testAppUpdater(FakeReleaseRepository(ApiResult.Failure(ApiError.RateLimited)))
 
     assertNull(failed.state.value)
+  }
+
+  @Test
+  fun `a failed check after a found release keeps the update`() {
+    releases.result = ApiResult.Failure(ApiError.Unreachable)
+
+    updater.check()
+
+    assertEquals(AvailableUpdate(release, InstallState.NotStarted), updater.state.value)
+  }
+
+  @Test
+  fun `a check that finds no newer release drops the update`() {
+    releases.result = ApiResult.Success(null)
+
+    updater.check()
+
+    assertNull(updater.state.value)
+  }
+
+  @Test
+  fun `a check that finds the same release keeps its install state`() {
+    installCommitted()
+    updater.onInstallStatus(status(PackageInstaller.STATUS_FAILURE_INVALID))
+
+    updater.check()
+
+    assertEquals(AvailableUpdate(release, InstallState.Failed), updater.state.value)
+  }
+
+  @Test
+  fun `a check during an install keeps the release being installed`() {
+    installCommitted()
+    val later = release.copy(latest = release.latest.copy(version = AppVersion(0, 3, 0)))
+    releases.result = ApiResult.Success(later)
+
+    updater.check()
+
+    assertEquals(AvailableUpdate(release, InstallState.InProgress), updater.state.value)
   }
 
   @Test

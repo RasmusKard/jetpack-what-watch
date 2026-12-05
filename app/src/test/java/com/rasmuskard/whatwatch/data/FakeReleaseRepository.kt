@@ -3,7 +3,7 @@ package com.rasmuskard.whatwatch.data
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 class FakeReleaseRepository(
-    private val result: ApiResult<NewerRelease?> = ApiResult.Success(null),
+    var result: ApiResult<NewerRelease?> = ApiResult.Success(null),
 ) : ReleaseRepository {
   override suspend fun newerRelease(): ApiResult<NewerRelease?> = result
 }
