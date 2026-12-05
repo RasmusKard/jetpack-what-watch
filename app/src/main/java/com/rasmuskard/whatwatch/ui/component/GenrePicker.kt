@@ -203,10 +203,10 @@ private fun GenreDialogHeader(matchCount: String, onClear: () -> Unit, onDone: (
   ) {
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Text(
+        DialogTitle(
             stringResource(R.string.genre_picker_heading),
+            FilterIcon.Genres,
             Modifier.alignByBaseline(),
-            style = MaterialTheme.typography.headlineSmall,
         )
         Text(
             matchCount,

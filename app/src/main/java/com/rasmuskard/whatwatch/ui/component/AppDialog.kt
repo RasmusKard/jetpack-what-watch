@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.component
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,8 @@ class DialogOptions(
     val columnModifier: Modifier = Modifier,
     /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
     val keepToSafeArea: Boolean = true,
-    @DrawableRes val titleIcon: Int? = null,
+    /** Draws the filter's icon, in its colour, before the title. */
+    val titleIcon: FilterIcon? = null,
 )
 
 /**
@@ -60,18 +60,27 @@ fun AppDialog(
     options: DialogOptions = DialogOptions(),
     content: @Composable ColumnScope.(initialFocus: FocusRequester) -> Unit,
 ) {
-  val header: @Composable () -> Unit = {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-      options.titleIcon?.let {
-        Icon(painterResource(it), contentDescription = null, Modifier.size(TitleIconSize))
-      }
-      Text(title, style = MaterialTheme.typography.headlineSmall)
+  AppDialog(onClose, { DialogTitle(title, options.titleIcon) }, modifier, options, content)
+}
+
+/** A dialog's [title], after [icon] in the filter's colour when there is one. */
+@Composable
+internal fun DialogTitle(title: String, icon: FilterIcon?, modifier: Modifier = Modifier) {
+  Row(
+      modifier,
+      horizontalArrangement = Arrangement.spacedBy(Spacing.xxs),
+      verticalAlignment = Alignment.CenterVertically,
+  ) {
+    icon?.let {
+      Icon(
+          painterResource(it.drawable),
+          contentDescription = null,
+          Modifier.size(TitleIconSize),
+          tint = it.hue,
+      )
     }
+    Text(title, style = MaterialTheme.typography.headlineSmall)
   }
-  AppDialog(onClose, header, modifier, options, content)
 }
 
 @Composable
