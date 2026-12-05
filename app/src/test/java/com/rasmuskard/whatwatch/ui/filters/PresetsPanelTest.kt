@@ -253,6 +253,16 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   @Test
+  fun `starts the row at the left edge of its heading`() {
+    showScreen()
+
+    assertEquals(
+        composeTestRule.onNodeWithText("Saved presets").getUnclippedBoundsInRoot().left,
+        composeTestRule.onNodeWithText("Save as preset").getUnclippedBoundsInRoot().left,
+    )
+  }
+
+  @Test
   fun `with 20 presets, keeps each focused item and its whole ring inside the safe area both ways`() {
     val years = 2001..2020
     savePresets(*years.map { Filters.Default.copy(years = Bounds(it, it)) }.toTypedArray())
