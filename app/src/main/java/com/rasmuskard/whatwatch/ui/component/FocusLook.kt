@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -53,11 +54,13 @@ internal data class RestLook(val container: Color, val content: Color, val outli
 /**
  * tv-material scales the element itself when given [FOCUSED_SCALE], inside its own bounds; this
  * draws the ring outside them and scales it along with the same timing, so focus search and layout
- * still see the unscaled bounds.
+ * still see the unscaled bounds. The ring shows only while the element's window has input focus, so
+ * an element behind an open dialog shows none.
  */
 @Composable
 internal fun focusRing(interactionSource: InteractionSource, shape: Shape): Modifier {
-  val focused by interactionSource.collectIsFocusedAsState()
+  val elementFocused by interactionSource.collectIsFocusedAsState()
+  val focused = elementFocused && LocalWindowInfo.current.isWindowFocused
   val pressed by interactionSource.collectIsPressedAsState()
   val scale by
       animateFloatAsState(
