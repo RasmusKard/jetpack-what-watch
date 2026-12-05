@@ -449,7 +449,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
     press(listOf(Key.DirectionUp, Key.DirectionCenter, Key.DirectionCenter))
 
-    composeTestRule.onNodeWithText("Downloading…").assertIsDisplayed().assertIsNotEnabled()
+    composeTestRule.onNodeWithText("Installing…").assertIsDisplayed().assertIsNotEnabled()
     composeTestRule
         .onNodeWithText("When the download finishes, Android asks you to confirm the install.")
         .assertIsDisplayed()

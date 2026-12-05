@@ -208,7 +208,7 @@ private fun Actions(
         AppButton(stringResource(R.string.whats_new_not_now), onClose, tall)
       }
       InstallState.InProgress -> {
-        AppButton(stringResource(R.string.whats_new_downloading), {}, tall, enabled = false)
+        AppButton(stringResource(R.string.whats_new_installing), {}, tall, enabled = false)
         AppButton(stringResource(R.string.whats_new_close), onClose, first)
       }
       InstallState.Failed -> {
