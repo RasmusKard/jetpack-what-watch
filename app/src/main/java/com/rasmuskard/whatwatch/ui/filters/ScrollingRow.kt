@@ -26,7 +26,6 @@ import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val ScreenEdgeBleed = ContentInset + Spacing.safeAreaHorizontal
-private val StartRoom = Spacing.safeAreaHorizontal + Spacing.md
 private val FocusedRoom = Spacing.safeAreaHorizontal + Spacing.xl
 
 /**
@@ -50,7 +49,7 @@ internal fun ScrollingRow(
         modifier
             .bleed(horizontal = ScreenEdgeBleed, vertical = ControlFocusReach)
             .horizontalScroll(rememberScrollState())
-            .padding(start = StartRoom, end = FocusedRoom)
+            .padding(start = ScreenEdgeBleed, end = FocusedRoom)
             .padding(vertical = ControlFocusReach)
             .focusRequester(items)
             .focusProperties {
