@@ -59,9 +59,9 @@ private val ChevronSize = 22.dp
 
 /**
  * A window in the middle of the screen titled [title] after [icon], holding [wheels] side by side
- * above "Press center or back to close." The icon and the wheels' values are in the icon's hue, as
- * on the filter's reel. Back calls [onClose]. [wheels] receives the [FocusRequester] for the wheel
- * that takes focus when the window opens.
+ * above "Press center or back to close." The icon and the wheels' values are in the icon's hue.
+ * Back calls [onClose]. [wheels] receives the [FocusRequester] for the wheel that takes focus when
+ * the window opens.
  */
 @Composable
 internal fun WheelWindow(

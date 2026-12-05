@@ -11,7 +11,10 @@ import androidx.tv.material3.Icon
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.theme.FilterColors
 
-/** Each filter's icon, and the [hue] its reel draws the icon in. */
+/**
+ * Each filter's icon, and its [hue]: the colour of the icon, and of the value while the filter
+ * narrows the roll, on its reel and in the dialog that edits it.
+ */
 enum class FilterIcon(@DrawableRes val drawable: Int, val hue: Color) {
   Rating(R.drawable.ic_filter_rating, FilterColors.Rating),
   Year(R.drawable.ic_filter_year, FilterColors.Year),

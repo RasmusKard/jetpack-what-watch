@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
@@ -29,18 +30,22 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.unit.width
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
+import com.rasmuskard.whatwatch.ui.colorsIn
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
+import com.rasmuskard.whatwatch.ui.dialogPixels
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.shownName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.theme.FilterColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -79,6 +84,23 @@ class GenrePickerSpecimenTest {
     press(listOf(Key.DirectionCenter, Key.DirectionCenter))
 
     chip("Western").assertIsFocused().assertChoice("Excluded")
+  }
+
+  @Test
+  fun `heads the dialog with the Genres icon in the Genres colour`() {
+    showSpecimen()
+    press(Key.DirectionCenter)
+
+    val pixels = composeTestRule.dialogPixels()
+    val heading =
+        composeTestRule
+            .onNode(hasAnyAncestor(isDialog()) and hasText("Genres"))
+            .fetchSemanticsNode()
+            .boundsInRoot
+            .roundToIntRect()
+
+    val beforeHeading = pixels.colorsIn(0 until heading.left, heading.top until heading.bottom)
+    assertTrue(FilterColors.Genres.toArgb() in beforeHeading)
   }
 
   @Test
