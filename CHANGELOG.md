@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.6.0...v0.7.0) (2026-12-05)
+
+
+### Features
+
+* Group the result's facts in one window ([#139](https://github.com/RasmusKard/jetpack-what-watch/issues/139)) ([6645275](https://github.com/RasmusKard/jetpack-what-watch/commit/664527587ecbd27e0d785018e5bf6c62c8dfb914))
+* Play trailers under the app's own controls ([#136](https://github.com/RasmusKard/jetpack-what-watch/issues/136)) ([a9088b4](https://github.com/RasmusKard/jetpack-what-watch/commit/a9088b43adcc3841809b74d2f96e389027aacd74))
+
 ## [0.6.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.5.0...v0.6.0) (2026-12-05)
 
 
