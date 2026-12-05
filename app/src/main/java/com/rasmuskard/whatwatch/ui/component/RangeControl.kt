@@ -121,7 +121,7 @@ private fun WheelsDialog(
               axisRange.reachOf(bound),
               axisRange.edgeOf(bound),
               stringResource(bound.edgeText),
-              axisRange.valueText,
+              valueText = axisRange.valueText,
           ),
           axisRange.valueOf(bound),
           onValueChange = { onRangeChange(axisRange.moved(bound, it)) },

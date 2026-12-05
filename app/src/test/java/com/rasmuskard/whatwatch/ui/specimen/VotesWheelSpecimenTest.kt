@@ -33,6 +33,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -98,6 +99,17 @@ class VotesWheelSpecimenTest {
   }
 
   @Test
+  fun `keeps the same bounds at the first, a middle and the last value`() {
+    assertSteadyBounds(fontScale = 1.0f)
+  }
+
+  @Test
+  @Config(qualifiers = "+et")
+  fun `keeps the same bounds at the first, a middle and the last value, in Estonian at 1_2`() {
+    assertSteadyBounds(fontScale = 1.2f)
+  }
+
+  @Test
   fun `a held up keeps stepping and stops at the top`() {
     val received = showWheel(votes = 0)
     composeTestRule.mainClock.autoAdvance = false
@@ -152,22 +164,36 @@ class VotesWheelSpecimenTest {
     assertEquals(emptyList<Int>(), composeTestRule.dialogPartsOutsideSafeArea())
   }
 
-  private fun showWheel(votes: Int): List<Int> {
+  private fun assertSteadyBounds(fontScale: Float) {
+    val received = showWheel(votes = 0, fontScale)
+    val bounds =
+        listOf(0, 1, 1, 38).map { steps ->
+          press(Key.DirectionUp, times = steps)
+          composeTestRule.wheelBounds()
+        }
+
+    assertEquals(200_000, received.last())
+    assertEquals(bounds.toString(), 1, bounds.distinct().size)
+  }
+
+  private fun showWheel(votes: Int, fontScale: Float = 1.0f): List<Int> {
     val received = mutableListOf<Int>()
     composeTestRule.setContent {
       var current by remember { mutableIntStateOf(votes) }
-      AppTheme {
-        WheelWindow("Votes", FilterIcon.Votes, onClose = {}) { focus ->
-          VotesWheel(
-              current,
-              onVotesChange = {
-                received += it
-                current = it
-              },
-              Steps,
-              onClose = {},
-              Modifier.focusRequester(focus),
-          )
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+        AppTheme {
+          WheelWindow("Votes", FilterIcon.Votes, onClose = {}) { focus ->
+            VotesWheel(
+                current,
+                onVotesChange = {
+                  received += it
+                  current = it
+                },
+                Steps,
+                onClose = {},
+                Modifier.focusRequester(focus),
+            )
+          }
         }
       }
     }

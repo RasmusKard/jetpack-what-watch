@@ -3,7 +3,10 @@ package com.rasmuskard.whatwatch.ui.component
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.R
+
+private val VotesWheelWidth = 172.dp
 
 /**
  * The lowest vote count a title may have, as one Minimum [Wheel] over [steps], for a [WheelWindow].
@@ -27,6 +30,7 @@ internal fun VotesWheel(
           steps,
           steps.first,
           stringResource(R.string.votes_any),
+          VotesWheelWidth,
       ) {
         "%,d".format(it)
       },

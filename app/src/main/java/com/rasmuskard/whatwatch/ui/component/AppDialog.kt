@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -40,6 +41,7 @@ class DialogOptions(
     val properties: DialogProperties =
         DialogProperties(usePlatformDefaultWidth = false, scrimAlpha = 0f),
     val contentSpacing: Dp = Spacing.md,
+    val padding: PaddingValues = PaddingValues(Spacing.lg),
     val columnModifier: Modifier = Modifier,
     /** Keeps the dialog inside the TV safe area. Off for a dialog that places itself. */
     val keepToSafeArea: Boolean = true,
@@ -92,7 +94,7 @@ fun AppDialog(
         val initialFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { initialFocus.requestFocus() }
         Column(
-            Modifier.padding(Spacing.lg).then(options.columnModifier),
+            Modifier.padding(options.padding).then(options.columnModifier),
             verticalArrangement = Arrangement.spacedBy(options.contentSpacing),
         ) {
           Row(

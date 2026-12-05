@@ -12,6 +12,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -40,6 +42,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
@@ -100,6 +103,28 @@ class RangeControlSpecimenTest {
     composeTestRule.wheel("No maximum").assertIsFocused()
     assertEquals(listOf(0..99, 0..100), received)
     value("Rating, Any").assertIsDisplayed()
+  }
+
+  @Test
+  fun `keeps both rating wheels' bounds while each steps to its edge and back`() {
+    assertSteadyWheels(RatingFilter, 1..99)
+  }
+
+  @Test
+  fun `keeps both year wheels' bounds while each steps to its edge and back`() {
+    assertSteadyWheels(YearFilter, 1895..2025)
+  }
+
+  @Test
+  @Config(qualifiers = "+et")
+  fun `keeps both rating wheels' bounds at their edges in Estonian at 1_2`() {
+    assertSteadyWheels(RatingFilter, 1..99, fontScale = 1.2f)
+  }
+
+  @Test
+  @Config(qualifiers = "+et")
+  fun `keeps both year wheels' bounds at their edges in Estonian at 1_2`() {
+    assertSteadyWheels(YearFilter, 1895..2025, fontScale = 1.2f)
   }
 
   @Test
@@ -275,22 +300,49 @@ class RangeControlSpecimenTest {
     return received
   }
 
-  private fun showRange(start: IntRange): List<IntRange> {
+  private fun assertSteadyWheels(filter: RangeFilter, start: IntRange, fontScale: Float = 1.0f) {
+    val received = showRange(start, filter, fontScale)
+    press(Key.DirectionCenter)
+    val bounds = mutableListOf(composeTestRule.wheelBounds())
+    listOf(
+            Key.DirectionDown,
+            Key.DirectionUp,
+            Key.DirectionRight,
+            Key.DirectionUp,
+            Key.DirectionDown,
+        )
+        .forEach {
+          press(it)
+          bounds += composeTestRule.wheelBounds()
+        }
+
+    val axis = filter.axis.values
+    assertEquals(listOf(axis.first..start.last, start, start.first..axis.last, start), received)
+    assertEquals(bounds.toString(), 1, bounds.distinct().size)
+  }
+
+  private fun showRange(
+      start: IntRange,
+      filter: RangeFilter = RatingFilter,
+      fontScale: Float = 1.0f,
+  ): List<IntRange> {
     val received = mutableListOf<IntRange>()
     composeTestRule.setContent {
       val focus = remember { FocusRequester() }
       LaunchedEffect(Unit) { focus.requestFocus() }
       var range by remember { mutableStateOf(start) }
-      AppTheme {
-        RangeControl(
-            RangeFilter("Rating", FilterIcon.Rating, TenthsAxis),
-            range,
-            onRangeChange = {
-              received += it
-              range = it
-            },
-            Modifier.focusRequester(focus),
-        )
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+        AppTheme {
+          RangeControl(
+              filter,
+              range,
+              onRangeChange = {
+                received += it
+                range = it
+              },
+              Modifier.focusRequester(focus),
+          )
+        }
       }
     }
     return received
@@ -306,5 +358,7 @@ class RangeControlSpecimenTest {
 
   private companion object {
     val TenthsAxis = RangeAxis(0..100) { "${it / 10}.${it % 10}" }
+    val RatingFilter = RangeFilter("Rating", FilterIcon.Rating, TenthsAxis)
+    val YearFilter = RangeFilter("Year", FilterIcon.Year, RangeAxis(1894..2026) { "$it" })
   }
 }

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Icon
@@ -48,8 +49,10 @@ private val HoldStartDelay = 300.milliseconds
 private val HoldIntervals = listOf(60.milliseconds, 35.milliseconds, 20.milliseconds)
 private const val HOLD_STEPS_PER_INTERVAL = 6
 
-private val WheelMinWidth = 150.dp
+private val WindowTopPadding = 20.dp
+private val WheelWidth = 150.dp
 private val WheelHeight = 232.dp
+private val WheelGap = 6.dp
 private val ChevronSize = 22.dp
 
 /**
@@ -71,6 +74,13 @@ internal fun WheelWindow(
           DialogOptions(
               titleIcon = icon.drawable,
               contentSpacing = Spacing.sm,
+              padding =
+                  PaddingValues(
+                      start = Spacing.lg,
+                      top = WindowTopPadding,
+                      end = Spacing.lg,
+                      bottom = Spacing.lg,
+                  ),
               keepToSafeArea = false,
               properties =
                   DialogProperties(
@@ -80,7 +90,12 @@ internal fun WheelWindow(
                   ),
           ),
   ) { firstWheel ->
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) { wheels(firstWheel) }
+    Row(
+        Modifier.align(Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+      wheels(firstWheel)
+    }
     Text(
         stringResource(R.string.wheel_close_hint),
         Modifier.align(Alignment.CenterHorizontally).padding(top = Spacing.xs),
@@ -93,13 +108,15 @@ internal fun WheelWindow(
 
 /**
  * A [Wheel] named [label] and what it steps through: every value in [reach], read as [valueText]
- * gives it, except [edge], the value that narrows nothing, which reads as [edgeText].
+ * gives it, except [edge], the value that narrows nothing, which reads as [edgeText]. The wheel is
+ * [width] wide at every value; a text too wide for it wraps.
  */
 internal class WheelAxis(
     val label: String,
     val reach: IntProgression,
     val edge: Int,
     val edgeText: String,
+    val width: Dp = WheelWidth,
     val valueText: (Int) -> String,
 ) {
   fun text(value: Int): String = if (value == edge) edgeText else valueText(value)
@@ -156,11 +173,11 @@ private fun WheelFace(axis: WheelAxis, value: Int, shape: Shape) {
   val atEdge = value == axis.edge
   val colors = MaterialTheme.colorScheme
   Column(
-      Modifier.widthIn(min = WheelMinWidth)
+      Modifier.width(axis.width)
           .height(WheelHeight)
           .reelMarks(filled = !atEdge, shape, colors, sprockets = false)
           .padding(horizontal = Spacing.xs),
-      verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
+      verticalArrangement = Arrangement.spacedBy(WheelGap, Alignment.CenterVertically),
       horizontalAlignment = Alignment.CenterHorizontally,
   ) {
     Chevron(R.drawable.ic_chevron_up, shown = above in reach)
