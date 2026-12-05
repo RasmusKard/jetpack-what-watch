@@ -34,8 +34,8 @@ import com.rasmuskard.whatwatch.ui.theme.Palette
 
 internal const val FOCUSED_SCALE = 1.05f
 
-private val FocusRingWidth = 3.dp
-private val FocusRingGap = 4.dp
+internal val FocusRingWidth = 3.dp
+internal val FocusRingGap = 4.dp
 private val OutlineWidth = 2.dp
 private const val FOCUS_MILLIS = 300
 private const val UNFOCUS_MILLIS = 500

@@ -55,6 +55,7 @@ import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import com.rasmuskard.whatwatch.ui.trailer.Trailer
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
@@ -62,7 +63,7 @@ data class ResultActions(
     val onRollAgain: () -> Unit,
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
-    val onOpenLink: (ResultLink, url: String) -> Unit,
+    val onOpenLink: (ResultLink, url: String, Title) -> Unit,
     val onChangeFilters: () -> Unit,
 )
 
@@ -74,7 +75,7 @@ enum class ResultLink(@StringRes val label: Int, @DrawableRes val icon: Int?) {
 @Composable
 fun ResultRoute(
     filters: Filters,
-    onWatchTrailer: (url: String) -> Unit,
+    onWatchTrailer: (Trailer) -> Unit,
     onChangeFilters: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ResultViewModel =
@@ -95,10 +96,10 @@ fun ResultRoute(
               onRollAgain = viewModel::rollAgain,
               onPrevious = viewModel::showPrevious,
               onNext = viewModel::showNext,
-              onOpenLink = { link, url ->
+              onOpenLink = { link, url, title ->
                 openedLink = link
                 when (link) {
-                  ResultLink.Trailer -> onWatchTrailer(url)
+                  ResultLink.Trailer -> onWatchTrailer(Trailer(url, title.name, title.year))
                   ResultLink.Plex -> plexFailed = !context.openUrl(url)
                 }
               },
@@ -191,7 +192,7 @@ private fun ShownTitle(
           key(link) {
             LargeButton(
                 stringResource(link.label),
-                onClick = { actions.onOpenLink(link, url) },
+                onClick = { actions.onOpenLink(link, url, title) },
                 modifier = Modifier.initialFocus(link),
                 icon = link.icon,
             )
@@ -341,7 +342,7 @@ internal fun ResultScreenPreview() {
                 onRollAgain = {},
                 onPrevious = {},
                 onNext = {},
-                onOpenLink = { _, _ -> },
+                onOpenLink = { _, _, _ -> },
                 onChangeFilters = {},
             ),
     )

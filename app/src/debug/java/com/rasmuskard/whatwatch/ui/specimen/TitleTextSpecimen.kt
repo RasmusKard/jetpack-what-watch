@@ -33,7 +33,7 @@ fun TitleTextSpecimen(modifier: Modifier = Modifier) {
               onRollAgain = {},
               onPrevious = { index = (index - 1).coerceAtLeast(0) },
               onNext = { index = (index + 1).coerceAtMost(pages.lastIndex) },
-              onOpenLink = { _, _ -> },
+              onOpenLink = { _, _, _ -> },
               onChangeFilters = {},
           ),
       modifier = modifier,

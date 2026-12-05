@@ -19,6 +19,6 @@ adb shell am start -n com.rasmuskard.whatwatch/.ui.specimen.<Activity>
 | `RangeControlSpecimenActivity` | The Rating and Year reels side by side. Centre opens the wheels. |
 | `IconSpecimenActivity` | The six filter icons and each genre's icon beside its name |
 | `PresetNameSpecimenActivity` | Each reference preset's name at a 336 dp text width, the most the filters screen gives one |
-| `TrailerSpecimenActivity` | The trailer player for the URL in the `url` string extra (`--es url <url>`) |
+| `TrailerSpecimenActivity` | The trailer player for the URL in the `url` string extra (`--es url <url>`), titled by the `name` and `year` extras (`--es name <name> --ei year <year>`; The Shawshank Redemption, 1994, when left out) |
 | `WhatsNewSpecimenActivity` | The filters screen with an update to 0.4.0 from 0.3.0 and the update boards' notes. Up from Roll reaches the update button, centre opens What's new. Nothing downloads: the first Install update fails at once, and Try again then stays downloading. |
 | `LongWhatsNewSpecimenActivity` | The same with three releases' notes since 0.1.0, too long for the window, so they scroll |

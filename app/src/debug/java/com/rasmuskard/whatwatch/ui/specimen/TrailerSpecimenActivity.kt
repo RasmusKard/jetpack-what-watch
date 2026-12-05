@@ -1,13 +1,23 @@
 package com.rasmuskard.whatwatch.ui.specimen
 
 import androidx.activity.compose.LocalActivity
+import com.rasmuskard.whatwatch.ui.trailer.Trailer
 import com.rasmuskard.whatwatch.ui.trailer.TrailerRoute
 
-/** Plays the trailer at the intent's `url` extra. */
+/** Plays the trailer at the intent's `url` extra, titled by its `name` and `year` extras. */
 class TrailerSpecimenActivity :
     SpecimenActivity(
         {
-          val activity = requireNotNull(LocalActivity.current)
-          TrailerRoute(activity.intent.getStringExtra("url").orEmpty(), onDone = activity::finish)
+          val intent = requireNotNull(LocalActivity.current).intent
+          val trailer =
+              Trailer(
+                  intent.getStringExtra("url").orEmpty(),
+                  intent.getStringExtra("name") ?: SAMPLE_NAME,
+                  intent.getIntExtra("year", SAMPLE_YEAR),
+              )
+          TrailerRoute(trailer, onDone = requireNotNull(LocalActivity.current)::finish)
         },
     )
+
+private const val SAMPLE_NAME = "The Shawshank Redemption"
+private const val SAMPLE_YEAR = 1994

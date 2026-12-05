@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -24,6 +25,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -63,9 +65,7 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
     }
     Text(
         title.name,
-        style =
-            if (title.name.length >= LONG_NAME_MIN_LENGTH) typography.displaySmall
-            else typography.displayMedium,
+        style = titleNameStyle(title.name),
         maxLines = NAME_MAX_LINES,
         overflow = TextOverflow.Ellipsis,
     )
@@ -105,6 +105,13 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
     }
   }
 }
+
+/** The style of a title's [name] shown on its own: a smaller one for names over 30 characters. */
+@Composable
+@ReadOnlyComposable
+internal fun titleNameStyle(name: String): TextStyle =
+    if (name.length >= LONG_NAME_MIN_LENGTH) MaterialTheme.typography.displaySmall
+    else MaterialTheme.typography.displayMedium
 
 /** The captions of [TitleText]'s facts over blank bars, for while no title is known yet. */
 @Composable

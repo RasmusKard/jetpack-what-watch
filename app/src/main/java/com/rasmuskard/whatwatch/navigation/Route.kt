@@ -9,5 +9,5 @@ sealed interface Route : NavKey {
 
   @Serializable data class Result(val filters: com.rasmuskard.whatwatch.data.Filters) : Route
 
-  @Serializable data class Trailer(val url: String) : Route
+  @Serializable data class Trailer(val trailer: com.rasmuskard.whatwatch.ui.trailer.Trailer) : Route
 }
