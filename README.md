@@ -8,6 +8,8 @@ A TV app for when nobody can pick what to watch. Set filters, press Roll, and ge
 - A title your TV has been shown doesn't come up again. The app's server keeps that list for each TV.
 - English or Estonian, from the button at the top right.
 
+---
+
 ## Supported platforms
 
 | Platform | Supported |
@@ -16,6 +18,8 @@ A TV app for when nobody can pick what to watch. Set filters, press Roll, and ge
 | Fire TV with Fire OS | Yes |
 | Fire TV Stick 4K Select and newer Fire TV Sticks, which run Vega OS | No |
 | Samsung, LG, Roku and Apple TV | No |
+
+---
 
 ## Install on your TV
 
@@ -32,8 +36,14 @@ The app isn't in an app store. You install it once with the free Downloader app,
 4. **Allow Downloader.** On Google TV and Android TV, the TV now says Downloader isn't allowed to install apps. Choose <kbd>Settings</kbd>, turn it on for Downloader, then press <kbd>Back</kbd>.
 5. **Install.** Choose <kbd>Install</kbd>, then <kbd>Open</kbd>.
 
-### Updates
+---
+
+## Updates
 
 The app checks for a new version each time it starts. When one is out, the filters screen shows an <kbd>Update to X.Y.Z</kbd> button that installs it.
+
+---
+
+## Contributing
 
 To build the app yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
