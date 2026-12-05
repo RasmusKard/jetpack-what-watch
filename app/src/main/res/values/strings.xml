@@ -115,10 +115,8 @@
     <string name="whats_new_failed">The update didn\'t download. Check the connection and try again.</string>
     <string name="whats_new_try_again">Try again</string>
     <string name="presets_heading">Saved presets</string>
-    <string name="presets_heading_count">Saved presets · %1$d</string>
     <string name="presets_heading_position">Saved presets · %1$d of %2$d</string>
     <string name="presets_save">Save as preset</string>
-    <string name="presets_empty">No saved presets yet.</string>
     <string name="preset_menu_heading">Saved preset</string>
     <string name="preset_delete">Delete preset</string>
     <string name="preset_name_default">Default filters</string>
