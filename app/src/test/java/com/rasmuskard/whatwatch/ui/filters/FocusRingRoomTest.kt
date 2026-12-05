@@ -1,7 +1,9 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -13,6 +15,7 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
 import com.rasmuskard.whatwatch.ui.assertNoFocusRing
 import com.rasmuskard.whatwatch.ui.focusDialogWindow
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.GraphicsMode
@@ -75,5 +78,19 @@ class FocusRingRoomTest : FiltersScreenHarness() {
         composeTestRule.onNodeWithContentDescription("Minimum 5.0"),
     )
     composeTestRule.assertNoFocusRing(rating)
+  }
+
+  @Test
+  fun `keeps the reel behind an open wheel window at its resting size`() {
+    showScreen()
+    val rating = composeTestRule.onNodeWithContentDescription("Rating, 5.0 or more")
+    composeTestRule.onNodeWithContentDescription("Year", substring = true).requestFocus()
+    val atRest = rating.captureToImage().asAndroidBitmap()
+    rating.requestFocus()
+
+    press(listOf(Key.DirectionCenter))
+    composeTestRule.focusDialogWindow()
+
+    assertTrue(rating.captureToImage().asAndroidBitmap().sameAs(atRest))
   }
 }

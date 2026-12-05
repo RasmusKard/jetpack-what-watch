@@ -52,6 +52,14 @@ internal val ControlFocusReach = focusReach(64.dp)
 internal data class RestLook(val container: Color, val content: Color, val outline: Color)
 
 /**
+ * The scale to give tv-material for its focused state: [FOCUSED_SCALE] while this window has input
+ * focus, else 1, so an element behind an open dialog keeps its size at rest.
+ */
+@Composable
+internal fun focusedScale(): Float =
+    if (LocalWindowInfo.current.isWindowFocused) FOCUSED_SCALE else 1f
+
+/**
  * tv-material scales the element itself when given [FOCUSED_SCALE], inside its own bounds; this
  * draws the ring outside them and scales it along with the same timing, so focus search and layout
  * still see the unscaled bounds. The ring shows only while the element's window has input focus, so

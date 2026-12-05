@@ -75,7 +75,7 @@ internal fun MarkedChip(
               pressedSelectedContainerColor = rest.container,
               pressedSelectedContentColor = rest.content,
           ),
-      scale = FilterChipDefaults.scale(focusedScale = FOCUSED_SCALE),
+      scale = FilterChipDefaults.scale(focusedScale = focusedScale()),
       border =
           FilterChipDefaults.border(
               border = border,
