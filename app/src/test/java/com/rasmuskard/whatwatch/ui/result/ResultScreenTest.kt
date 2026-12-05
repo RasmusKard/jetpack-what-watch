@@ -218,6 +218,7 @@ class ResultScreenTest {
     showScreen()
 
     composeTestRule.onNodeWithText("No title matches these filters.").assertIsDisplayed()
+    composeTestRule.mainClock.advanceTimeBy(500)
     press(Key.DirectionCenter)
 
     assertEquals(1, filterChanges)
@@ -383,6 +384,25 @@ class ResultScreenTest {
     press(Key.DirectionDown)
     composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
+  fun `stays on the result screen when a double press of Roll again lands on Change filters`() {
+    repository.respond(ApiResult.Success(List(2) { fakeTitle(it, plexUrl = plexUrl) }))
+    showScreen()
+    repository.holdSeen()
+    composeTestRule.mainClock.autoAdvance = false
+
+    press(Key.DirectionCenter)
+    composeTestRule.mainClock.advanceTimeBy(100)
+    press(Key.DirectionCenter)
+    composeTestRule.mainClock.autoAdvance = true
+
+    composeTestRule.onNodeWithText("Loading titles…").assertIsDisplayed()
+    assertEquals(0, filterChanges)
+    composeTestRule.mainClock.advanceTimeBy(500)
+    press(Key.DirectionCenter)
+    assertEquals(1, filterChanges)
   }
 
   @Test

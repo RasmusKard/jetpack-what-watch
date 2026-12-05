@@ -12,6 +12,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -53,6 +54,8 @@ import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 data class ResultActions(
     val onRollAgain: () -> Unit,
@@ -206,16 +209,23 @@ private fun ShownTitle(
   )
 }
 
+private val StrayPressTime = 500.milliseconds
+
 @Composable
 private fun StatusPage(
     page: ResultPage.Status,
     actions: ResultActions,
     history: @Composable () -> Unit,
 ) {
+  val settled by
+      produceState(false, page) {
+        delay(StrayPressTime)
+        value = true
+      }
   val changeFilters: @Composable (Modifier) -> Unit = {
     LargeButton(
         stringResource(R.string.result_change_filters),
-        actions.onChangeFilters,
+        { if (settled) actions.onChangeFilters() },
         it,
     )
   }
