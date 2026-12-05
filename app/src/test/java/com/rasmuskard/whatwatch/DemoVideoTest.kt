@@ -41,9 +41,6 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/**
- * Records the README's demo of the app to [OUTPUT]. Runs only with `-Pdemo`: see `npm run demo`.
- */
 @HiltAndroidTest
 @UninstallModules(DataModule::class)
 @RunWith(AndroidJUnit4::class)
