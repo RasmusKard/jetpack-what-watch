@@ -48,6 +48,7 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.ButtonKind
+import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.component.DialogOptions
 import com.rasmuskard.whatwatch.ui.component.FilterValue
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
@@ -60,8 +61,6 @@ import com.rasmuskard.whatwatch.update.AvailableUpdate
 import com.rasmuskard.whatwatch.update.InstallState
 
 private val PresetMenuWidth = 336.dp
-
-private val FocusGrowthRoom = Spacing.xxs
 
 private val PanelFocusGroup =
     Modifier.focusProperties {
@@ -302,7 +301,7 @@ private fun PresetList(
     return
   }
   Column(
-      Modifier.verticalScroll(rememberScrollState()).padding(vertical = FocusGrowthRoom),
+      Modifier.verticalScroll(rememberScrollState()).padding(vertical = ControlFocusReach),
       verticalArrangement = Arrangement.spacedBy(Spacing.xs),
   ) {
     presets.forEach { preset ->

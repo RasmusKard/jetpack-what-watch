@@ -37,6 +37,17 @@ private const val FOCUS_MILLIS = 300
 private const val UNFOCUS_MILLIS = 500
 private const val PRESS_MILLIS = 120
 
+/**
+ * How far the focus look draws past each edge of an element [extent] long, along that axis: the
+ * ring, its gap and the focused scale's growth. A container that clips must leave this much room
+ * between its clip and each focusable inside it.
+ */
+internal fun focusReach(extent: Dp): Dp =
+    (FocusRingGap + FocusRingWidth) * FOCUSED_SCALE + extent * ((FOCUSED_SCALE - 1) / 2)
+
+/** [focusReach] across a one-line control, such as a button, chip or filter value, up to 64 dp. */
+internal val ControlFocusReach = focusReach(64.dp)
+
 internal data class RestLook(val container: Color, val content: Color, val outline: Color)
 
 /**

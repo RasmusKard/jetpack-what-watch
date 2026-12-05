@@ -90,7 +90,7 @@ The poster wall behind the filters cycles its placeholder posters through `surfa
 
 ## Focus
 
-One focus look everywhere, from `FocusLook.kt`: the focused element grows to 1.05 and shows a 3 dp Ice ring 4 dp outside its edge. Its fill, text and outline do not change. Pressed, it returns to full size and keeps the ring. Space between focusable elements must hold the ring and the scale: `md` does.
+One focus look everywhere, from `FocusLook.kt`: the focused element grows to 1.05 and shows a 3 dp Ice ring 4 dp outside its edge. Its fill, text and outline do not change. Pressed, it returns to full size and keeps the ring. Space between focusable elements must hold the ring and the scale: `md` does. A container that clips its content, such as a scrolling list, must leave `focusReach` around each focusable inside it, or `ControlFocusReach` for one-line controls.
 
 ## Buttons
 
@@ -102,7 +102,7 @@ One focus look everywhere, from `FocusLook.kt`: the focused element grows to 1.0
 | `Outline` | No fill, 2 dp Heather outline, Linen text | Every other action. |
 | `Destructive` | No fill, 2 dp Rose outline, Rose text | An action that throws choices away, such as Delete preset. |
 
-A disabled button has a Plum fill at 40 % and Linen text at 50 %, no outline, and cannot take focus.
+A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill, no outline, and cannot take focus.
 
 ## Dialogs
 

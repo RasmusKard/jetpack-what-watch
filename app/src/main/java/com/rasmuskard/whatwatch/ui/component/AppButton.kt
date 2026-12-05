@@ -15,8 +15,9 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Border
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
@@ -115,15 +116,24 @@ private fun FocusButton(
   val enabled = onClick != null
   val colors = MaterialTheme.colorScheme
   val interactionSource = remember { MutableInteractionSource() }
-  val rest = look.rest
+  val rest =
+      if (enabled) look.rest
+      else
+          RestLook(
+              container = colors.surface.copy(alpha = DISABLED_CONTAINER_ALPHA),
+              content = colors.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
+              outline = Color.Transparent,
+          )
+  // tv-material dims a disabled button's content further than the colours it is given, so the
+  // button stays enabled for tv-material and draws the disabled look from these colours.
   Button(
       onClick = onClick ?: {},
       modifier =
           modifier
+              .semantics { if (!enabled) disabled() }
               .focusProperties { canFocus = enabled }
               .then(focusRing(interactionSource, look.shape)),
       onLongClick = onLongClick,
-      enabled = enabled,
       scale = ButtonDefaults.scale(focusedScale = FOCUSED_SCALE),
       shape = ButtonDefaults.shape(look.shape),
       colors =
@@ -132,15 +142,8 @@ private fun FocusButton(
               contentColor = rest.content,
               focusedContainerColor = rest.container,
               focusedContentColor = rest.content,
-              disabledContainerColor = colors.surface.copy(alpha = DISABLED_CONTAINER_ALPHA),
-              disabledContentColor = colors.onSurface.copy(alpha = DISABLED_CONTENT_ALPHA),
           ),
-      border =
-          ButtonDefaults.border(
-              border = outline(rest.outline, look.shape),
-              disabledBorder = Border.None,
-              focusedDisabledBorder = Border.None,
-          ),
+      border = ButtonDefaults.border(border = outline(rest.outline, look.shape)),
       contentPadding = look.padding,
       interactionSource = interactionSource,
       content = content,
