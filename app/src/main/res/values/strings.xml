@@ -106,6 +106,8 @@
     <string name="filters_updating">Updating…</string>
     <string name="filters_update_failed">Update failed. Try again.</string>
     <string name="presets_heading">Saved presets</string>
+    <string name="presets_heading_count">Saved presets · %1$d</string>
+    <string name="presets_heading_position">Saved presets · %1$d of %2$d</string>
     <string name="presets_save">Save as preset</string>
     <string name="presets_empty">No saved presets yet.</string>
     <string name="preset_menu_heading">Saved preset</string>
@@ -119,7 +121,7 @@
     <string name="preset_name_any_rating">Any rating</string>
     <string name="preset_name_any_year">Any year</string>
     <string name="preset_name_any_votes">Any vote count</string>
-    <string name="preset_name_votes">%1$,d+</string>
+    <string name="preset_name_votes">%1$s+</string>
     <string name="result_poster">Poster of %1$s</string>
     <string name="result_roll_again">Roll again</string>
     <string name="result_watch_trailer">Watch trailer</string>

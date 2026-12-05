@@ -44,9 +44,9 @@ class PresetNameSpecimenTest {
             "Comedy, TV shows, Year 1990–1999",
             "Horror, TV shows, Rating 7.0+, Year 1990+",
             "Action, Adventure +2, Rating 6.5+",
-            "Western, Year up to 1979",
+            "Western, Year 1979 or earlier",
             "Movies, Rating up to 6.0",
-            "Votes 50,000+",
+            "Votes 50K+",
             "Romance",
             "Year Any year",
         ),
@@ -93,9 +93,9 @@ class PresetNameSpecimenTest {
             "Comedy, TV shows, Year 1990–1999",
             "Horror, TV shows, Rating 7.0+, Year 1990+",
             "Action, Adventure +2, Rating 6.5+",
-            "Western, Year up to 1979",
+            "Western, Year 1979 or earlier",
             "Movies, Rating up to 6.0",
-            "Votes 50,000+",
+            "Votes 50K+",
             "Romance excluded",
             "Any year",
         ),
@@ -121,7 +121,7 @@ class PresetNameSpecimenTest {
       }
     }
     val wholeParts =
-        listOf("Horror", "TV shows", "Rating 7.0+", "Year 1990+", "Votes 20,000+").runningReduce {
+        listOf("Horror", "TV shows", "Rating 7.0+", "Year 1990+", "Votes 20K+").runningReduce {
             name,
             part ->
           "$name, $part"

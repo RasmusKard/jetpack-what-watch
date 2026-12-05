@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
@@ -13,32 +14,59 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
-import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val EndRoom = Spacing.md
+private val ScreenEdgeBleed = ContentInset + Spacing.safeAreaHorizontal
+private val StartRoom = Spacing.safeAreaHorizontal + Spacing.md
+private val FocusedRoom = Spacing.safeAreaHorizontal + Spacing.xl
 
 /**
- * A row that scrolls to keep the focused item, with its focus ring, in view. It may scroll out to
- * the safe area edges, past its own bounds, and leaves the ring room above and below, all without
- * moving its items or changing the space it takes.
+ * A row that runs off both screen edges and scrolls, where it can, to keep the focused item
+ * [FocusedRoom] from each edge, so its focus ring stays inside the safe area and the next item
+ * shows past it. It leaves the ring room above and below, all without changing the space it takes.
+ * Moving into it with the remote focuses the item focused in it last, or [fallback] the first time;
+ * a request for one of its items focuses that item. Left and right never leave it.
  */
 @Composable
-internal fun ScrollingRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+internal fun ScrollingRow(
+    fallback: FocusRequester,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
   val density = LocalDensity.current
-  val ringInView = remember(density) { RingInView(density) }
-  CompositionLocalProvider(LocalBringIntoViewSpec provides ringInView) {
+  val focusedInView = remember(density) { FocusedInView(with(density) { FocusedRoom.toPx() }) }
+  val items = remember { FocusRequester() }
+  CompositionLocalProvider(LocalBringIntoViewSpec provides focusedInView) {
     Row(
         modifier
-            .bleed(horizontal = ContentInset, vertical = ControlFocusReach)
+            .bleed(horizontal = ScreenEdgeBleed, vertical = ControlFocusReach)
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = EndRoom, vertical = ControlFocusReach),
+            .padding(start = StartRoom, end = FocusedRoom)
+            .padding(vertical = ControlFocusReach)
+            .focusRequester(items)
+            .focusProperties {
+              onExit = {
+                if (requestedFocusDirection.isSideways()) cancelFocusChange()
+                else items.saveFocusedChild()
+              }
+              onEnter = {
+                if (
+                    requestedFocusDirection != FocusDirection.Enter && !items.restoreFocusedChild()
+                ) {
+                  fallback.requestFocus()
+                }
+              }
+            }
+            .focusGroup(),
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
@@ -46,11 +74,13 @@ internal fun ScrollingRow(modifier: Modifier = Modifier, content: @Composable Ro
   }
 }
 
-private class RingInView(private val density: Density) : BringIntoViewSpec {
+private fun FocusDirection.isSideways() =
+    this == FocusDirection.Left || this == FocusDirection.Right
+
+private class FocusedInView(private val room: Float) : BringIntoViewSpec {
   override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-    val margin = with(density) { focusReach(size.toDp()).toPx() }
-    val start = offset - margin
-    val end = offset + size + margin
+    val start = offset - room
+    val end = offset + size + room
     return when {
       start < 0 || end - start > containerSize -> start
       end > containerSize -> end - containerSize

@@ -22,7 +22,7 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.TitleKinds
-import com.rasmuskard.whatwatch.ui.component.FilterValue
+import com.rasmuskard.whatwatch.ui.component.PresetButton
 import com.rasmuskard.whatwatch.ui.component.PresetName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
@@ -77,7 +77,7 @@ fun PresetNameSpecimen(modifier: Modifier = Modifier) {
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
           ReferencePresets.forEachIndexed { index, filters ->
-            FilterValue(
+            PresetButton(
                 onClick = {},
                 inEffect = false,
                 Modifier.fillMaxWidth()

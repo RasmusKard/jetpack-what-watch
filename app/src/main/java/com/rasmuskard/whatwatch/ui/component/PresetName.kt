@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import android.content.res.Resources
+import android.icu.text.CompactDecimalFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -99,6 +100,11 @@ internal sealed interface NamePart {
 /** The parts of [filters]' name, most important first, or "Default filters" when none differ. */
 internal fun presetNameParts(filters: Filters, resources: Resources): List<NamePart> {
   val default = Filters.Default
+  val compactVotes =
+      CompactDecimalFormat.getInstance(
+          resources.configuration.locales[0],
+          CompactDecimalFormat.CompactStyle.SHORT,
+      )
   val parts =
       listOfNotNull(
           resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
@@ -115,7 +121,7 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
               .measure(
                   FilterIcon.Year,
                   R.string.filters_year,
-                  resources.boundsText(filters.years, Int::toString),
+                  resources.boundsText(filters.years, Int::toString, R.string.range_or_earlier),
                   R.string.preset_name_any_year,
               )
               .takeIf { filters.years != default.years },
@@ -125,7 +131,9 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
                   R.string.filters_votes,
                   filters.minVotes
                       .takeIf { it > 0 }
-                      ?.let { resources.getString(R.string.preset_name_votes, it) },
+                      ?.let {
+                        resources.getString(R.string.preset_name_votes, compactVotes.format(it))
+                      },
                   R.string.preset_name_any_votes,
               )
               .takeIf { filters.minVotes != default.minVotes },
@@ -227,7 +235,11 @@ private fun Resources.measure(
 }
 
 /** [bounds] as text, or null when they are unbounded. */
-private fun Resources.boundsText(bounds: Bounds, value: (Int) -> String): String? =
+private fun Resources.boundsText(
+    bounds: Bounds,
+    value: (Int) -> String,
+    @StringRes atMost: Int = R.string.preset_name_at_most,
+): String? =
     when {
       bounds.min != null && bounds.max != null ->
           if (bounds.min == bounds.max) {
@@ -236,6 +248,6 @@ private fun Resources.boundsText(bounds: Bounds, value: (Int) -> String): String
             getString(R.string.preset_name_between, value(bounds.min), value(bounds.max))
           }
       bounds.min != null -> getString(R.string.preset_name_at_least, value(bounds.min))
-      bounds.max != null -> getString(R.string.preset_name_at_most, value(bounds.max))
+      bounds.max != null -> getString(atMost, value(bounds.max))
       else -> null
     }

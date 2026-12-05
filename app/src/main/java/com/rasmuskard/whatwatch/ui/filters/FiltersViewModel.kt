@@ -32,6 +32,9 @@ data class FiltersUiState(
 ) {
   val canSavePreset: Boolean
     get() = filters != Filters.Default && presets.none { it.filters == filters }
+
+  val canReset: Boolean
+    get() = filters != Filters.Default
 }
 
 @HiltViewModel
