@@ -110,6 +110,23 @@ class ResultScreenTest {
   }
 
   @Test
+  fun `Roll again only rolls, through a whole batch, when every title has both links`() {
+    val linked = { index: Int -> fakeTitle(index, plexUrl = plexUrl, trailerUrl = trailerUrl) }
+    repository.respond(ApiResult.Success(List(20, linked)))
+    repository.respond(ApiResult.Success(List(2) { linked(20 + it) }))
+    showScreen()
+
+    repeat(21) {
+      press(Key.DirectionCenter)
+      composeTestRule.onNodeWithText("Title ${it + 1}").assertIsDisplayed()
+      composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+    }
+
+    assertEquals(emptyList<Trailer>(), watchedTrailers)
+    assertNull(shadowOf(application).nextStartedActivity)
+  }
+
+  @Test
   fun `loads the poster of the next title before Roll again`() {
     val next = "https://image.tmdb.org/t/p/w500/1.jpg"
     repository.respond(
