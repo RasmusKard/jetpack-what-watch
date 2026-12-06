@@ -25,7 +25,7 @@ fun TitleTextSpecimen(modifier: Modifier = Modifier) {
   }
   var index by remember { mutableIntStateOf(0) }
   ResultScreen(
-      ResultUiState(pages, last = null, index = index),
+      ResultUiState(pages, last = null, index = index, upcomingPosterUrl = null),
       openedLink = null,
       plexFailed = false,
       actions =

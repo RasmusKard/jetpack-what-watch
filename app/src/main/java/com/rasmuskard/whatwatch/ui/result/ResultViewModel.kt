@@ -13,6 +13,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,13 +37,15 @@ sealed interface ResultPage {
 }
 
 /**
- * The rolls that found a title, oldest first, then [last], the latest roll when it found none, and
- * the [index] of the page on screen.
+ * The rolls that found a title, oldest first, then [last], the latest roll when it found none, the
+ * [index] of the page on screen, and [upcomingPosterUrl], the poster of the title the next roll
+ * shows when that title is known.
  */
 data class ResultUiState(
     val shown: List<ResultPage.Showing>,
     val last: ResultPage.Status?,
     val index: Int,
+    val upcomingPosterUrl: String?,
 ) {
   val lastIndex: Int
     get() = if (last == null) shown.lastIndex else shown.size
@@ -64,10 +67,14 @@ constructor(
     @Assisted private val filters: Filters,
     private val repository: TitleRepository,
 ) : ViewModel() {
-  private val state = MutableStateFlow(ResultUiState(emptyList(), ResultPage.Loading, index = 0))
+  private val state =
+      MutableStateFlow(
+          ResultUiState(emptyList(), ResultPage.Loading, index = 0, upcomingPosterUrl = null),
+      )
   val uiState: StateFlow<ResultUiState> = state.asStateFlow()
 
-  private var unshown = emptyList<Title>()
+  private var unshown = emptyList<ResultPage.Showing>()
+  private var refill: Job? = null
 
   init {
     roll()
@@ -94,18 +101,19 @@ constructor(
 
   private fun roll() {
     viewModelScope.launch {
+      refill?.join()
       if (unshown.isEmpty()) {
-        val excluded = state.value.shown.mapTo(HashSet()) { it.title.id }
+        val excluded = state.value.shownIds()
         if (excluded.size >= MAX_EXCLUDED_TITLES) return@launch finishRoll(ResultPage.SessionFull)
         when (val result = repository.randomTitles(filters, excluded)) {
           is ApiResult.Failure -> return@launch finishRoll(ResultPage.Failed(result.error))
-          is ApiResult.Success -> unshown = result.value
+          is ApiResult.Success -> queue(result.value.map(::page))
         }
       }
-      val title = unshown.firstOrNull() ?: return@launch finishRoll(ResultPage.NoMatch)
-      unshown = unshown.drop(1)
-      finishRoll(ResultPage.Showing(title, title.plexUrl, title.trailerUrl))
-      lookUpLinks(title)
+      val page = unshown.firstOrNull() ?: return@launch finishRoll(ResultPage.NoMatch)
+      finishRoll(page)
+      queue(unshown.drop(1))
+      if (unshown.isEmpty()) startRefill()
     }
   }
 
@@ -116,12 +124,27 @@ constructor(
     }
   }
 
-  private fun lookUpLinks(title: Title) {
-    if (title.plexUrl == null) {
-      viewModelScope.launch { lookUp(title.id, repository::plexUrl) { copy(plexUrl = it) } }
+  private fun startRefill() {
+    val excluded = state.value.shownIds()
+    if (excluded.size >= MAX_EXCLUDED_TITLES) return
+    refill = viewModelScope.launch {
+      repository.randomTitles(filters, excluded).getOrNull()?.let { queue(it.map(::page)) }
     }
-    if (title.trailerUrl == null) {
-      viewModelScope.launch { lookUp(title.id, repository::trailerUrl) { copy(trailerUrl = it) } }
+  }
+
+  private fun queue(pages: List<ResultPage.Showing>) {
+    unshown = pages
+    state.update { it.copy(upcomingPosterUrl = pages.firstOrNull()?.title?.posterUrl) }
+    pages.firstOrNull()?.let(::lookUpLinks)
+  }
+
+  private fun lookUpLinks(page: ResultPage.Showing) {
+    val id = page.title.id
+    if (page.plexUrl == null) {
+      viewModelScope.launch { lookUp(id, repository::plexUrl) { copy(plexUrl = it) } }
+    }
+    if (page.trailerUrl == null) {
+      viewModelScope.launch { lookUp(id, repository::trailerUrl) { copy(trailerUrl = it) } }
     }
   }
 
@@ -131,9 +154,9 @@ constructor(
       apply: ResultPage.Showing.(url: String) -> ResultPage.Showing,
   ) {
     val found = find(id).getOrNull() ?: return
-    state.update { current ->
-      current.copy(shown = current.shown.map { if (it.title.id == id) it.apply(found) else it })
-    }
+    fun List<ResultPage.Showing>.withLink() = map { if (it.title.id == id) it.apply(found) else it }
+    unshown = unshown.withLink()
+    state.update { it.copy(shown = it.shown.withLink()) }
   }
 
   @AssistedFactory
@@ -141,5 +164,9 @@ constructor(
     fun create(filters: Filters): ResultViewModel
   }
 }
+
+private fun ResultUiState.shownIds() = shown.mapTo(HashSet()) { it.title.id }
+
+private fun page(title: Title) = ResultPage.Showing(title, title.plexUrl, title.trailerUrl)
 
 private const val MAX_EXCLUDED_TITLES = 1000
