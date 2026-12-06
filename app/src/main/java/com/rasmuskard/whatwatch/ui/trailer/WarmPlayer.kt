@@ -27,9 +27,8 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFram
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
 /**
- * One YouTube player for the activity, kept attached and cued before the trailer screen opens, so
- * the trailer starts at once. Memory pressure or leaving the app releases it, unless it is on
- * screen.
+ * One YouTube player for the activity. Memory pressure or leaving the app releases it, unless it is
+ * on screen.
  */
 class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle) :
     ComponentCallbacks2 {
@@ -53,7 +52,7 @@ class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle)
     slot = parked
   }
 
-  /** The player, taken out of its parking spot, for a screen to show until it calls [hide]. */
+  /** The player, for a screen to show until it calls [hide]. */
   fun show(): YouTubePlayerView {
     val showing =
         when (val current = slot) {
