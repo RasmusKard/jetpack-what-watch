@@ -1,17 +1,8 @@
 # what.watch
 
-A TV app for when nobody can pick what to watch. Set filters, press Roll, and get one random movie or show from IMDb that matches.
+A TV app for when nobody can pick what to watch. Set filters, press Roll, and get one random movie or show that matches.
 
-
-
-
-
-https://github.com/user-attachments/assets/5c96e8f6-6661-4ef4-99da-13642f44ed37
-
-
-
-
-
+https://github.com/user-attachments/assets/1f284783-0b04-4301-be3b-b05e38b1b7cc
 
 
 - Filter by movie or show, IMDb rating, year, number of votes and genres.
@@ -31,7 +22,7 @@ https://github.com/user-attachments/assets/5c96e8f6-6661-4ef4-99da-13642f44ed37
 
 ## Install on your TV
 
-The app isn't in an app store. You install it once with the free Downloader app, and after that it updates itself.
+The app isn't in an app store. You install it once with the free AFTVnews Downloader app, and after that it updates itself.
 
 > [!TIP]
 > ### AFTVnews Downloader code: `6378868`
