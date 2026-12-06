@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.9.0...v0.10.0) (2026-12-06)
+
+
+### Features
+
+* Prepare the next roll before Roll again ([#146](https://github.com/RasmusKard/jetpack-what-watch/issues/146)) ([4044351](https://github.com/RasmusKard/jetpack-what-watch/commit/40443516a87de48d24cfdbb5cc1eb347c398f5bf))
+* Start trailers from a warm, pre-cued player ([#147](https://github.com/RasmusKard/jetpack-what-watch/issues/147)) ([4d63077](https://github.com/RasmusKard/jetpack-what-watch/commit/4d63077ca42fb12af114b4642a2f2ca1480eee75))
+
 ## [0.9.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.8.0...v0.9.0) (2026-12-05)
 
 
