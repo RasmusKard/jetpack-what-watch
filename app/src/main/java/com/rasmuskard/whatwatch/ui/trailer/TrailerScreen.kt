@@ -36,14 +36,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.core.view.children
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.tv.material3.MaterialTheme
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
-import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.StatusMessage
 import com.rasmuskard.whatwatch.ui.component.ChoicePanel
@@ -72,16 +71,21 @@ class TrailerActions(
  * does.
  */
 @Composable
-fun TrailerRoute(trailer: Trailer, onDone: () -> Unit, modifier: Modifier = Modifier) {
+fun TrailerRoute(
+    trailer: Trailer,
+    warmPlayer: WarmPlayer,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
   val context = LocalContext.current
-  val videoId = remember(trailer.url) { trailer.url.toUri().getQueryParameter("v") }
+  val videoId = remember(trailer.url) { youtubeVideoId(trailer.url) }
   var noYoutubeApp by rememberSaveable { mutableStateOf(false) }
   val handOff = { if (context.openUrl(trailer.url)) onDone() else noYoutubeApp = true }
   when {
     noYoutubeApp ->
         ScreenFrame(modifier) { StatusMessage(stringResource(R.string.result_no_youtube_app)) }
     videoId == null -> LaunchedEffect(Unit) { handOff() }
-    else -> TrailerPlayer(trailer, videoId, onError = handOff, onDone, modifier)
+    else -> TrailerPlayer(trailer, videoId, warmPlayer, onError = handOff, onDone, modifier)
   }
 }
 
@@ -200,6 +204,7 @@ private fun SubtitlesPanel(state: TrailerUiState, actions: TrailerActions, panel
 private fun TrailerPlayer(
     trailer: Trailer,
     videoId: String,
+    warmPlayer: WarmPlayer,
     onError: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -227,20 +232,20 @@ private fun TrailerPlayer(
       }
   TrailerScreen(trailer, playback.state, actions, modifier) {
     AndroidView(
-        factory = { context ->
-          YouTubePlayerView(context).apply {
-            enableAutomaticInitialization = false
-            descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
-            lifecycle.addObserver(this)
+        factory = {
+          val t0 = android.os.SystemClock.elapsedRealtime()
+          warmPlayer.take().apply {
             addYouTubePlayerListener(playback)
             playback.subtitles = findWebView()?.let(::Subtitles)
-            initialize(
+            addYouTubePlayerListener(
                 object : AbstractYouTubePlayerListener() {
-                  override fun onReady(youTubePlayer: YouTubePlayer) {
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                      youTubePlayer.loadVideo(videoId, 0f)
-                    } else {
-                      youTubePlayer.cueVideo(videoId, 0f)
+                  override fun onStateChange(
+                      youTubePlayer: YouTubePlayer,
+                      state: PlayerConstants.PlayerState,
+                  ) {
+                    if (state == PlayerConstants.PlayerState.PLAYING) {
+                      Log.i(TAG, "playing +${android.os.SystemClock.elapsedRealtime() - t0}ms")
+                      youTubePlayer.removeListener(this)
                     }
                   }
 
@@ -253,18 +258,39 @@ private fun TrailerPlayer(
                     currentOnError()
                   }
                 },
-                IFramePlayerOptions.Builder(context).controls(0).build(),
             )
+            doOnLayout {
+              whenReady { player ->
+                Log.i(
+                    TAG,
+                    "laid out ${width}x$height, screen got player +${android.os.SystemClock.elapsedRealtime() - t0}ms",
+                )
+                playback.onReady(player)
+                findWebView()?.evaluateJavascript(
+                    "document.visibilityState + ' ' + navigator.userActivation.hasBeenActive",
+                ) {
+                  Log.i(TAG, "page: $it")
+                }
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                  player.loadVideo(videoId, 0f)
+                } else {
+                  player.cueVideo(videoId, 0f)
+                }
+              }
+            }
           }
         },
         modifier = Modifier.fillMaxSize(),
         onRelease = {
-          lifecycle.removeObserver(it)
-          it.release()
+          it.removeYouTubePlayerListener(playback)
+          warmPlayer.giveBack()
+          it.whenReady { player -> player.pause() }
         },
     )
   }
 }
+
+fun youtubeVideoId(url: String): String? = url.toUri().getQueryParameter("v")
 
 private fun View.findWebView(): WebView? =
     this as? WebView ?: (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.findWebView() }

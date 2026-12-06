@@ -77,6 +77,7 @@ fun ResultRoute(
     onWatchTrailer: (Trailer) -> Unit,
     onChangeFilters: () -> Unit,
     modifier: Modifier = Modifier,
+    onTrailerShown: (url: String) -> Unit = {},
     viewModel: ResultViewModel =
         hiltViewModel<ResultViewModel, ResultViewModel.Factory> { it.create(filters) },
 ) {
@@ -86,6 +87,12 @@ fun ResultRoute(
   var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
   val latestOnChangeFilters by rememberUpdatedState(onChangeFilters)
   if (state.last == ResultPage.SessionFull) LaunchedEffect(Unit) { latestOnChangeFilters() }
+  val trailerUrl = (state.page as? ResultPage.Showing)?.trailerUrl
+  LaunchedEffect(trailerUrl) {
+    if (trailerUrl == null) return@LaunchedEffect
+    delay(TrailerWarmDelay)
+    onTrailerShown(trailerUrl)
+  }
   ResultScreen(
       state = state,
       openedLink = openedLink,
@@ -211,6 +218,7 @@ private fun ShownTitle(
 }
 
 private val StrayPressTime = 500.milliseconds
+private val TrailerWarmDelay = 500.milliseconds
 
 @Composable
 private fun StatusPage(
