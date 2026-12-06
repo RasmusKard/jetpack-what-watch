@@ -206,7 +206,11 @@ class TrailerScreenTest {
   private fun showRoute() {
     composeTestRule.setContent {
       AppTheme {
-        TrailerRoute(trailer.copy(url = URL_WITHOUT_VIDEO_ID), onDone = { calls += "done" })
+        TrailerRoute(
+            trailer.copy(url = URL_WITHOUT_VIDEO_ID),
+            rememberWarmPlayer(),
+            onDone = { calls += "done" },
+        )
       }
     }
     composeTestRule.waitForIdle()

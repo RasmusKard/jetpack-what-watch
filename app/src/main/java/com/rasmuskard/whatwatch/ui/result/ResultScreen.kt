@@ -33,7 +33,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.SingletonImageLoader
@@ -57,7 +60,9 @@ import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import com.rasmuskard.whatwatch.ui.trailer.LocalWarmPlayer
 import com.rasmuskard.whatwatch.ui.trailer.Trailer
+import com.rasmuskard.whatwatch.ui.trailer.youtubeVideoId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
@@ -89,6 +94,15 @@ fun ResultRoute(
   var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
   val latestOnChangeFilters by rememberUpdatedState(onChangeFilters)
   if (state.last == ResultPage.SessionFull) LaunchedEffect(Unit) { latestOnChangeFilters() }
+  val warmPlayer = LocalWarmPlayer.current
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
+  val trailerUrl = (state.page as? ResultPage.Showing)?.trailerUrl
+  LaunchedEffect(warmPlayer, trailerUrl) {
+    val videoId = trailerUrl?.let(::youtubeVideoId)
+    if (warmPlayer == null || videoId == null) return@LaunchedEffect
+    delay(TrailerWarmDelay)
+    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { warmPlayer.prepare(videoId) }
+  }
   ResultScreen(
       state = state,
       openedLink = openedLink,
@@ -225,6 +239,7 @@ private fun ShownTitle(
 }
 
 private val StrayPressTime = 500.milliseconds
+private val TrailerWarmDelay = 500.milliseconds
 
 @Composable
 private fun StatusPage(

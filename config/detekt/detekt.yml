@@ -4,3 +4,6 @@
 naming:
   FunctionNaming:
     ignoreAnnotated: ['Composable']
+Compose:
+  CompositionLocalAllowlist:
+    allowedCompositionLocals: LocalWarmPlayer
