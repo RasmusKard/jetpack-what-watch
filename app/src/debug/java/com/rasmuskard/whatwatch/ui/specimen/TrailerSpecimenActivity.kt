@@ -42,7 +42,7 @@ class TrailerSpecimenActivity :
           LaunchedEffect(Unit) {
             if (open) return@LaunchedEffect
             youtubeVideoId(trailer.url)?.let(warmPlayer::prepare)
-            delay(intent.getLongExtra("warmMs", 5_000))
+            delay(intent.getLongExtra("warmMs", DEFAULT_WARM_MILLIS))
             open = true
           }
           Box {
@@ -56,3 +56,4 @@ class TrailerSpecimenActivity :
 
 private const val SAMPLE_NAME = "The Shawshank Redemption"
 private const val SAMPLE_YEAR = 1994
+private const val DEFAULT_WARM_MILLIS = 5_000L

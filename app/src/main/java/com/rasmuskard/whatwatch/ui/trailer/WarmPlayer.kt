@@ -37,7 +37,6 @@ class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle)
   }
 
   private var cued: String? = null
-  private val created = SystemClock.elapsedRealtime()
 
   fun prepare(videoId: String) {
     if (warmMode == WarmMode.Off) return
@@ -121,8 +120,8 @@ class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle)
     android.os
         .Handler(android.os.Looper.getMainLooper())
         .postDelayed(
-            { Log.i(TAG, "$what: ${(rxBytes() - before) / 1024} KiB in 5 s") },
-            5_000,
+            { Log.i(TAG, "$what: ${(rxBytes() - before) / BYTES_PER_KIB} KiB in 5 s") },
+            BYTES_WINDOW_MILLIS,
         )
   }
 
@@ -130,6 +129,8 @@ class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle)
 }
 
 internal const val TAG = "TrailerTiming"
+private const val BYTES_PER_KIB = 1024
+private const val BYTES_WINDOW_MILLIS = 5_000L
 
 internal fun YouTubePlayerView.whenReady(block: (YouTubePlayer) -> Unit) =
     getYouTubePlayerWhenReady(
