@@ -54,7 +54,9 @@ import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import com.rasmuskard.whatwatch.ui.trailer.LocalWarmPlayer
 import com.rasmuskard.whatwatch.ui.trailer.Trailer
+import com.rasmuskard.whatwatch.ui.trailer.youtubeVideoId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
@@ -77,7 +79,6 @@ fun ResultRoute(
     onWatchTrailer: (Trailer) -> Unit,
     onChangeFilters: () -> Unit,
     modifier: Modifier = Modifier,
-    onTrailerShown: (url: String) -> Unit = {},
     viewModel: ResultViewModel =
         hiltViewModel<ResultViewModel, ResultViewModel.Factory> { it.create(filters) },
 ) {
@@ -87,11 +88,12 @@ fun ResultRoute(
   var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
   val latestOnChangeFilters by rememberUpdatedState(onChangeFilters)
   if (state.last == ResultPage.SessionFull) LaunchedEffect(Unit) { latestOnChangeFilters() }
+  val warmPlayer = LocalWarmPlayer.current
   val trailerUrl = (state.page as? ResultPage.Showing)?.trailerUrl
   LaunchedEffect(trailerUrl) {
-    if (trailerUrl == null) return@LaunchedEffect
+    val videoId = trailerUrl?.let(::youtubeVideoId) ?: return@LaunchedEffect
     delay(TrailerWarmDelay)
-    onTrailerShown(trailerUrl)
+    warmPlayer?.prepare(videoId)
   }
   ResultScreen(
       state = state,

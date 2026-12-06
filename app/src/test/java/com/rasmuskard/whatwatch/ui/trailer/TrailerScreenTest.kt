@@ -206,7 +206,16 @@ class TrailerScreenTest {
   private fun showRoute() {
     composeTestRule.setContent {
       AppTheme {
-        TrailerRoute(trailer.copy(url = URL_WITHOUT_VIDEO_ID), onDone = { calls += "done" })
+        val warmPlayer =
+            WarmPlayer(
+                androidx.compose.ui.platform.LocalContext.current,
+                androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle,
+            )
+        TrailerRoute(
+            trailer.copy(url = URL_WITHOUT_VIDEO_ID),
+            warmPlayer,
+            onDone = { calls += "done" },
+        )
       }
     }
     composeTestRule.waitForIdle()

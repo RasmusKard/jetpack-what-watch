@@ -37,8 +37,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.core.view.children
 import androidx.core.view.doOnLayout
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withStarted
 import androidx.tv.material3.MaterialTheme
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
@@ -212,6 +212,13 @@ private fun TrailerPlayer(
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val currentOnError by rememberUpdatedState(onError)
   val playback = remember { Playback() }
+  var ready by remember { mutableStateOf<YouTubePlayer?>(null) }
+  LaunchedEffect(ready) {
+    val player = ready ?: return@LaunchedEffect
+    playback.onReady(player)
+    lifecycle.withStarted {}
+    player.loadVideo(videoId, 0f)
+  }
   val started = playback.state.status != PlaybackStatus.Loading
   LaunchedEffect(started) {
     if (!started) return@LaunchedEffect
@@ -237,18 +244,9 @@ private fun TrailerPlayer(
           warmPlayer.take().apply {
             addYouTubePlayerListener(playback)
             playback.subtitles = findWebView()?.let(::Subtitles)
+            logFirstPlaying(t0)
             addYouTubePlayerListener(
                 object : AbstractYouTubePlayerListener() {
-                  override fun onStateChange(
-                      youTubePlayer: YouTubePlayer,
-                      state: PlayerConstants.PlayerState,
-                  ) {
-                    if (state == PlayerConstants.PlayerState.PLAYING) {
-                      Log.i(TAG, "playing +${android.os.SystemClock.elapsedRealtime() - t0}ms")
-                      youTubePlayer.removeListener(this)
-                    }
-                  }
-
                   override fun onError(
                       youTubePlayer: YouTubePlayer,
                       error: PlayerConstants.PlayerError,
@@ -259,25 +257,7 @@ private fun TrailerPlayer(
                   }
                 },
             )
-            doOnLayout {
-              whenReady { player ->
-                Log.i(
-                    TAG,
-                    "laid out ${width}x$height, screen got player +${android.os.SystemClock.elapsedRealtime() - t0}ms",
-                )
-                playback.onReady(player)
-                findWebView()?.evaluateJavascript(
-                    "document.visibilityState + ' ' + navigator.userActivation.hasBeenActive",
-                ) {
-                  Log.i(TAG, "page: $it")
-                }
-                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                  player.loadVideo(videoId, 0f)
-                } else {
-                  player.cueVideo(videoId, 0f)
-                }
-              }
-            }
+            doOnLayout { whenReady { ready = it } }
           }
         },
         modifier = Modifier.fillMaxSize(),

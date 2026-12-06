@@ -15,9 +15,9 @@ import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.result.ResultRoute
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.trailer.LocalWarmPlayer
 import com.rasmuskard.whatwatch.ui.trailer.TrailerRoute
 import com.rasmuskard.whatwatch.ui.trailer.WarmPlayer
-import com.rasmuskard.whatwatch.ui.trailer.youtubeVideoId
 
 @Composable
 fun App(modifier: Modifier = Modifier) {
@@ -26,40 +26,40 @@ fun App(modifier: Modifier = Modifier) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val warmPlayer = remember { WarmPlayer(context, lifecycle) }
     val backStack = rememberNavBackStack(Route.Filters)
-    androidx.compose.foundation.layout.Box {
+    androidx.compose.foundation.layout.Box(modifier) {
       if (warmPlayer.parked) {
         androidx.compose.ui.viewinterop.AndroidView(
             factory = { warmPlayer.view() },
             modifier = Modifier.fillMaxSize(),
         )
       }
-      NavDisplay(
-          backStack = backStack,
-          modifier = modifier,
-          onBack = { backStack.removeLastOrNull() },
-          entryDecorators =
-              listOf(
-                  rememberSaveableStateHolderNavEntryDecorator(),
-                  rememberViewModelStoreNavEntryDecorator(),
-              ),
-          entryProvider =
-              entryProvider {
-                entry<Route.Filters> {
-                  FiltersRoute(onRoll = { backStack.add(Route.Result(it)) })
-                }
-                entry<Route.Result> {
-                  ResultRoute(
-                      it.filters,
-                      onWatchTrailer = { backStack.add(Route.Trailer(it)) },
-                      onTrailerShown = { url -> youtubeVideoId(url)?.let(warmPlayer::prepare) },
-                      onChangeFilters = { backStack.removeLastOrNull() },
-                  )
-                }
-                entry<Route.Trailer> {
-                  TrailerRoute(it.trailer, warmPlayer, onDone = { backStack.removeLastOrNull() })
-                }
-              },
-      )
+      androidx.compose.runtime.CompositionLocalProvider(LocalWarmPlayer provides warmPlayer) {
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.removeLastOrNull() },
+            entryDecorators =
+                listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+            entryProvider =
+                entryProvider {
+                  entry<Route.Filters> {
+                    FiltersRoute(onRoll = { backStack.add(Route.Result(it)) })
+                  }
+                  entry<Route.Result> {
+                    ResultRoute(
+                        it.filters,
+                        onWatchTrailer = { backStack.add(Route.Trailer(it)) },
+                        onChangeFilters = { backStack.removeLastOrNull() },
+                    )
+                  }
+                  entry<Route.Trailer> {
+                    TrailerRoute(it.trailer, warmPlayer, onDone = { backStack.removeLastOrNull() })
+                  }
+                },
+        )
+      }
     }
   }
 }

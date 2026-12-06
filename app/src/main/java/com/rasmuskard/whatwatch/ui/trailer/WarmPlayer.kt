@@ -22,7 +22,7 @@ enum class WarmMode {
   Cued,
 }
 
-var warmMode = WarmMode.Ready
+var warmMode = WarmMode.Cued
 
 /** One YouTube player for the activity, started before the trailer screen opens. */
 class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle) {
@@ -127,6 +127,24 @@ class WarmPlayer(private val context: Context, private val lifecycle: Lifecycle)
 
   private fun rxBytes() = TrafficStats.getUidRxBytes(Process.myUid())
 }
+
+/** Prepares trailers ahead of the trailer screen; null where no player is kept, as in previews. */
+val LocalWarmPlayer = androidx.compose.runtime.staticCompositionLocalOf<WarmPlayer?> { null }
+
+internal fun YouTubePlayerView.logFirstPlaying(t0: Long) =
+    addYouTubePlayerListener(
+        object : AbstractYouTubePlayerListener() {
+          override fun onStateChange(
+              youTubePlayer: YouTubePlayer,
+              state: PlayerConstants.PlayerState,
+          ) {
+            if (state == PlayerConstants.PlayerState.PLAYING) {
+              Log.i(TAG, "playing +${SystemClock.elapsedRealtime() - t0}ms")
+              youTubePlayer.removeListener(this)
+            }
+          }
+        },
+    )
 
 internal const val TAG = "TrailerTiming"
 private const val BYTES_PER_KIB = 1024
