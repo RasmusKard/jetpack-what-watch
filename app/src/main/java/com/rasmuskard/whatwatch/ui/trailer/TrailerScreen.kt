@@ -85,7 +85,7 @@ fun TrailerRoute(
     noYoutubeApp ->
         ScreenFrame(modifier) { StatusMessage(stringResource(R.string.result_no_youtube_app)) }
     videoId == null -> LaunchedEffect(Unit) { handOff() }
-    else -> TrailerPlayer(trailer, videoId, warmPlayer, onError = handOff, onDone, modifier)
+    else -> TrailerPlayer(trailer, warmPlayer, onError = handOff, onDone, modifier)
   }
 }
 
@@ -203,12 +203,12 @@ private fun SubtitlesPanel(state: TrailerUiState, actions: TrailerActions, panel
 @Composable
 private fun TrailerPlayer(
     trailer: Trailer,
-    videoId: String,
     warmPlayer: WarmPlayer,
     onError: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+  val videoId = remember(trailer.url) { youtubeVideoId(trailer.url) } ?: return
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val currentOnError by rememberUpdatedState(onError)
   val playback = remember { Playback() }
