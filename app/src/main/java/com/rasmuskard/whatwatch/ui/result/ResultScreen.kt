@@ -33,7 +33,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -89,11 +92,13 @@ fun ResultRoute(
   val latestOnChangeFilters by rememberUpdatedState(onChangeFilters)
   if (state.last == ResultPage.SessionFull) LaunchedEffect(Unit) { latestOnChangeFilters() }
   val warmPlayer = LocalWarmPlayer.current
+  val lifecycle = LocalLifecycleOwner.current.lifecycle
   val trailerUrl = (state.page as? ResultPage.Showing)?.trailerUrl
-  LaunchedEffect(trailerUrl) {
-    val videoId = trailerUrl?.let(::youtubeVideoId) ?: return@LaunchedEffect
+  LaunchedEffect(warmPlayer, trailerUrl) {
+    val videoId = trailerUrl?.let(::youtubeVideoId)
+    if (warmPlayer == null || videoId == null) return@LaunchedEffect
     delay(TrailerWarmDelay)
-    warmPlayer?.prepare(videoId)
+    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { warmPlayer.prepare(videoId) }
   }
   ResultScreen(
       state = state,
