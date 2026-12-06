@@ -5,13 +5,13 @@ import kotlinx.coroutines.channels.Channel
 
 /**
  * Answers each [randomTitles] call with the next result passed to [respond], each [matchCount] call
- * with the next result passed to [respondCount], each [plexUrl] call with the next result passed to
- * [respondPlex], and each [trailerUrl] call with the result passed to [respondTrailer] for its id.
+ * with the next result passed to [respondCount], and each [plexUrl] and [trailerUrl] call with the
+ * result passed to [respondPlex] or [respondTrailer] for its id.
  */
 class FakeTitleRepository : TitleRepository {
   private val batches = Channel<ApiResult<List<Title>>>(Channel.UNLIMITED)
   private val counts = Channel<ApiResult<Int>>(Channel.UNLIMITED)
-  private val plexUrls = Channel<ApiResult<String?>>(Channel.UNLIMITED)
+  private val plexUrls = mutableMapOf<TitleId, CompletableDeferred<ApiResult<String?>>>()
   private val trailerUrls = mutableMapOf<TitleId, CompletableDeferred<ApiResult<String?>>>()
 
   val batchRequests = mutableListOf<BatchRequest>()
@@ -30,8 +30,8 @@ class FakeTitleRepository : TitleRepository {
     counts.trySend(result)
   }
 
-  fun respondPlex(result: ApiResult<String?>) {
-    plexUrls.trySend(result)
+  fun respondPlex(id: TitleId, result: ApiResult<String?>) {
+    plexUrls.getOrPut(id) { CompletableDeferred() }.complete(result)
   }
 
   fun respondTrailer(id: TitleId, result: ApiResult<String?>) {
@@ -53,7 +53,7 @@ class FakeTitleRepository : TitleRepository {
 
   override suspend fun plexUrl(id: TitleId): ApiResult<String?> {
     plexRequests += id
-    return plexUrls.receive()
+    return plexUrls.getOrPut(id) { CompletableDeferred() }.await()
   }
 
   override suspend fun trailerUrl(id: TitleId): ApiResult<String?> {

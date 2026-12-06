@@ -87,11 +87,58 @@ class ResultScreenTest {
     composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
 
-    repository.respondPlex(ApiResult.Success(null))
+    repository.respondPlex(TitleId("tt1"), ApiResult.Success(null))
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+  }
+
+  @Test
+  fun `rolls onto the next title with its trailer and Plex buttons in 1 press`() {
+    repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexUrl), fakeTitle(1))))
+    showScreen()
+    repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
+    repository.respondPlex(TitleId("tt1"), ApiResult.Success(plexUrl))
+    assertEquals(listOf(TitleId("tt1")), repository.plexRequests)
+
+    press(Key.DirectionCenter)
+
+    composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Watch trailer").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+  }
+
+  @Test
+  fun `Roll again only rolls, through a whole batch, when every title has both links`() {
+    val linked = { index: Int -> fakeTitle(index, plexUrl = plexUrl, trailerUrl = trailerUrl) }
+    repository.respond(ApiResult.Success(List(20, linked)))
+    repository.respond(ApiResult.Success(List(2) { linked(20 + it) }))
+    showScreen()
+
+    repeat(21) {
+      press(Key.DirectionCenter)
+      composeTestRule.onNodeWithText("Title ${it + 1}").assertIsDisplayed()
+      composeTestRule.onNodeWithText("Roll again").assertIsFocused()
+    }
+
+    assertEquals(emptyList<Trailer>(), watchedTrailers)
+    assertNull(shadowOf(application).nextStartedActivity)
+  }
+
+  @Test
+  fun `loads the poster of the next title before Roll again`() {
+    val next = "https://image.tmdb.org/t/p/w500/1.jpg"
+    repository.respond(
+        ApiResult.Success(
+            listOf(fakeTitle(0, plexUrl = plexUrl), fakeTitle(1).copy(posterUrl = next)),
+        ),
+    )
+
+    showScreen()
+    composeTestRule.waitForIdle()
+
+    assertTrue(next in imageLoaderRule.requestedData)
   }
 
   @Test
@@ -117,7 +164,7 @@ class ResultScreenTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
     showScreen()
 
-    repository.respondPlex(ApiResult.Success(plexUrl))
+    repository.respondPlex(TitleId("tt1"), ApiResult.Success(plexUrl))
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
@@ -283,7 +330,7 @@ class ResultScreenTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(0), fakeTitle(1, plexUrl = plexUrl))))
     repository.respondTrailer(TitleId("tt0"), ApiResult.Success(trailerUrl))
     showScreen()
-    repository.respondPlex(ApiResult.Success(plexUrl))
+    repository.respondPlex(TitleId("tt0"), ApiResult.Success(plexUrl))
     press(Key.DirectionCenter)
     composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
 
@@ -364,7 +411,7 @@ class ResultScreenTest {
   @Test
   fun `leaves a failed roll with up and comes back to it with down`() {
     repository.respond(ApiResult.Success(listOf(fakeTitle(0, plexUrl = plexUrl))))
-    repository.respond(ApiResult.Failure(ApiError.RateLimited))
+    repeat(2) { repository.respond(ApiResult.Failure(ApiError.RateLimited)) }
     showScreen()
     press(Key.DirectionCenter)
     composeTestRule.onNodeWithText(rateLimited).assertIsDisplayed()
@@ -427,7 +474,7 @@ class ResultScreenTest {
     val short = long.copy(id = TitleId("tt3"), name = "Amazon Quests")
     repository.respond(ApiResult.Success(listOf(short, usual, long)))
     listOf(short, usual, long).forEach {
-      repository.respondPlex(ApiResult.Success(plexUrl))
+      repository.respondPlex(it.id, ApiResult.Success(plexUrl))
       repository.respondTrailer(it.id, ApiResult.Success(trailerUrl))
     }
     val viewModel = ResultViewModel(Filters.Default, repository)

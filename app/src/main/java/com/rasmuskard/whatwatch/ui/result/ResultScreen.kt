@@ -36,6 +36,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
@@ -121,6 +124,7 @@ fun ResultScreen(
     actions: ResultActions,
     modifier: Modifier = Modifier,
 ) {
+  PreloadPoster(state.upcomingPosterUrl)
   ScreenFrame(
       modifier.onPreviewKeyEvent { event ->
         val step =
@@ -135,6 +139,16 @@ fun ResultScreen(
   ) {
     key(state.index) {
       Page(state.page, openedLink, plexFailed, actions) { History(state) }
+    }
+  }
+}
+
+@Composable
+private fun PreloadPoster(url: String?) {
+  val context = LocalPlatformContext.current
+  LaunchedEffect(url) {
+    if (url != null) {
+      SingletonImageLoader.get(context).enqueue(ImageRequest.Builder(context).data(url).build())
     }
   }
 }
@@ -331,6 +345,7 @@ internal fun ResultScreenPreview() {
             ),
             last = null,
             index = 0,
+            upcomingPosterUrl = null,
         ),
         openedLink = null,
         plexFailed = false,
