@@ -1,11 +1,9 @@
 package com.rasmuskard.whatwatch
 
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -16,24 +14,18 @@ import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.result.ResultRoute
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.trailer.LocalWarmPlayer
+import com.rasmuskard.whatwatch.ui.trailer.ParkedPlayer
 import com.rasmuskard.whatwatch.ui.trailer.TrailerRoute
-import com.rasmuskard.whatwatch.ui.trailer.WarmPlayer
+import com.rasmuskard.whatwatch.ui.trailer.rememberWarmPlayer
 
 @Composable
 fun App(modifier: Modifier = Modifier) {
   AppTheme {
-    val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val warmPlayer = remember { WarmPlayer(context, lifecycle) }
+    val warmPlayer = rememberWarmPlayer()
     val backStack = rememberNavBackStack(Route.Filters)
-    androidx.compose.foundation.layout.Box(modifier) {
-      if (warmPlayer.parked) {
-        androidx.compose.ui.viewinterop.AndroidView(
-            factory = { warmPlayer.view() },
-            modifier = Modifier.fillMaxSize(),
-        )
-      }
-      androidx.compose.runtime.CompositionLocalProvider(LocalWarmPlayer provides warmPlayer) {
+    Box(modifier) {
+      ParkedPlayer(warmPlayer)
+      CompositionLocalProvider(LocalWarmPlayer provides warmPlayer) {
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },

@@ -84,7 +84,7 @@ fun TrailerRoute(
   when {
     noYoutubeApp ->
         ScreenFrame(modifier) { StatusMessage(stringResource(R.string.result_no_youtube_app)) }
-    videoId == null -> LaunchedEffect(Unit) { handOff() }
+    videoId == null || warmPlayer.isUnplayable(videoId) -> LaunchedEffect(Unit) { handOff() }
     else -> TrailerPlayer(trailer, warmPlayer, onError = handOff, onDone, modifier)
   }
 }
@@ -212,6 +212,16 @@ private fun TrailerPlayer(
   val lifecycle = LocalLifecycleOwner.current.lifecycle
   val currentOnError by rememberUpdatedState(onError)
   val playback = remember { Playback() }
+  val errors =
+      remember(videoId) {
+        object : AbstractYouTubePlayerListener() {
+          override fun onError(youTubePlayer: YouTubePlayer, error: PlayerConstants.PlayerError) {
+            Log.i("Trailer", "Player error $error for $videoId")
+            youTubePlayer.removeListener(this)
+            currentOnError()
+          }
+        }
+      }
   var ready by remember { mutableStateOf<YouTubePlayer?>(null) }
   LaunchedEffect(ready) {
     val player = ready ?: return@LaunchedEffect
@@ -240,31 +250,19 @@ private fun TrailerPlayer(
   TrailerScreen(trailer, playback.state, actions, modifier) {
     AndroidView(
         factory = {
-          val t0 = android.os.SystemClock.elapsedRealtime()
-          warmPlayer.take().apply {
+          warmPlayer.show().apply {
             addYouTubePlayerListener(playback)
+            addYouTubePlayerListener(errors)
             playback.subtitles = findWebView()?.let(::Subtitles)
-            logFirstPlaying(t0)
-            addYouTubePlayerListener(
-                object : AbstractYouTubePlayerListener() {
-                  override fun onError(
-                      youTubePlayer: YouTubePlayer,
-                      error: PlayerConstants.PlayerError,
-                  ) {
-                    Log.i("Trailer", "Player error $error for $videoId")
-                    youTubePlayer.removeListener(this)
-                    currentOnError()
-                  }
-                },
-            )
             doOnLayout { whenReady { ready = it } }
           }
         },
         modifier = Modifier.fillMaxSize(),
         onRelease = {
           it.removeYouTubePlayerListener(playback)
-          warmPlayer.giveBack()
-          it.whenReady { player -> player.pause() }
+          it.removeYouTubePlayerListener(errors)
+          it.whenReady(YouTubePlayer::pause)
+          warmPlayer.hide()
         },
     )
   }
