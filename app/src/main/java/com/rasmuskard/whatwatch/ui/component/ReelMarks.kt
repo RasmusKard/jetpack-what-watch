@@ -1,15 +1,15 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.dp
@@ -26,21 +26,31 @@ internal fun Modifier.reelMarks(
     filled: Boolean,
     shape: Shape,
     colors: ColorScheme,
-): Modifier = drawBehind { if (!filled) dashedOutline(shape, colors.borderVariant) }
+): Modifier = if (filled) this else dashedOutline(shape, colors.borderVariant)
 
-private fun DrawScope.dashedOutline(shape: Shape, color: Color) {
+/**
+ * A 2 dp dashed outline in [color] inside [shape]'s edge. When [clippedToShape], the element clips
+ * to [shape] before this draws, and the dashes run along the edge itself.
+ */
+internal fun Modifier.dashedOutline(
+    shape: Shape,
+    color: Color,
+    clippedToShape: Boolean = false,
+): Modifier = drawWithCache {
   val width = OutlineWidth.toPx()
-  inset(width / 2) {
-    drawOutline(
-        shape.createOutline(size, layoutDirection, this),
-        color,
-        style =
-            Stroke(
-                width,
-                pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashOn.toPx(), DashOff.toPx())),
-            ),
-    )
-  }
+  val inset = if (clippedToShape) 0f else width / 2
+  val outline =
+      shape.createOutline(
+          Size(size.width - 2 * inset, size.height - 2 * inset),
+          layoutDirection,
+          this,
+      )
+  val stroke =
+      Stroke(
+          if (clippedToShape) width * 2 else width,
+          pathEffect = PathEffect.dashPathEffect(floatArrayOf(DashOn.toPx(), DashOff.toPx())),
+      )
+  onDrawBehind { inset(inset) { drawOutline(outline, color, style = stroke) } }
 }
 
 /** A slash across an icon in [ink], cut out of it in [cut], the colour behind the icon. */
