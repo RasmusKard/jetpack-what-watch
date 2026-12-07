@@ -36,7 +36,7 @@ internal const val FOCUSED_SCALE = 1.05f
 
 internal val FocusRingWidth = 3.dp
 internal val FocusRingGap = 4.dp
-private val OutlineWidth = 2.dp
+internal val OutlineWidth = 2.dp
 private const val FOCUS_MILLIS = 300
 private const val UNFOCUS_MILLIS = 500
 private const val PRESS_MILLIS = 120

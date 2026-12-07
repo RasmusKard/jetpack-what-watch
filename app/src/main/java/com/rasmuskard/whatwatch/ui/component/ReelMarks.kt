@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ColorScheme
 
-private val OutlineWidth = 2.dp
 private val DashOn = 4.dp
 private val DashOff = 2.dp
 
