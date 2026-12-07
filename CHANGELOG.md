@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.2](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.10.1...v0.10.2) (2026-12-07)
+
+
+### Performance Improvements
+
+* Recompose only the seek bar as trailer plays ([#152](https://github.com/RasmusKard/jetpack-what-watch/issues/152)) ([f82090b](https://github.com/RasmusKard/jetpack-what-watch/commit/f82090bda0d7e1c7ad66b6790a97b52ad627c7ed))
+* Recompose only what a filter change touches ([#151](https://github.com/RasmusKard/jetpack-what-watch/issues/151)) ([3025156](https://github.com/RasmusKard/jetpack-what-watch/commit/3025156bf24aa5588823e1a3ce89aacf55fa9d66))
+
 ## [0.10.1](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.10.0...v0.10.1) (2026-12-07)
 
 
