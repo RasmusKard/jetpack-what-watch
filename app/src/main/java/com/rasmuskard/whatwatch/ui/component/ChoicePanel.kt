@@ -18,7 +18,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
@@ -62,12 +61,6 @@ internal fun <T> ChoicePanel(
 ) {
   val options =
       DialogOptions(
-          properties =
-              DialogProperties(
-                  usePlatformDefaultWidth = false,
-                  decorFitsSystemWindows = false,
-                  scrimAlpha = 0f,
-              ),
           padding = PanelPadding,
           columnModifier = Modifier.width(PanelWidth - Spacing.lg - Spacing.safeAreaHorizontal),
           placement = DialogPlacement.EndPanel,

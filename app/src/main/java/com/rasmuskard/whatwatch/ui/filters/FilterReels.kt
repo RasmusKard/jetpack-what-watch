@@ -1,7 +1,5 @@
 package com.rasmuskard.whatwatch.ui.filters
 
-import android.icu.text.CompactDecimalFormat
-import android.icu.text.NumberFormat
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -38,9 +36,11 @@ import com.rasmuskard.whatwatch.ui.component.ReelValue
 import com.rasmuskard.whatwatch.ui.component.TypeHalf
 import com.rasmuskard.whatwatch.ui.component.VotesWheel
 import com.rasmuskard.whatwatch.ui.component.WheelWindow
+import com.rasmuskard.whatwatch.ui.component.compactVotesText
 import com.rasmuskard.whatwatch.ui.component.ratingText
 import com.rasmuskard.whatwatch.ui.component.reelLines
 import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
+import com.rasmuskard.whatwatch.ui.component.votesText
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 import java.time.Year
 
@@ -221,10 +221,7 @@ private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifi
 private fun votesNumber(votes: Int): String {
   val locale = LocalConfiguration.current.locales[0]
   return remember(votes, locale) {
-    val whole = NumberFormat.getIntegerInstance(locale).format(votes)
-    if (whole.length <= WIDEST_WHOLE_VOTES) whole
-    else
-        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-            .format(votes)
+    val whole = votesText(votes, locale)
+    if (whole.length <= WIDEST_WHOLE_VOTES) whole else compactVotesText(votes, locale)
   }
 }

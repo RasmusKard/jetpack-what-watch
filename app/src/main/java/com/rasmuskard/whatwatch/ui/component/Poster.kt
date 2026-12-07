@@ -14,10 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawOutline
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -32,9 +28,6 @@ import com.rasmuskard.whatwatch.ui.theme.Spacing
 private const val POSTER_ASPECT_RATIO = 2f / 3f
 private val LogoHeight = 12.dp
 private val PlaceholderIconSize = 64.dp
-private val DashWidth = 2.dp
-private val DashLength = 4.dp
-private val DashGap = 2.dp
 
 /**
  * A title's poster at a 2:3 ratio, with TMDB's logo below it as the poster's source.
@@ -75,16 +68,7 @@ fun PosterSlot(@DrawableRes icon: Int, dashed: Boolean, modifier: Modifier = Mod
   val shape = MaterialTheme.shapes.medium
   val look =
       if (dashed) {
-        Modifier.drawBehind {
-          val width = DashWidth.toPx()
-          val dashes = floatArrayOf(DashLength.toPx(), DashGap.toPx())
-          val inside = shape.createOutline(size, layoutDirection, this)
-          drawOutline(
-              inside,
-              colors.borderVariant,
-              style = Stroke(width * 2, pathEffect = PathEffect.dashPathEffect(dashes)),
-          )
-        }
+        Modifier.dashedOutline(shape, colors.borderVariant, clippedToShape = true)
       } else {
         Modifier.background(colors.surfaceVariant, shape)
       }
