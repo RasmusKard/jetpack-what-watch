@@ -29,13 +29,15 @@ fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
   ScreenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(stringResource(R.string.specimen_button_above), onClick = {})
-      GenrePicker(
-          choices,
+      val matchCount =
           pluralStringResource(
               R.plurals.filters_match_count,
               SAMPLE_MATCH_COUNT,
               SAMPLE_MATCH_COUNT,
-          ),
+          )
+      GenrePicker(
+          choices,
+          { matchCount },
           onChoiceChange = { genre, choice -> choices = choices + (genre to choice) },
           onClear = { choices = emptyMap() },
           modifier = Modifier.focusRequester(focusRequester),

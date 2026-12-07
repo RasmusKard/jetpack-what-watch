@@ -479,7 +479,7 @@ class GenrePickerSpecimenTest {
       AppTheme {
         GenrePicker(
             choices,
-            matchCount = "",
+            matchCount = { "" },
             onChoiceChange = { _, _ -> },
             onClear = {},
             modifier,

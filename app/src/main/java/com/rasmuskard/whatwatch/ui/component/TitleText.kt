@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -85,12 +86,12 @@ internal fun titleNameStyle(name: String): TextStyle =
 
 @Composable
 private fun facts(title: Title): List<Fact> {
+  val locale = LocalConfiguration.current.locales[0]
   val votes =
-      CompactDecimalFormat.getInstance(
-              LocalConfiguration.current.locales[0],
-              CompactDecimalFormat.CompactStyle.SHORT,
-          )
-          .format(title.votes)
+      remember(title.votes, locale) {
+        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
+            .format(title.votes)
+      }
   val runtime = title.runtimeMinutes?.let { runtime(it) }
   return listOfNotNull(
       Fact(FactKind.Rating) { FactValue(stringResource(R.string.title_rating, title.rating)) },

@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -44,7 +46,7 @@ private val ClearIconSize = 22.dp
 @Composable
 fun GenrePicker(
     choices: Map<Genre, GenreChoice>,
-    matchCount: String,
+    matchCount: () -> String,
     onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
@@ -155,21 +157,25 @@ private fun GenreCount(@StringRes heading: Int, genres: List<Genre>, choice: Gen
 
 @Composable
 private fun spokenSelection(included: List<String>, excluded: List<String>): String {
-  val formatter = ListFormatter.getInstance()
-  val includedText = stringResource(R.string.genre_picker_included, formatter.format(included))
-  val excludedText = stringResource(R.string.genre_picker_excluded, formatter.format(excluded))
+  val locale = LocalConfiguration.current.locales[0]
+  val formatter = remember(locale) { ListFormatter.getInstance(locale) }
   return when {
     included.isEmpty() && excluded.isEmpty() -> stringResource(R.string.genre_picker_any)
-    excluded.isEmpty() -> includedText
-    included.isEmpty() -> excludedText
-    else -> stringResource(R.string.genre_picker_both, includedText, excludedText)
+    excluded.isEmpty() -> stringResource(R.string.genre_picker_included, formatter.format(included))
+    included.isEmpty() -> stringResource(R.string.genre_picker_excluded, formatter.format(excluded))
+    else ->
+        stringResource(
+            R.string.genre_picker_both,
+            stringResource(R.string.genre_picker_included, formatter.format(included)),
+            stringResource(R.string.genre_picker_excluded, formatter.format(excluded)),
+        )
   }
 }
 
 @Composable
 private fun GenreDialog(
     choices: Map<Genre, GenreChoice>,
-    matchCount: String,
+    matchCount: () -> String,
     onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
@@ -194,7 +200,7 @@ private fun GenreDialog(
 }
 
 @Composable
-private fun GenreDialogHeader(matchCount: String, onClear: () -> Unit, onDone: () -> Unit) {
+private fun GenreDialogHeader(matchCount: () -> String, onClear: () -> Unit, onDone: () -> Unit) {
   val colors = MaterialTheme.colorScheme
   Row(
       Modifier.fillMaxWidth(),
@@ -209,7 +215,7 @@ private fun GenreDialogHeader(matchCount: String, onClear: () -> Unit, onDone: (
             Modifier.alignByBaseline(),
         )
         Text(
-            matchCount,
+            matchCount(),
             Modifier.alignByBaseline(),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,

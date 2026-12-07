@@ -57,13 +57,14 @@ private val HalfWidth = 76.dp
 /**
  * Every filter as a window in one row, all as tall as the tallest: Movies and TV shows as the two
  * halves of Type, then Rating, Year, Votes and Genres as reels, then [roll] as the last window.
- * [filtersFocus] focuses Movies. The genre dialog shows [matchCount] in its heading.
+ * [filtersFocus] focuses Movies. The genre dialog shows [matchCount] in its heading. Each change
+ * calls [onFiltersChange] with how to change the filters.
  */
 @Composable
 internal fun FilterReels(
     filters: Filters,
-    matchCount: String,
-    onFiltersChange: (Filters) -> Unit,
+    matchCount: () -> String,
+    onFiltersChange: ((Filters) -> Filters) -> Unit,
     filtersFocus: FocusRequester,
     roll: @Composable RowScope.() -> Unit,
 ) {
@@ -85,8 +86,8 @@ internal fun FilterReels(
 @Composable
 private fun FilterWindows(
     filters: Filters,
-    matchCount: String,
-    onFiltersChange: (Filters) -> Unit,
+    matchCount: () -> String,
+    onFiltersChange: ((Filters) -> Filters) -> Unit,
     filtersFocus: FocusRequester,
     modifier: Modifier = Modifier,
 ) {
@@ -100,33 +101,38 @@ private fun FilterWindows(
             Int::toString,
         )
       }
+  val ratingLabel = stringResource(R.string.filters_rating)
+  val rating = remember(ratingLabel) { RangeFilter(ratingLabel, FilterIcon.Rating, RatingAxis) }
+  val yearLabel = stringResource(R.string.filters_year)
+  val year = remember(yearLabel, yearAxis) { RangeFilter(yearLabel, FilterIcon.Year, yearAxis) }
   Row(
       modifier.focusRequester(filtersFocus).focusGroup(),
       horizontalArrangement = Arrangement.spacedBy(Spacing.md),
   ) {
     val reel = Modifier.weight(1f).fillMaxHeight()
     Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-      KindHalf(TitleKinds.Movies, filters.kinds) { onFiltersChange(filters.copy(kinds = it)) }
-      KindHalf(TitleKinds.Shows, filters.kinds) { onFiltersChange(filters.copy(kinds = it)) }
+      val onKindsChange = { kinds: TitleKinds -> onFiltersChange { it.copy(kinds = kinds) } }
+      KindHalf(TitleKinds.Movies, filters.kinds, onKindsChange)
+      KindHalf(TitleKinds.Shows, filters.kinds, onKindsChange)
     }
     BoundsReel(
-        RangeFilter(stringResource(R.string.filters_rating), FilterIcon.Rating, RatingAxis),
+        rating,
         filters.ratingTenths,
-        onBoundsChange = { onFiltersChange(filters.copy(ratingTenths = it)) },
+        onBoundsChange = { bounds -> onFiltersChange { it.copy(ratingTenths = bounds) } },
         reel,
     )
     BoundsReel(
-        RangeFilter(stringResource(R.string.filters_year), FilterIcon.Year, yearAxis),
+        year,
         filters.years,
-        onBoundsChange = { onFiltersChange(filters.copy(years = it)) },
+        onBoundsChange = { bounds -> onFiltersChange { it.copy(years = bounds) } },
         reel,
     )
-    VotesReel(filters.minVotes, { onFiltersChange(filters.copy(minVotes = it)) }, reel)
+    VotesReel(filters.minVotes, { votes -> onFiltersChange { it.copy(minVotes = votes) } }, reel)
     GenrePicker(
         filters.genres,
         matchCount,
-        onChoiceChange = { genre, choice -> onFiltersChange(filters.withGenre(genre, choice)) },
-        onClear = { onFiltersChange(filters.copy(genres = emptyMap())) },
+        onChoiceChange = { genre, choice -> onFiltersChange { it.withGenre(genre, choice) } },
+        onClear = { onFiltersChange { it.copy(genres = emptyMap()) } },
         modifier = reel,
     )
   }
@@ -214,9 +220,11 @@ private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifi
 @Composable
 private fun votesNumber(votes: Int): String {
   val locale = LocalConfiguration.current.locales[0]
-  val whole = NumberFormat.getIntegerInstance(locale).format(votes)
-  return if (whole.length <= WIDEST_WHOLE_VOTES) whole
-  else
-      CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-          .format(votes)
+  return remember(votes, locale) {
+    val whole = NumberFormat.getIntegerInstance(locale).format(votes)
+    if (whole.length <= WIDEST_WHOLE_VOTES) whole
+    else
+        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
+            .format(votes)
+  }
 }
