@@ -220,9 +220,11 @@ private fun VotesReel(votes: Int, onVotesChange: (Int) -> Unit, modifier: Modifi
 @Composable
 private fun votesNumber(votes: Int): String {
   val locale = LocalConfiguration.current.locales[0]
-  val whole = NumberFormat.getIntegerInstance(locale).format(votes)
-  return if (whole.length <= WIDEST_WHOLE_VOTES) whole
-  else
-      CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-          .format(votes)
+  return remember(votes, locale) {
+    val whole = NumberFormat.getIntegerInstance(locale).format(votes)
+    if (whole.length <= WIDEST_WHOLE_VOTES) whole
+    else
+        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
+            .format(votes)
+  }
 }
