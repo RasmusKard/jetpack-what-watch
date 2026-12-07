@@ -2,6 +2,7 @@ package com.rasmuskard.whatwatch.ui.trailer
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants.PlayerState
@@ -19,7 +20,8 @@ enum class PlaybackStatus {
 /** What the trailer screen shows of the player: [second] and [duration] count seconds. */
 data class TrailerUiState(
     val status: PlaybackStatus = PlaybackStatus.Loading,
-    val second: Float = 0f,
+    /** Reads the playing position, which changes many times a second. */
+    val second: () -> Float = { 0f },
     val duration: Float = 0f,
     val tracks: List<SubtitleTrack> = emptyList(),
     /** The track shown, or null for no subtitles. */
@@ -29,7 +31,10 @@ data class TrailerUiState(
 /** Follows the player's events as a [TrailerUiState] and sends the viewer's commands to it. */
 @Stable
 internal class Playback : AbstractYouTubePlayerListener() {
-  var state by mutableStateOf(TrailerUiState())
+  var second by mutableFloatStateOf(0f)
+    private set
+
+  var state by mutableStateOf(TrailerUiState(second = { second }))
     private set
 
   private var player: YouTubePlayer? = null
@@ -56,7 +61,7 @@ internal class Playback : AbstractYouTubePlayerListener() {
   }
 
   override fun onCurrentSecond(youTubePlayer: YouTubePlayer, second: Float) {
-    state = state.copy(second = second)
+    this.second = second
   }
 
   override fun onVideoDuration(youTubePlayer: YouTubePlayer, duration: Float) {
@@ -72,14 +77,13 @@ internal class Playback : AbstractYouTubePlayerListener() {
   fun seekBy(seconds: Float) {
     val player = player ?: return
     val end = state.duration.takeIf { it > 0f } ?: Float.MAX_VALUE
-    val second = (state.second + seconds).coerceIn(0f, end)
-    state = state.copy(second = second)
+    second = (second + seconds).coerceIn(0f, end)
     player.seekTo(second)
   }
 
   fun watchAgain() {
     val player = player ?: return
-    state = state.copy(second = 0f)
+    second = 0f
     player.seekTo(0f)
     player.play()
   }

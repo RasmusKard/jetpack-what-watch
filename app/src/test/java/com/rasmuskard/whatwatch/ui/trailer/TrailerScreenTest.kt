@@ -34,7 +34,7 @@ class TrailerScreenTest {
   private val trailer =
       Trailer("https://www.youtube.com/watch?v=a", "The Shawshank Redemption", 1994)
   private val english = SubtitleTrack("en", "English")
-  private val playing = TrailerUiState(PlaybackStatus.Playing, second = 72f, duration = 151f)
+  private val playing = TrailerUiState(PlaybackStatus.Playing, second = { 72f }, duration = 151f)
   private val calls = mutableListOf<String>()
   private var state by mutableStateOf(playing)
 

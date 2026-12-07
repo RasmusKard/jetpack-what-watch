@@ -19,7 +19,7 @@ class PlaybackTest {
     repeat(3) { playback.seekBy(10f) }
 
     assertEquals(listOf("seekTo 135.0", "seekTo 145.0", "seekTo 151.0"), player.calls)
-    assertEquals(151f, playback.state.second)
+    assertEquals(151f, playback.second)
   }
 
   @Test
@@ -69,7 +69,7 @@ class PlaybackTest {
     playback.watchAgain()
 
     assertEquals(listOf("seekTo 0.0", "play"), player.calls)
-    assertEquals(0f, playback.state.second)
+    assertEquals(0f, playback.second)
   }
 
   @Test
