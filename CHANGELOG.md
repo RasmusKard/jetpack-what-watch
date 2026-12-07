@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.1](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.10.0...v0.10.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* Draw the TMDB logo correctly on Android 11 ([#149](https://github.com/RasmusKard/jetpack-what-watch/issues/149)) ([d8ebe70](https://github.com/RasmusKard/jetpack-what-watch/commit/d8ebe701bdce88db5e7c9aee68a12e6b3c7ad43d))
+
 ## [0.10.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.9.0...v0.10.0) (2026-12-06)
 
 
