@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -55,7 +55,7 @@ fun FiltersRoute(
   FiltersScreen(
       state = state,
       onFiltersChange = viewModel::update,
-      onRoll = remember(viewModel, onRoll) { { onRoll(viewModel.uiState.value.filters) } },
+      onRoll = { onRoll(viewModel.uiState.value.filters) },
       actions =
           remember(viewModel) {
             PanelActions(
@@ -80,7 +80,9 @@ fun FiltersScreen(
   val filters = state.filters
   val canRoll = state.matchCount != 0
   val matchCount = matchCountText(state.matchCount)
-  val currentMatchCount by rememberUpdatedState(matchCount)
+  val matchCountState = remember { mutableStateOf(matchCount) }
+  SideEffect { matchCountState.value = matchCount }
+  val currentMatchCount by matchCountState
   val rollFocus = remember { FocusRequester() }
   val filtersFocus = remember { FocusRequester() }
   val presetsFocus = remember { FocusRequester() }
@@ -122,7 +124,7 @@ fun FiltersScreen(
       }
       Text(matchCount, style = MaterialTheme.typography.titleMedium)
       Presets(
-          remember(filters, state.presets) { FiltersUiState(filters, state.presets) },
+          state,
           actions,
           onDeleteLast = { focusRoll = true },
           onReset = {

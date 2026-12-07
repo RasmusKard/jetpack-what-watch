@@ -272,6 +272,18 @@ class FiltersViewModelTest {
   }
 
   @Test
+  fun `changing away from the restored filters and back again saves the restored filters`() {
+    val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
+
+    viewModel.update(shows)
+    dispatcher.scheduler.advanceUntilIdle()
+    viewModel.update(Filters.Default)
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf(shows, Filters.Default), lastFilters.saved)
+  }
+
+  @Test
   fun `saves nothing at startup`() {
     val restored = InMemoryLastFiltersStore(Filters.Default.copy(kinds = TitleKinds.Shows))
 
