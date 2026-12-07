@@ -1,6 +1,5 @@
 package com.rasmuskard.whatwatch.ui.component
 
-import android.icu.text.CompactDecimalFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -87,11 +86,7 @@ internal fun titleNameStyle(name: String): TextStyle =
 @Composable
 private fun facts(title: Title): List<Fact> {
   val locale = LocalConfiguration.current.locales[0]
-  val votes =
-      remember(title.votes, locale) {
-        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-            .format(title.votes)
-      }
+  val votes = remember(title.votes, locale) { compactVotesText(title.votes, locale) }
   val runtime = title.runtimeMinutes?.let { runtime(it) }
   return listOfNotNull(
       Fact(FactKind.Rating) { FactValue(stringResource(R.string.title_rating, title.rating)) },

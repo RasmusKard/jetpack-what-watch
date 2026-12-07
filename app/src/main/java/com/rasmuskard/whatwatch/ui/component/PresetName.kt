@@ -1,8 +1,6 @@
 package com.rasmuskard.whatwatch.ui.component
 
 import android.content.res.Resources
-import android.icu.text.CompactDecimalFormat
-import android.icu.text.NumberFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,12 +99,7 @@ internal sealed interface NamePart {
 /** The parts of [filters]' name, most important first; empty when none differ. */
 internal fun presetNameParts(filters: Filters, resources: Resources): List<NamePart> {
   val default = Filters.Default
-  val compactVotes =
-      CompactDecimalFormat.getInstance(
-          resources.configuration.locales[0],
-          CompactDecimalFormat.CompactStyle.SHORT,
-      )
-  val wholeVotes = NumberFormat.getIntegerInstance(resources.configuration.locales[0])
+  val locale = resources.configuration.locales[0]
   val votes = filters.minVotes.takeIf { it > 0 }
   return listOfNotNull(
       resources.genreList(filters, GenreChoice.Included)?.let { NamePart.Words(it) },
@@ -134,12 +127,12 @@ internal fun presetNameParts(filters: Filters, resources: Resources): List<NameP
               FilterIcon.Votes,
               R.string.filters_votes,
               votes?.let {
-                resources.getString(R.string.preset_name_votes, compactVotes.format(it))
+                resources.getString(R.string.preset_name_votes, compactVotesText(it, locale))
               },
               R.string.preset_name_any_votes,
               spokenValue =
                   votes?.let {
-                    resources.getString(R.string.preset_name_votes, wholeVotes.format(it))
+                    resources.getString(R.string.preset_name_votes, votesText(it, locale))
                   },
           )
           .takeIf { filters.minVotes != default.minVotes },
