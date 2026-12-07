@@ -44,8 +44,6 @@ private const val SCRIM_ALPHA = 0.75f
 private val TitleIconSize = 22.dp
 
 class DialogOptions(
-    val properties: DialogProperties =
-        DialogProperties(usePlatformDefaultWidth = false, scrimAlpha = 0f),
     val contentSpacing: Dp = Spacing.md,
     val padding: PaddingValues = PaddingValues(Spacing.lg),
     val columnModifier: Modifier = Modifier,
@@ -69,6 +67,14 @@ enum class DialogPlacement(
       AppShapes.extraLarge.copy(topEnd = CornerSize(0), bottomEnd = CornerSize(0)),
       Modifier.fillMaxHeight(),
   ),
+  ;
+
+  internal val properties =
+      DialogProperties(
+          usePlatformDefaultWidth = false,
+          decorFitsSystemWindows = keepsToSafeArea,
+          scrimAlpha = 0f,
+      )
 }
 
 /**
@@ -126,7 +132,7 @@ fun AppDialog(
     content: @Composable ColumnScope.(initialFocus: FocusRequester) -> Unit,
 ) {
   val colors = MaterialTheme.colorScheme
-  Dialog(onDismissRequest = onClose, properties = options.properties) {
+  Dialog(onDismissRequest = onClose, properties = options.placement.properties) {
     Box(
         Modifier.fillMaxSize()
             .background(colors.scrim.copy(alpha = SCRIM_ALPHA))
