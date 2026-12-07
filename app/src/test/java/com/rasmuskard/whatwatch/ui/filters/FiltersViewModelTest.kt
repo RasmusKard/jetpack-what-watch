@@ -156,13 +156,8 @@ class FiltersViewModelTest {
   @Test
   fun `quick filter changes send one request, for the last filters`() {
     repository.respondCount(ApiResult.Success(42))
-    val steps = (1..4).map { Filters.Default.copy(minVotes = it * 1_000) }
 
-    steps.forEach {
-      viewModel.update(it)
-      dispatcher.scheduler.advanceTimeBy(100)
-      dispatcher.scheduler.runCurrent()
-    }
+    val steps = changeFiltersQuickly()
     assertEquals(emptyList<Filters>(), repository.countRequests)
     dispatcher.scheduler.advanceUntilIdle()
 
@@ -242,13 +237,7 @@ class FiltersViewModelTest {
 
   @Test
   fun `quick filter changes are saved once, as the last filters, after the changes pause`() {
-    val steps = (1..4).map { Filters.Default.copy(minVotes = it * 1_000) }
-
-    steps.forEach {
-      viewModel.update(it)
-      dispatcher.scheduler.advanceTimeBy(100)
-      dispatcher.scheduler.runCurrent()
-    }
+    val steps = changeFiltersQuickly()
     assertEquals(emptyList<Filters>(), lastFilters.saved)
     dispatcher.scheduler.advanceUntilIdle()
 
@@ -307,5 +296,15 @@ class FiltersViewModelTest {
     dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(AvailableUpdate(release), withUpdate.uiState.value.update)
+  }
+
+  private fun changeFiltersQuickly(): List<Filters> {
+    val steps = (1..4).map { Filters.Default.copy(minVotes = it * 1_000) }
+    steps.forEach {
+      viewModel.update(it)
+      dispatcher.scheduler.advanceTimeBy(100)
+      dispatcher.scheduler.runCurrent()
+    }
+    return steps
   }
 }
