@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -124,10 +125,12 @@ private fun SeekBar(state: TrailerUiState, actions: TrailerActions) {
   LaunchedEffect(Unit) { focusRequester.requestFocus() }
   var focused by remember { mutableStateOf(false) }
   val colors = MaterialTheme.colorScheme
-  val position = clock(state.second)
+  val position by remember(state.second) { derivedStateOf { clock(state.second()) } }
   val length = clock(state.duration)
   val description = stringResource(R.string.trailer_position, position, length)
-  val played = if (state.duration > 0f) (state.second / state.duration).coerceIn(0f, 1f) else 0f
+  val played = {
+    if (state.duration > 0f) (state.second() / state.duration).coerceIn(0f, 1f) else 0f
+  }
   Row(
       horizontalArrangement = Arrangement.spacedBy(Spacing.md),
       verticalAlignment = Alignment.CenterVertically,
@@ -147,7 +150,7 @@ private fun SeekBar(state: TrailerUiState, actions: TrailerActions) {
     ) {
       Box(Modifier.fillMaxWidth().height(TrackHeight).background(colors.borderVariant, CircleShape))
       Box(
-          Modifier.fillMaxWidth(played)
+          Modifier.fillWidthTo(played)
               .height(TrackHeight)
               .background(colors.onSurface, CircleShape),
       )
@@ -175,11 +178,18 @@ private fun barKey(key: Key, actions: TrailerActions): Boolean {
   return true
 }
 
+/** Sizes the element to [fraction] of the width its parent gives it. */
+private fun Modifier.fillWidthTo(fraction: () -> Float) = layout { measurable, constraints ->
+  val width = (constraints.maxWidth * fraction()).roundToInt()
+  val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+  layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+}
+
 /** Places the element's centre at [fraction] of the width its parent gives it. */
-private fun Modifier.centredAt(fraction: Float) = layout { measurable, constraints ->
+private fun Modifier.centredAt(fraction: () -> Float) = layout { measurable, constraints ->
   val placeable = measurable.measure(constraints.copy(minWidth = 0))
   layout(constraints.maxWidth, placeable.height) {
-    placeable.place((constraints.maxWidth * fraction).roundToInt() - placeable.width / 2, 0)
+    placeable.place((constraints.maxWidth * fraction()).roundToInt() - placeable.width / 2, 0)
   }
 }
 
