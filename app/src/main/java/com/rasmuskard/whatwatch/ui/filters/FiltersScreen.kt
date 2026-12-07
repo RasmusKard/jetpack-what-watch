@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -54,7 +55,7 @@ fun FiltersRoute(
   FiltersScreen(
       state = state,
       onFiltersChange = viewModel::update,
-      onRoll = { onRoll(state.filters) },
+      onRoll = remember(viewModel, onRoll) { { onRoll(viewModel.uiState.value.filters) } },
       actions =
           remember(viewModel) {
             PanelActions(
@@ -71,7 +72,7 @@ fun FiltersRoute(
 @Composable
 fun FiltersScreen(
     state: FiltersUiState,
-    onFiltersChange: (Filters) -> Unit,
+    onFiltersChange: ((Filters) -> Filters) -> Unit,
     onRoll: () -> Unit,
     actions: PanelActions,
     modifier: Modifier = Modifier,
@@ -79,11 +80,13 @@ fun FiltersScreen(
   val filters = state.filters
   val canRoll = state.matchCount != 0
   val matchCount = matchCountText(state.matchCount)
+  val currentMatchCount by rememberUpdatedState(matchCount)
   val rollFocus = remember { FocusRequester() }
   val filtersFocus = remember { FocusRequester() }
   val presetsFocus = remember { FocusRequester() }
   val updateFocus = remember { FocusRequester() }
-  val updating = state.update?.install == InstallState.InProgress
+  val update = state.update
+  val updating = update?.install == InstallState.InProgress
   var focusRoll by remember { mutableStateOf(true) }
   var rollHeldFocus by remember { mutableStateOf(false) }
   fun focusStart() = if (canRoll) rollFocus.requestFocus() else presetsFocus.requestFocus()
@@ -105,13 +108,13 @@ fun FiltersScreen(
         Modifier.padding(start = ContentInset, top = Spacing.md, end = ContentInset),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-      FiltersHeader(state.update, updateFocus, actions.onInstallUpdate)
-      FilterReels(filters, matchCount, onFiltersChange, filtersFocus) {
+      FiltersHeader(update, updateFocus, actions.onInstallUpdate)
+      FilterReels(filters, { currentMatchCount }, onFiltersChange, filtersFocus) {
         Roll(
             onRoll,
             canRoll,
             Modifier.focusRequester(rollFocus)
-                .focusProperties { if (state.update != null && !updating) up = updateFocus }
+                .focusProperties { if (update != null && !updating) up = updateFocus }
                 .onFocusChanged {
                   if (it.hasFocus) rollHeldFocus = true else if (canRoll) rollHeldFocus = false
                 },
@@ -119,12 +122,12 @@ fun FiltersScreen(
       }
       Text(matchCount, style = MaterialTheme.typography.titleMedium)
       Presets(
-          state,
+          remember(filters, state.presets) { FiltersUiState(filters, state.presets) },
           actions,
           onDeleteLast = { focusRoll = true },
           onReset = {
             focusRoll = true
-            onFiltersChange(Filters.Default)
+            onFiltersChange { Filters.Default }
           },
           Modifier.focusRequester(presetsFocus),
       )

@@ -44,7 +44,7 @@ private val ClearIconSize = 22.dp
 @Composable
 fun GenrePicker(
     choices: Map<Genre, GenreChoice>,
-    matchCount: String,
+    matchCount: () -> String,
     onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
@@ -169,7 +169,7 @@ private fun spokenSelection(included: List<String>, excluded: List<String>): Str
 @Composable
 private fun GenreDialog(
     choices: Map<Genre, GenreChoice>,
-    matchCount: String,
+    matchCount: () -> String,
     onChoiceChange: (genre: Genre, choice: GenreChoice) -> Unit,
     onClear: () -> Unit,
     onClose: () -> Unit,
@@ -194,7 +194,7 @@ private fun GenreDialog(
 }
 
 @Composable
-private fun GenreDialogHeader(matchCount: String, onClear: () -> Unit, onDone: () -> Unit) {
+private fun GenreDialogHeader(matchCount: () -> String, onClear: () -> Unit, onDone: () -> Unit) {
   val colors = MaterialTheme.colorScheme
   Row(
       Modifier.fillMaxWidth(),
@@ -209,7 +209,7 @@ private fun GenreDialogHeader(matchCount: String, onClear: () -> Unit, onDone: (
             Modifier.alignByBaseline(),
         )
         Text(
-            matchCount,
+            matchCount(),
             Modifier.alignByBaseline(),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,

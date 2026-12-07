@@ -81,8 +81,12 @@ constructor(
     }
   }
 
-  fun update(filters: Filters) {
+  fun update(filters: Filters) = update { filters }
+
+  /** Applies [change] to the current filters; the count becomes unknown if they change. */
+  fun update(change: (Filters) -> Filters) {
     state.update {
+      val filters = change(it.filters)
       if (it.filters == filters) it else it.copy(filters = filters, matchCount = null)
     }
   }
