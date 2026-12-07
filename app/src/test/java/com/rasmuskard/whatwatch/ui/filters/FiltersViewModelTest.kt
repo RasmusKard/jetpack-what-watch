@@ -1,5 +1,9 @@
 package com.rasmuskard.whatwatch.ui.filters
 
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.MainDispatcherRule
 import com.rasmuskard.whatwatch.data.ApiError
@@ -201,6 +205,7 @@ class FiltersViewModelTest {
   fun `after a restart the filters are as the viewer left them`() {
     val left = Filters.Default.copy(kinds = TitleKinds.Shows, minVotes = 50_000)
     viewModel.update(left)
+    dispatcher.scheduler.advanceUntilIdle()
 
     val restarted = FiltersViewModel(store, repository, lastFilters, testAppUpdater())
 
@@ -214,6 +219,7 @@ class FiltersViewModelTest {
     viewModel.update(Filters.Default)
 
     viewModel.loadPreset(viewModel.uiState.value.presets.single())
+    dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(
         Filters.Default.copy(kinds = TitleKinds.Shows),
@@ -224,12 +230,55 @@ class FiltersViewModelTest {
   @Test
   fun `after a restart reset filters is the defaults`() {
     viewModel.update(Filters.Default.copy(minVotes = 50_000))
+    dispatcher.scheduler.advanceUntilIdle()
     viewModel.update(Filters.Default)
+    dispatcher.scheduler.advanceUntilIdle()
 
     assertEquals(
         Filters.Default,
         FiltersViewModel(store, repository, lastFilters, testAppUpdater()).uiState.value.filters,
     )
+  }
+
+  @Test
+  fun `quick filter changes are saved once, as the last filters, after the changes pause`() {
+    val steps = (1..4).map { Filters.Default.copy(minVotes = it * 1_000) }
+
+    steps.forEach {
+      viewModel.update(it)
+      dispatcher.scheduler.advanceTimeBy(100)
+      dispatcher.scheduler.runCurrent()
+    }
+    assertEquals(emptyList<Filters>(), lastFilters.saved)
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(listOf(steps.last()), lastFilters.saved)
+  }
+
+  @Test
+  fun `a change still waiting for the pause is saved when the screen is closed`() {
+    val owner = ViewModelStore()
+    val factory = viewModelFactory {
+      initializer { FiltersViewModel(store, repository, lastFilters, testAppUpdater()) }
+    }
+    val closing = ViewModelProvider(owner, factory)[FiltersViewModel::class.java]
+    val shows = Filters.Default.copy(kinds = TitleKinds.Shows)
+
+    closing.update(shows)
+    dispatcher.scheduler.runCurrent()
+    owner.clear()
+
+    assertEquals(listOf(shows), lastFilters.saved)
+  }
+
+  @Test
+  fun `saves nothing at startup`() {
+    val restored = InMemoryLastFiltersStore(Filters.Default.copy(kinds = TitleKinds.Shows))
+
+    FiltersViewModel(store, repository, restored, testAppUpdater())
+    dispatcher.scheduler.advanceUntilIdle()
+
+    assertEquals(emptyList<Filters>(), restored.saved + lastFilters.saved)
   }
 
   @Test

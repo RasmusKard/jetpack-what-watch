@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -46,14 +47,11 @@ constructor(
     private val lastFiltersStore: LastFiltersStore,
     private val updater: AppUpdater,
 ) : ViewModel() {
+  private val restored = lastFiltersStore.filters() ?: Filters.Default
   private val state =
-      MutableStateFlow(
-          FiltersUiState(
-              filters = lastFiltersStore.filters() ?: Filters.Default,
-              presets = presetStore.presets(),
-          ),
-      )
+      MutableStateFlow(FiltersUiState(filters = restored, presets = presetStore.presets()))
   val uiState: StateFlow<FiltersUiState> = state.asStateFlow()
+  private var unsaved: Filters? = null
 
   init {
     viewModelScope.launch {
@@ -64,15 +62,26 @@ constructor(
           .map { it.filters }
           .distinctUntilChanged()
           .collectLatest { filters ->
-            delay(MATCH_COUNT_DEBOUNCE_MILLIS)
+            delay(FILTERS_DEBOUNCE_MILLIS)
             val count = titles.matchCount(filters).getOrNull()
             state.update { if (it.filters == filters) it.copy(matchCount = count) else it }
+          }
+    }
+    viewModelScope.launch {
+      state
+          .map { it.filters }
+          .distinctUntilChanged()
+          .dropWhile { it == restored }
+          .collectLatest { filters ->
+            unsaved = filters
+            delay(FILTERS_DEBOUNCE_MILLIS)
+            lastFiltersStore.save(filters)
+            unsaved = null
           }
     }
   }
 
   fun update(filters: Filters) {
-    lastFiltersStore.save(filters)
     state.update {
       if (it.filters == filters) it else it.copy(filters = filters, matchCount = null)
     }
@@ -92,6 +101,10 @@ constructor(
     val updated = presetStore.delete(preset.id)
     state.update { it.copy(presets = updated) }
   }
+
+  override fun onCleared() {
+    unsaved?.let(lastFiltersStore::save)
+  }
 }
 
-private const val MATCH_COUNT_DEBOUNCE_MILLIS = 300L
+private const val FILTERS_DEBOUNCE_MILLIS = 300L
