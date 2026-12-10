@@ -46,6 +46,8 @@ data class ResultUiState(
     val last: ResultPage.Status?,
     val index: Int,
     val upcomingPosterUrl: String?,
+    /** Titles added to the watchlist, kept in memory only, for now. */
+    val watchlist: Set<TitleId> = emptySet(),
 ) {
   val lastIndex: Int
     get() = if (last == null) shown.lastIndex else shown.size
@@ -91,11 +93,13 @@ constructor(
     roll()
   }
 
-  fun showPrevious() = step(-1)
+  /** Puts [id] on the watchlist, or takes it off when it is on. */
+  fun toggleWatchlist(id: TitleId) = state.update {
+    it.copy(watchlist = if (id in it.watchlist) it.watchlist - id else it.watchlist + id)
+  }
 
-  fun showNext() = step(1)
-
-  private fun step(by: Int) = state.update {
+  /** Moves [by] pages through the history, back when negative, staying within it. */
+  fun step(by: Int) = state.update {
     it.copy(index = (it.index + by).coerceIn(0, it.lastIndex))
   }
 

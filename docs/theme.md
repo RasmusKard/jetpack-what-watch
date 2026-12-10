@@ -51,6 +51,7 @@ Four more styles in `AppTextStyles` cover what has no slot above:
 | Apricot | `#F3B07C` | The Genres filter colour, through `FilterColors`, which also marks an included genre. |
 | Lilac, Gold, Leaf, Rose | `#C9A7F2`, `#F2C14E`, `#8CD67F`, `#F28BA8` | Filter colours only, through `FilterColors`. Rose is also the error colour. |
 | Black | `#000000` | The scrim behind a dialog, at 75 %. |
+| PlexGold | `#EBAF00` | Plex's brand gold, for the Plex mark only. |
 
 `FilterColors` gives each filter its colour, for its icon and, while the filter narrows the roll, its value, both on its reel and in the dialog that edits it: Type Lilac, Rating Gold, Year Leaf, Votes Rose, Genres Apricot. Colour never carries a filter's state alone: a narrowing filter also has a solid outline.
 
@@ -100,6 +101,8 @@ One focus look everywhere, from `FocusLook.kt`: the focused element grows to 1.0
 | `Destructive` | No fill, 2 dp Rose outline, Rose text | An action that throws choices away, such as Delete preset. |
 
 A disabled button has a Plum fill at 40 % and Linen text at 50 % over that fill, no outline, and cannot take focus. A saved preset is an `Outline` button, filled Plum while it holds the current filters. Buttons pad their text by `lg` on each side.
+
+`RoundIconButton` is an `Outline` button 48 dp round that shows only its icon, for actions an icon names well: the result screen's trailer, Plex, watchlist and don't-suggest buttons. The line under the buttons names the one that has focus. The Plex mark keeps its PlexGold.
 
 ## Reels
 

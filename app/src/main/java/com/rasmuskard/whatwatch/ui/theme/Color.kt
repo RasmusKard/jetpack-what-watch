@@ -18,6 +18,7 @@ object Palette {
   val Leaf = Color(color = 0xFF8CD67F)
   val Rose = Color(color = 0xFFF28BA8)
   val Black = Color(color = 0xFF000000)
+  val PlexGold = Color(color = 0xFFEBAF00)
 }
 
 object FilterColors {

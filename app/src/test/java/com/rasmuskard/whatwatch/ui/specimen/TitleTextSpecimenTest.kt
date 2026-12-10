@@ -45,7 +45,10 @@ class TitleTextSpecimenTest {
 
     val spoken = eachSample { sample ->
       readSpoken().filterNot {
-        it == "Poster of ${sample.lines[1]}" || it == "Poster from TMDB" || it.startsWith("Press ")
+        it == "Poster of ${sample.lines[1]}" ||
+            it == "Poster from TMDB" ||
+            it.startsWith("Press ") ||
+            it in BUTTONS
       }
     }
     assertEquals(SAMPLES.map { it.spoken }, spoken)
@@ -142,7 +145,14 @@ class TitleTextSpecimenTest {
 
   private companion object {
     val HAS_TEXT = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
-    val BUTTONS = setOf("Roll again", "Watch trailer", "Open in Plex")
+    val BUTTONS =
+        setOf(
+            "Roll again",
+            "Watch trailer",
+            "Open in Plex",
+            "Add to watchlist",
+            "Don't suggest again",
+        )
 
     fun facts(rating: String, year: String, runtime: String, votes: String) =
         arrayOf("Rating", rating, "Year", year, "Runtime", runtime, "Votes", votes)

@@ -35,6 +35,8 @@ fun TitleTextSpecimen(modifier: Modifier = Modifier) {
               onNext = { index = (index + 1).coerceAtMost(pages.lastIndex) },
               onOpenLink = { _, _, _ -> },
               onChangeFilters = {},
+              onToggleWatchlist = {},
+              onDontSuggest = {},
           ),
       modifier = modifier,
   )

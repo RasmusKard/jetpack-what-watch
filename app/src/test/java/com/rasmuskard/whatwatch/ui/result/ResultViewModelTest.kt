@@ -178,7 +178,7 @@ class ResultViewModelTest {
         ResultPage.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
         viewModel.uiState.value.page,
     )
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(
         ResultPage.Showing(fakeTitle(1), late, trailerUrl = null),
         viewModel.uiState.value.page,
@@ -256,7 +256,7 @@ class ResultViewModelTest {
         viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1"), TitleId("tt2")), repository.trailerRequests)
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(
         ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
         viewModel.uiState.value.page,
@@ -286,8 +286,8 @@ class ResultViewModelTest {
     viewModel.rollAgain()
     viewModel.rollAgain()
 
-    val back = List(3) { viewModel.showPrevious().let { shownTitle(viewModel) } }
-    val forward = List(3) { viewModel.showNext().let { shownTitle(viewModel) } }
+    val back = List(3) { viewModel.step(-1).let { shownTitle(viewModel) } }
+    val forward = List(3) { viewModel.step(1).let { shownTitle(viewModel) } }
 
     assertEquals(listOf("tt1", "tt0", "tt0").map(::TitleId), back)
     assertEquals(listOf("tt1", "tt2", "tt2").map(::TitleId), forward)
@@ -303,7 +303,7 @@ class ResultViewModelTest {
     viewModel.rollAgain()
     assertEquals(true to false, ends())
 
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(false to true, ends())
   }
 
@@ -311,14 +311,14 @@ class ResultViewModelTest {
   fun `roll again after stepping back adds the new title at the end and shows it`() {
     val viewModel = viewModelWithBatch(3)
     viewModel.rollAgain()
-    viewModel.showPrevious()
+    viewModel.step(-1)
 
     viewModel.rollAgain()
 
     assertEquals(TitleId("tt2"), shownTitle(viewModel))
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(TitleId("tt0"), shownTitle(viewModel))
   }
 
@@ -348,13 +348,13 @@ class ResultViewModelTest {
     repository.respond(ApiResult.Failure(ApiError.Unreachable))
     assertEquals(ResultPage.Failed(ApiError.Unreachable), viewModel.uiState.value.page)
 
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(TitleId("tt0"), shownTitle(viewModel))
 
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
     viewModel.rollAgain()
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
-    viewModel.showPrevious()
+    viewModel.step(-1)
     assertEquals(TitleId("tt0"), shownTitle(viewModel))
     assertEquals(false, viewModel.uiState.value.hasPrevious)
   }
@@ -363,12 +363,12 @@ class ResultViewModelTest {
   fun `a roll that lands while stepped back leaves the earlier title on screen`() {
     val viewModel = viewModelWithBatch(1)
     viewModel.rollAgain()
-    viewModel.showPrevious()
+    viewModel.step(-1)
 
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA))))
 
     assertEquals(TitleId("tt0"), shownTitle(viewModel))
-    viewModel.showNext()
+    viewModel.step(1)
     assertEquals(TitleId("tt1"), shownTitle(viewModel))
   }
 
@@ -376,7 +376,7 @@ class ResultViewModelTest {
   fun `roll again while stepped back during a roll shows that roll without starting another`() {
     val viewModel = viewModelWithBatch(1)
     viewModel.rollAgain()
-    viewModel.showPrevious()
+    viewModel.step(-1)
 
     viewModel.rollAgain()
     assertEquals(ResultPage.Loading, viewModel.uiState.value.page)
