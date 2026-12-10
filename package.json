@@ -6,7 +6,8 @@
     "check": "tsc && node --test 'scripts/**/*.test.ts' '.claude/skills/*/scripts/*.test.ts'",
     "start": "node scripts/device/start.ts",
     "demo": "node scripts/demo/record.ts",
-    "screenshots": "node scripts/screenshots/diff.ts"
+    "screenshots": "node scripts/screenshots/diff.ts",
+    "explore": "node .claude/skills/explore-variants/scripts/explore.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
