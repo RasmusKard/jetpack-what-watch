@@ -1,6 +1,7 @@
 ---
 name: explore-variants
-description: Explore several distinct looks for a component or screen region in Compose and compare them as contact sheets of real renders, without changing the shipped UI. Use when asked to explore, try out or compare design options, variants or directions for a button, chip, card, panel or screen in this app, before one is picked.
+description: Explore several distinct looks for a component or screen region in Compose and compare them as contact sheets of real renders, without changing the shipped UI. Run as /explore-variants <the part to explore>.
+disable-model-invocation: true
 ---
 
 # Explore variants
