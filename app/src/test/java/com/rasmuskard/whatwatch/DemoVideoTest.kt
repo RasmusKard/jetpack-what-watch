@@ -1,12 +1,10 @@
 package com.rasmuskard.whatwatch
 
-import android.graphics.BitmapFactory
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import coil3.asImage
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoboVideoOptions
 import com.github.takahirom.roborazzi.RoboVideoRecorderScope
@@ -36,7 +34,6 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import dagger.hilt.android.testing.UninstallModules
-import java.net.URI
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
@@ -56,7 +53,7 @@ import org.robolectric.annotation.GraphicsMode
 class DemoVideoTest {
   @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
 
-  @get:Rule(order = 1) val imageLoaderRule = FakeImageLoaderRule(image = ::poster)
+  @get:Rule(order = 1) val imageLoaderRule = FakeImageLoaderRule(image = ::posterImage)
 
   @get:Rule(order = 2)
   val composeTestRule =
@@ -108,7 +105,7 @@ class DemoVideoTest {
     @BeforeClass
     @JvmStatic
     fun requireDemoFlag() {
-      assumeTrue("Runs only with -Pdemo", System.getProperty("roborazzi.test.record").toBoolean())
+      assumeTrue("Runs only with -Pdemo", System.getProperty("demo").toBoolean())
     }
   }
 }
@@ -121,11 +118,6 @@ private const val READ_MILLIS = 1_500L
 private const val HOLD_MILLIS = 940L
 private const val TRAILER_URL = "https://www.youtube.com/watch?v=demo"
 
-private fun poster(data: Any) =
-    checkNotNull(DemoVideoTest::class.java.getResourceAsStream(URI(data.toString()).path)).use {
-      BitmapFactory.decodeStream(it).asImage()
-    }
-
 private val savedFilters =
     Filters.Default.copy(
         kinds = TitleKinds.Movies,
@@ -134,7 +126,7 @@ private val savedFilters =
         genres = mapOf(Genre.Comedy to GenreChoice.Included),
     )
 
-private val demoTitles =
+internal val demoTitles =
     listOf(
         fakeTitle(1, "The General", plexUrl = "https://watch.plex.tv/movie/the-general")
             .copy(
