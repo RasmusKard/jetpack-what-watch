@@ -10,7 +10,7 @@ Build a few looks for one part of the UI, render each in its states on Robolectr
 
 ## 1. Plan
 
-- Name the part being explored and the states that matter for it: rest, each control focused, pressed, disabled, selected, with long text, in Estonian. Pressed, disabled and Estonian only where they apply.
+- Name the part being explored and the states that matter for it beyond what the harness walks (rest, each control focused, both languages): pressed, disabled, selected or long text, where they apply.
 - Pick three or four variants that differ on a real axis, such as shape and weight, fill versus outline, icon use, layout or placement. Four tints of one shape are one variant. Default to four when the user names no number.
 - For each variant, write the token plan the `tv-design-rules` skill asks for (DD2) and check it against `references/design-direction.md` there. Only colours in `Palette` and the styles in `ui/theme`; a variant that needs a new token says so, and why.
 - Every variant keeps the one focus look from `FocusLook.kt`, the safe area, 3:1 on every part that shows state, and the strings in `strings.xml`.
@@ -26,24 +26,27 @@ Show the plan and go on unless the user asked to review it first.
 
 ## 3. Render
 
-Write `<Part>ExploreTest.kt` beside the variants: one test per variant, set up as the `compose-tv` skill's screen tests (T1, T2), that steps through the states and collects each frame.
+Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one test per variant that calls `explore`. The harness (`ExploreHarness`, `explore`, `Variant`, `exploredPart`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`; its doc comments give the details. In the example, `ExplorePage` and `IconDots` stand for the exploration's own composables: the screen around the part, and one variant.
 
 ```kotlin
-// ResultScreen with a `buttons` slot added as the seam above
-@Test
-fun `variant A`() {
-  composeTestRule.setContent { AppTheme { ResultScreen(state, actions, buttons = { VariantA(it) }) } }
-  val sheet = ContactSheet()
-  sheet.add("Roll again focused", composeTestRule.screenPixels())
-  composeTestRule.pressRemote(Key.DirectionRight)
-  sheet.add("Watch trailer focused", composeTestRule.screenPixels())
-  sheet.writeTo(File("build/outputs/explore/result-buttons-a.png"))
+class ResultButtonsExploreTest : ExploreHarness() {
+  @Test
+  fun `A icon dots`() =
+      composeTestRule.explore(
+          Variant("result-buttons-a", "A. Icon dots", "Roll keeps its label; the rest are round icons."),
+          // The walk ends on the last control; step back to the watchlist toggle and turn it on.
+          extra = { press(Key.DirectionLeft); press(Key.DirectionCenter); shot("Watchlist added") },
+      ) {
+        ExplorePage { IconDots() } // IconDots marks its row with Modifier.exploredPart()
+      }
 }
 ```
 
-`ContactSheet` and `screenPixels()` are in the unit test sources under `ui/`. Run the tests with `./gradlew :app:testDebugUnitTest --tests '*ExploreTest'`; the sheets land in `app/build/outputs/explore/`. Read every sheet before showing it: a missing focus ring or clipped text is a bug in the variant, not a finding.
+- `explore` renders the content in English, then in Estonian. In each language it shoots the start, presses Right and shoots each control as it takes focus, then runs `extra` for the states a walk does not reach, such as a toggle turned on.
+- Mark the part with `Modifier.exploredPart()`. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area. A failed check is a bug in the variant: fix it and render again.
+- Variants keep their state in composition and take their text from `stringResource`. Text that is not in `strings.xml` yet comes from `localized(en, et)`.
 
-Then write `app/build/outputs/explore/variants.json`, naming each sheet with its variant's name and one line on what it tries, and run `node .claude/skills/explore-variants/scripts/gallery.ts app/build/outputs/explore`. It writes `index.html` there: every sheet on one page, embedded so the file can be sent on its own. Its usage text gives the JSON's shape.
+Render with `npm run -s explore -- <Part>ExploreTest "<title>"`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path and one strip per variant, or one line per failing test. A strip is the part alone, at full size, in every state and both languages. Read every strip before showing the variants; the sheets with the whole screen are for the reviewer.
 
 ## 4. Review and hand over
 

@@ -36,6 +36,29 @@ class ContactSheetTest {
   }
 
   @Test
+  fun `lays shots out at the cell size it is given`() {
+    val sheet = ContactSheet(columns = 2, cellWidth = 300, cellHeight = 100)
+    sheet.add("Left", solid(Color.RED, width = 300, height = 100))
+    sheet.add("Right", solid(Color.GREEN, width = 300, height = 100))
+
+    val png = BitmapFactory.decodeFile(sheet.writeTo(File(folder.root, "strip.png")).path)
+
+    assertEquals(2 * 300 + 3 * 32, png.width)
+    assertEquals(48 + 100 + 2 * 32, png.height)
+    assertEquals(Color.GREEN, png.getPixel(32 + 300 + 32 + 150, 32 + 48 + 50))
+  }
+
+  @Test
+  fun `refuses a shot that is not the cell size`() {
+    val error =
+        assertThrows(IllegalArgumentException::class.java) {
+          ContactSheet(cellWidth = 300, cellHeight = 100).add("Strip", solid(Color.RED))
+        }
+
+    assertTrue(error.message.orEmpty().startsWith("\"Strip\" is 1920x1080 px"))
+  }
+
+  @Test
   fun `refuses a shot that is not the whole TV screen`() {
     val error =
         assertThrows(IllegalArgumentException::class.java) {

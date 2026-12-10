@@ -11,17 +11,21 @@ import java.io.File
 /**
  * Lays labelled screenshots out as one PNG grid, [columns] wide, each shot at full size under its
  * label, so variants and their states can be compared side by side. Shots are copied when added.
- * Every shot is the whole 960 by 540 dp TV screen at 2 px per dp, so all sheets share one scale.
+ * Every shot is [cellWidth] by [cellHeight] px; by default the whole 960 by 540 dp TV screen at 2
+ * px per dp, so all whole-screen sheets share one scale.
  */
-internal class ContactSheet(private val columns: Int = 2) {
+internal class ContactSheet(
+    private val columns: Int = 2,
+    private val cellWidth: Int = SHOT_WIDTH,
+    private val cellHeight: Int = SHOT_HEIGHT,
+) {
   private val shots = mutableListOf<Pair<String, Bitmap>>()
 
-  /** Throws unless [shot] is [SHOT_WIDTH] by [SHOT_HEIGHT] px, as [screenPixels] draws it. */
+  /** Throws unless [shot] is [cellWidth] by [cellHeight] px. */
   fun add(label: String, shot: Bitmap) {
-    require(shot.width == SHOT_WIDTH && shot.height == SHOT_HEIGHT) {
-      "\"$label\" is ${shot.width}x${shot.height} px; a sheet takes whole-screen shots of " +
-          "${SHOT_WIDTH}x$SHOT_HEIGHT px, as screenPixels() draws them with the display in " +
-          "robolectric.properties"
+    require(shot.width == cellWidth && shot.height == cellHeight) {
+      "\"$label\" is ${shot.width}x${shot.height} px; this sheet takes shots of " +
+          "${cellWidth}x$cellHeight px"
     }
     shots += label to shot.copy(Bitmap.Config.ARGB_8888, false)
   }
@@ -29,8 +33,6 @@ internal class ContactSheet(private val columns: Int = 2) {
   /** Writes the grid to [file], creating its folders, and returns [file]. */
   fun writeTo(file: File): File {
     check(shots.isNotEmpty()) { "no shots to lay out" }
-    val cellWidth = SHOT_WIDTH
-    val cellHeight = SHOT_HEIGHT
     val rows = (shots.size + columns - 1) / columns
     val sheet =
         Bitmap.createBitmap(
