@@ -10,9 +10,10 @@ import java.io.File
 
 /**
  * Lays labelled screenshots out as one PNG grid, [columns] wide, each shot at full size under its
- * label, so variants and their states can be compared side by side. Shots are copied when added.
- * Every shot is [cellWidth] by [cellHeight] px; by default the whole 960 by 540 dp TV screen at 2
- * px per dp, so all whole-screen sheets share one scale.
+ * label, so variants and their states can be compared side by side. A ruler runs down the middle of
+ * each gap between columns and across each gap between rows. Shots are copied when added. Every
+ * shot is [cellWidth] by [cellHeight] px; by default the whole 960 by 540 dp TV screen at 2 px per
+ * dp, so all whole-screen sheets share one scale.
  */
 internal class ContactSheet(
     private val columns: Int = 2,
@@ -42,6 +43,15 @@ internal class ContactSheet(
         )
     val canvas = Canvas(sheet)
     canvas.drawColor(Palette.Aubergine.toArgb())
+    val ruler = Paint().apply { color = Palette.Dusk.toArgb() }
+    for (column in 1 until columns) {
+      val x = column * (cellWidth + GAP) + GAP / 2f
+      canvas.drawRect(x - RULER / 2f, 0f, x + RULER / 2f, sheet.height.toFloat(), ruler)
+    }
+    for (row in 1 until rows) {
+      val y = row * (LABEL + cellHeight + GAP) + GAP / 2f
+      canvas.drawRect(0f, y - RULER / 2f, sheet.width.toFloat(), y + RULER / 2f, ruler)
+    }
     val text =
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
           color = Palette.Linen.toArgb()
@@ -65,6 +75,7 @@ internal class ContactSheet(
 
     private const val GAP = 32
     private const val LABEL = 48
+    private const val RULER = 4
     private const val TEXT_SIZE = 32f
   }
 }
