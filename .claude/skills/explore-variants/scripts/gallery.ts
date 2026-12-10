@@ -43,18 +43,33 @@ export interface Manifest {
   variants: Variant[];
 }
 
-/** Fills `template`'s {{title}}, {{nav}} and {{variants}}, embedding each sheet that `readSheet` returns as a PNG data URL. */
+/**
+ * Fills `template`'s {{title}}, {{nav}} and {{variants}}, embedding each sheet that `readSheet` returns as a PNG data URL.
+ * Throws when a sheet is not a PNG or the sheets differ in width, since the page shows them all at one scale.
+ */
 export function renderGallery(template: string, manifest: Manifest, readSheet: (sheet: string) => Buffer): string {
+  const sheets = manifest.variants.map((v) => readSheet(v.sheet));
+  const widths = manifest.variants.map((v, i) => pngWidth(v.sheet, sheets[i]));
+  if (new Set(widths).size > 1) {
+    const each = manifest.variants.map((v, i) => `${v.sheet} is ${widths[i]} px`).join(', ');
+    throw new Error(`sheets differ in width (${each}): render each with ContactSheet's default columns`);
+  }
   const nav = manifest.variants.map((v, i) => `<a href="#v${i}">${escapeText(v.name)}</a>`).join('');
   const variants = manifest.variants
     .map((v, i) => {
-      const src = `data:image/png;base64,${readSheet(v.sheet).toString('base64')}`;
+      const src = `data:image/png;base64,${sheets[i].toString('base64')}`;
       return `<section id="v${i}"><h2>${escapeText(v.name)}</h2><p>${escapeText(v.about)}</p>` +
         `<div class="frame"><img src="${src}" alt="${escapeAttribute(v.name)}"></div></section>`;
     })
     .join('\n');
   const fills: Record<string, string> = { title: escapeText(manifest.title), nav, variants };
   return template.replace(/\{\{(title|nav|variants)\}\}/g, (_, key: string) => fills[key]);
+}
+
+function pngWidth(sheet: string, png: Buffer): number {
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (png.length < 24 || !png.subarray(0, 8).equals(signature)) throw new Error(`${sheet} is not a PNG`);
+  return png.readUInt32BE(16);
 }
 
 /** Checks variants.json's shape; throws naming the first field that is wrong. */
