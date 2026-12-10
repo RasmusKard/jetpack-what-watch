@@ -43,10 +43,12 @@ fun `variant A`() {
 
 `ContactSheet` and `screenPixels()` are in the unit test sources under `ui/`. Run the tests with `./gradlew :app:testDebugUnitTest --tests '*ExploreTest'`; the sheets land in `app/build/outputs/explore/`. Read every sheet before showing it: a missing focus ring or clipped text is a bug in the variant, not a finding.
 
+Then write `app/build/outputs/explore/variants.json`, naming each sheet with its variant's name and one line on what it tries, and run `node .claude/skills/explore-variants/scripts/gallery.ts app/build/outputs/explore`. It writes `index.html` there: every sheet on one page, embedded so the file can be sent on its own. Its usage text gives the JSON's shape.
+
 ## 4. Review and hand over
 
 - Review each variant by the `tv-design-rules` review steps RV3, RV4 and RV6: states, colour pairs with their ratios from that skill's `scripts/contrast.ts`, and findings per dimension.
-- Hand over the sheet paths, one line per variant on what it tries, the review, and a recommendation with its reason.
+- Hand over the `index.html` path, one line per variant on what it tries, the review, and a recommendation with its reason.
 - Do not commit the exploration, and do not change shipped code, until the user picks. Then, on a new branch from `main`: implement the chosen variant in the real component, with its press-budget and screen tests, and delete the exploration.
 
 ## Limits
