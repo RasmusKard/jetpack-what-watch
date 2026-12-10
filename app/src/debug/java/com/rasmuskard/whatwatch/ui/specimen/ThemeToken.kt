@@ -25,12 +25,13 @@ internal fun ColorScheme.colorRoles(): List<ThemeToken<Color>> =
             compareBy({ it.name.removePrefix("on").lowercase() }, { it.name.startsWith("on") }),
         )
 
-/** Every colour of [Palette], then each filter's colour. */
+/** Every colour of [Palette], then each filter's colour, each group by name. */
 internal fun paletteColors(): List<ThemeToken<Color>> =
     listOf(Palette, FilterColors).flatMap { colors ->
       val prefix = if (colors === FilterColors) "filter " else ""
       colors
           .tokens(Long::class.javaPrimitiveType) { Color((it as Long).toULong()) }
+          .sortedBy { it.name }
           .map {
             ThemeToken(prefix + it.name, it.value)
           }

@@ -5,6 +5,7 @@ plugins {
   alias(libs.plugins.ksp)
   alias(libs.plugins.hilt)
   alias(libs.plugins.detekt)
+  alias(libs.plugins.roborazzi)
 }
 
 val versionNameProperty = providers.gradleProperty("versionName").orNull
@@ -87,6 +88,7 @@ android {
     unitTests.isIncludeAndroidResources = true
     unitTests.all {
       it.systemProperty("liveApi", providers.gradleProperty("liveApi").isPresent)
+      it.systemProperty("demo", demo)
       it.systemProperty("roborazzi.test.record", demo)
       if (demo) it.maxHeapSize = "8g"
     }

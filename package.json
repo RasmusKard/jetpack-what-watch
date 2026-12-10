@@ -5,7 +5,8 @@
   "scripts": {
     "check": "tsc && node --test",
     "start": "node scripts/device/start.ts",
-    "demo": "node scripts/demo/record.ts"
+    "demo": "node scripts/demo/record.ts",
+    "screenshots": "node scripts/screenshots/diff.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
