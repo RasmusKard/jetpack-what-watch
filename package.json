@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "tsc && node --test",
+    "check": "tsc && node --test 'scripts/**/*.test.ts' '.claude/skills/*/scripts/*.test.ts'",
     "start": "node scripts/device/start.ts",
     "demo": "node scripts/demo/record.ts",
     "screenshots": "node scripts/screenshots/diff.ts"
