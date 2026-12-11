@@ -27,44 +27,46 @@ await test('readShots names each shot by its path and picks the image to show fo
   );
 
   assert.deepEqual(shots, [
-    { name: 'filters/default', type: 'unchanged', image: 'filters/default.png' },
-    { name: 'result/usual', type: 'changed', image: 'result/usual_compare.png' },
-    { name: 'trailer/paused', type: 'added', image: 'trailer/paused_actual.png' },
+    { name: 'filters/default', type: 'unchanged', images: ['filters/default.png'] },
+    { name: 'result/usual', type: 'changed', images: ['result/usual.png', 'result/usual_actual.png'] },
+    { name: 'trailer/paused', type: 'added', images: ['trailer/paused_actual.png'] },
   ]);
 });
 
 await test('comment shows changed and added shots, lists removed ones and counts the rest', () => {
   const { body, attachments } = comment(
     [
-      { name: 'filters/default', type: 'unchanged', image: 'filters/default.png' },
-      { name: 'result/usual', type: 'changed', image: 'result/usual_compare.png' },
-      { name: 'trailer/paused', type: 'added', image: 'trailer/paused_actual.png' },
+      { name: 'filters/default', type: 'unchanged', images: ['filters/default.png'] },
+      { name: 'result/usual', type: 'changed', images: ['result/usual.png', 'result/usual_actual.png'] },
+      { name: 'trailer/paused', type: 'added', images: ['trailer/paused_actual.png'] },
     ],
     ['specimen/old'],
     'aaaaaaa111',
     'bbbbbbb222',
   );
 
-  assert.deepEqual(attachments, ['result/usual_compare.png', 'trailer/paused_actual.png']);
+  assert.deepEqual(attachments, ['result/usual.png', 'result/usual_actual.png', 'trailer/paused_actual.png']);
   assert.ok(body.startsWith(MARKER));
   assert.match(body, /1 changed, 1 added, 1 removed, 1 unchanged/);
   assert.match(body, /`aaaaaaa` → `bbbbbbb`/);
-  assert.match(body, /!\[result\/usual\]\(\.\/result\/usual_compare\.png\)/);
+  assert.match(body, /\| Before \| After \|\n\|---\|---\|\n\| !\[result\/usual before\]\(\.\/result\/usual\.png\) \| !\[result\/usual after\]\(\.\/result\/usual_actual\.png\) \|/);
+  assert.match(body, /!\[trailer\/paused\]\(\.\/trailer\/paused_actual\.png\)/);
+  assert.doesNotMatch(body, /_compare/);
   assert.match(body, /#### Removed\n\n- `specimen\/old`/);
   assert.doesNotMatch(body, /filters\/default/);
 });
 
 await test('comment attaches at most 50 images and lists the rest by name', () => {
-  const shots: Shot[] = Array.from({ length: 52 }, (_, i) => ({ name: `s/${String(i).padStart(2, '0')}`, type: 'changed', image: `s/${i}_compare.png` }));
+  const shots: Shot[] = Array.from({ length: 26 }, (_, i) => ({ name: `s/${String(i).padStart(2, '0')}`, type: 'changed', images: [`s/${i}.png`, `s/${i}_actual.png`] }));
 
   const { body, attachments } = comment(shots, [], 'a', 'b');
 
   assert.equal(attachments.length, 50);
-  assert.match(body, /- `s\/51` \(past the 50-image limit\)/);
+  assert.match(body, /- `s\/25` \(past the 50-image limit\)/);
 });
 
 await test('comment says so when nothing changed', () => {
-  const { body, attachments } = comment([{ name: 'a/b', type: 'unchanged', image: 'a/b.png' }], [], 'a', 'b');
+  const { body, attachments } = comment([{ name: 'a/b', type: 'unchanged', images: ['a/b.png'] }], [], 'a', 'b');
 
   assert.deepEqual(attachments, []);
   assert.match(body, /0 changed, 0 added, 0 removed, 1 unchanged/);

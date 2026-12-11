@@ -12,7 +12,7 @@ const BODY = join(OUTPUT, 'comment.md');
 export const MARKER = '<!-- screenshot-diff -->';
 const MAX_ATTACHMENTS = 50;
 
-export type Shot = { name: string; type: 'changed' | 'added' | 'unchanged'; image: string };
+export type Shot = { name: string; type: 'changed' | 'added' | 'unchanged'; images: string[] };
 type Summary = { results: Record<string, string>[] };
 type Pr = { number: number; baseRefName: string; headRefOid: string };
 
@@ -61,15 +61,15 @@ export function readShots(summary: Summary, dir: string): Shot[] {
     .map((result) => {
       const golden = result.golden_file_path;
       const type = result.type as Shot['type'];
-      const image = type === 'changed' ? result.compare_file_path : type === 'added' ? result.actual_file_path : golden;
-      return { name: relative(dir, golden).replace(/\.png$/, ''), type, image: relative(dir, image) };
+      const images = type === 'changed' ? [golden, result.actual_file_path] : type === 'added' ? [result.actual_file_path] : [golden];
+      return { name: relative(dir, golden).replace(/\.png$/, ''), type, images: images.map((image) => relative(dir, image)) };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /**
- * Builds the PR comment: each changed shot as Roborazzi's before · diff · after image, each added shot as itself, and
- * removed shots by name. Images past GitHub's 50 attachments are listed by name only.
+ * Builds the PR comment: each changed shot as its before and after images side by side, each added shot as itself, and
+ * removed shots by name. A shot whose images would pass GitHub's 50 attachments is listed by name only.
  */
 export function comment(shots: Shot[], removed: string[], base: string, head: string): { body: string; attachments: string[] } {
   const changed = shots.filter((shot) => shot.type === 'changed');
@@ -81,15 +81,18 @@ export function comment(shots: Shot[], removed: string[], base: string, head: st
       : [
           `#### ${title}`,
           ...list.map((shot) => {
-            if (attachments.length === MAX_ATTACHMENTS) return `- \`${shot.name}\` (past the ${MAX_ATTACHMENTS}-image limit)`;
-            attachments.push(shot.image);
-            return `**${shot.name}**\n\n![${shot.name}](./${shot.image})`;
+            if (attachments.length + shot.images.length > MAX_ATTACHMENTS) return `- \`${shot.name}\` (past the ${MAX_ATTACHMENTS}-image limit)`;
+            attachments.push(...shot.images);
+            const [before, after] = shot.images;
+            return after === undefined
+              ? `**${shot.name}**\n\n![${shot.name}](./${before})`
+              : `**${shot.name}**\n\n| Before | After |\n|---|---|\n| ![${shot.name} before](./${before}) | ![${shot.name} after](./${after}) |`;
           }),
         ];
   const lines = [
     MARKER,
     `### Screenshots: ${changed.length} changed, ${added.length} added, ${removed.length} removed, ${shots.length - changed.length - added.length} unchanged`,
-    `\`${base.slice(0, 7)}\` → \`${head.slice(0, 7)}\`, rendered by \`npm run screenshots\`. Changed shots read before · diff · after.`,
+    `\`${base.slice(0, 7)}\` → \`${head.slice(0, 7)}\`, rendered by \`npm run screenshots\`.`,
     ...section('Changed', changed),
     ...section('Added', added),
     ...(removed.length === 0 ? [] : ['#### Removed', ...removed.map((name) => `- \`${name}\``)]),
