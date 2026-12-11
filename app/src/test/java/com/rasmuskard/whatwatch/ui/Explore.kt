@@ -11,7 +11,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -22,18 +21,14 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rasmuskard.whatwatch.FakeImageLoaderRule
-import com.rasmuskard.whatwatch.posterImage
+import com.rasmuskard.whatwatch.ui.screenshot.PosterScreenshotTest
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
@@ -41,9 +36,6 @@ import java.io.File
 import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import org.junit.Rule
-import org.junit.runner.RunWith
-import org.robolectric.annotation.GraphicsMode
 
 /**
  * One variant: [file] names its outputs (`<file>.png` sheet, `<file>.part.png` strip, `<file>.json`
@@ -51,14 +43,7 @@ import org.robolectric.annotation.GraphicsMode
  */
 internal data class Variant(val file: String, val name: String, val about: String)
 
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-abstract class ExploreHarness {
-  @get:Rule
-  val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
-
-  @get:Rule val imageLoaderRule = FakeImageLoaderRule(image = ::posterImage)
-}
+abstract class ExploreHarness : PosterScreenshotTest()
 
 /** Marks the explored part, which the strip crops to and the checks look inside. */
 internal fun Modifier.exploredPart(): Modifier = semantics { this[ExploredPart] = Unit }
