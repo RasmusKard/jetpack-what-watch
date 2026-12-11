@@ -149,13 +149,8 @@ private fun FactCells(facts: List<Fact>, modifier: Modifier = Modifier) {
  */
 private fun shared(need: List<Int>, room: Int): List<Int> {
   if (need.sum() > room) return List(need.size) { room / need.size }
-  var low = 0
-  var high = room
-  while (low < high) {
-    val width = (low + high + 1) / 2
-    if (need.sumOf { maxOf(it, width) } <= room) low = width else high = width - 1
-  }
-  return need.map { maxOf(it, low) }
+  val width = largestLevel(room) { width -> need.sumOf { maxOf(it, width) } <= room }
+  return need.map { maxOf(it, width) }
 }
 
 @Composable
