@@ -14,6 +14,5 @@ class SavedTitleViewModel @Inject constructor(private val marksRepository: Marks
     ViewModel() {
   val marks: StateFlow<Marks> = marksRepository.marks
 
-  /** Puts [mark] on the title [id], or takes it off when it is on. */
   fun toggle(mark: Mark, id: TitleId) = marksRepository.toggle(mark, id)
 }

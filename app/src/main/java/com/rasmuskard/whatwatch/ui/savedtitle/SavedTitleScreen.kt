@@ -36,7 +36,6 @@ fun SavedTitleRoute(
   )
 }
 
-/** [title] with the links it has, and nothing to step to: Up and Down do nothing. */
 @Composable
 internal fun SavedTitleScreen(
     title: Title,

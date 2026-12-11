@@ -275,7 +275,6 @@ class SettingsTest : FiltersScreenHarness() {
     composeTestRule.waitForIdle()
   }
 
-  /** Shows the app with these lists, which the server answers with at once when [loaded]. */
   private fun showApp(
       watchlist: List<Title> = emptyList(),
       notSuggested: List<Title> = emptyList(),

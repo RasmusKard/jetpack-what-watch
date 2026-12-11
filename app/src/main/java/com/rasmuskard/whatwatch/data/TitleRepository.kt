@@ -114,9 +114,6 @@ constructor(
         }
       }
 
-  /**
-   * Sent without the device's token, which would leave out the titles marked Don't suggest again.
-   */
   override suspend fun titlesById(ids: Collection<TitleId>): ApiResult<List<Title>> = apiResult {
     ids.chunked(MAX_ROWS).flatMap { chunk ->
       val url =
@@ -167,7 +164,6 @@ constructor(
   }
 }
 
-/** Logs this device in to the title server at [baseUrl]. Without [credentials] it never logs in. */
 private class DeviceLogin(
     private val client: OkHttpClient,
     private val json: Json,

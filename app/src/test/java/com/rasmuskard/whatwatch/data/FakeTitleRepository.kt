@@ -27,7 +27,6 @@ class FakeTitleRepository : TitleRepository {
 
   val trailerRequests = mutableListOf<TitleId>()
 
-  /** Each Don't suggest again write: the title and the mark asked for. */
   val writeRequests = mutableListOf<Pair<TitleId, Boolean>>()
 
   val titlesByIdRequests = mutableListOf<Collection<TitleId>>()

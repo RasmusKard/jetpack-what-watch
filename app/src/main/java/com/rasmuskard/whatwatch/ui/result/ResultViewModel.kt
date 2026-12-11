@@ -99,7 +99,6 @@ constructor(
     roll()
   }
 
-  /** Puts [mark] on the title [id], or takes it off when it is on. */
   fun toggle(mark: Mark, id: TitleId) = marksRepository.toggle(mark, id)
 
   /** Moves [by] pages through the history, back when negative, staying within it. */

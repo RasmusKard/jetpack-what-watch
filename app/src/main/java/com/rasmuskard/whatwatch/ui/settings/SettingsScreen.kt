@@ -66,9 +66,7 @@ import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-/** The titles on the watchlist and those marked Don't suggest again, once they have loaded. */
 sealed interface SavedLists {
-  /** The titles [tab] lists, newest first, or none while they are not loaded. */
   fun of(tab: SettingsTab): List<Title> = emptyList()
 
   data object Loading : SavedLists
@@ -157,11 +155,6 @@ internal fun SettingsPage(
   )
 }
 
-/**
- * The settings frame: a title, then [rail], [list] and [details] side by side. The rail widens
- * while it has focus and is [expanded] only at full width, from the start when [startsOnRail].
- * [details] shows only while the rail lacks focus, beside a narrowed list.
- */
 @Composable
 internal fun SettingsLayout(
     startsOnRail: Boolean,

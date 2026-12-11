@@ -16,10 +16,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/**
- * Loads the Don't suggest again marks and the titles of both lists once. Marks changed after that
- * show in [lists] without another load.
- */
 @HiltViewModel
 class SettingsViewModel
 @Inject
@@ -27,7 +23,6 @@ constructor(
     private val marksRepository: MarksRepository,
     private val titles: TitleRepository,
 ) : ViewModel() {
-  /** The marked titles by id, or null while they load. */
   private val details = MutableStateFlow<ApiResult<Map<TitleId, Title>>?>(null)
 
   val lists: StateFlow<SavedLists> =

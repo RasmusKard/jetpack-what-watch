@@ -16,7 +16,6 @@ enum class Mark {
   NotSuggested,
 }
 
-/** The titles on the watchlist and those marked Don't suggest again, each newest first. */
 data class Marks(
     val watchlist: List<TitleId> = emptyList(),
     val notSuggested: List<TitleId> = emptyList(),
@@ -28,12 +27,6 @@ data class Marks(
       }
 }
 
-/**
- * The marks the viewer puts on titles. The watchlist is kept on this device through
- * [watchlistStore]; Don't suggest again is kept on the server, which then leaves those titles out
- * of rolls and match counts. Server writes run in [scope], so they outlive the screen that started
- * them.
- */
 class MarksRepository(
     private val titles: TitleRepository,
     private val watchlistStore: WatchlistStore,
@@ -44,9 +37,8 @@ class MarksRepository(
   private val serverLock = Mutex()
 
   /**
-   * Puts [mark] on the title [id], or takes it off when it is on, and shows that at once. A Don't
-   * suggest again change reaches the server after every change made before it, and is taken back
-   * when the server refuses it.
+   * Puts [mark] on the title [id], or takes it off when it is on. A Don't suggest again change is
+   * taken back when the server refuses it.
    */
   fun toggle(mark: Mark, id: TitleId) {
     val updated = state.updateAndGet { it.marked(mark, id, on = id !in it.of(mark)) }
@@ -57,10 +49,6 @@ class MarksRepository(
     }
   }
 
-  /**
-   * Loads the Don't suggest again marks from the server. Marks changed while it loads keep their
-   * change.
-   */
   suspend fun refreshNotSuggested(): ApiResult<Unit> = serverLock.withLock {
     val before = state.value.notSuggested.toSet()
     when (val result = titles.notSuggestedIds()) {
@@ -94,10 +82,6 @@ private fun Marks.marked(mark: Mark, id: TitleId, on: Boolean): Marks {
   }
 }
 
-/**
- * The [server] list, with the titles marked or unmarked between [before] and [now] as [now] has
- * them.
- */
 private fun merged(
     server: List<TitleId>,
     before: Set<TitleId>,
