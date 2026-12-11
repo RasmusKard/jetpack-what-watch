@@ -42,10 +42,9 @@ constructor(
     private val client: OkHttpClient,
     private val json: Json,
     private val baseUrl: HttpUrl,
-    private val credentials: DeviceCredentialsStore? = null,
+    credentials: DeviceCredentialsStore? = null,
 ) : TitleRepository {
-
-  private val loginLock = Mutex()
+  private val login = DeviceLogin(client, json, baseUrl, credentials)
 
   override suspend fun randomTitles(
       filters: Filters,
@@ -63,7 +62,7 @@ constructor(
 
   override suspend fun matchCount(filters: Filters): ApiResult<Int> = apiResult {
     val url = baseUrl.titles(filters)
-    callAuthorized(Response::total) { token ->
+    login.callAuthorized(Response::total) { token ->
       Request.Builder().url(url).head().header("Prefer", "count=exact").bearer(token).build()
     }
   }
@@ -88,14 +87,24 @@ constructor(
             .build()
     return json.decodeFromString(
         ListSerializer(Title.serializer()),
-        callAuthorized(Response::text) { token ->
+        login.callAuthorized(Response::text) { token ->
           Request.Builder().url(url).bearer(token).build()
         },
     )
   }
+}
+
+/** Logs this device in to the title server at [baseUrl]. Without [credentials] it never logs in. */
+private class DeviceLogin(
+    private val client: OkHttpClient,
+    private val json: Json,
+    private val baseUrl: HttpUrl,
+    private val credentials: DeviceCredentialsStore?,
+) {
+  private val loginLock = Mutex()
 
   /** Runs [build] with this device's token, replacing the token once when the server rejects it. */
-  private suspend fun <T> callAuthorized(
+  suspend fun <T> callAuthorized(
       read: (Response) -> T,
       build: (AuthToken?) -> Request,
   ): T {
