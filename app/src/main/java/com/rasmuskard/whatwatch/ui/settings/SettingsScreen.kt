@@ -24,12 +24,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -54,7 +51,6 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Title
-import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.component.ButtonLook
 import com.rasmuskard.whatwatch.ui.component.ChoiceRows
@@ -115,64 +111,71 @@ fun SettingsScreen(
     onOpenTitle: (Route.SavedTitle) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  val shownTab = rememberSaveable { mutableStateOf(SettingsTab.Language) }
-  val tabs = remember { Tabs(shownTab) }
-  var opened by rememberSaveable { mutableStateOf<String?>(null) }
-  var focused by remember { mutableStateOf<Title?>(null) }
-  var railFocused by remember { mutableStateOf(opened == null) }
-  val railWidth by
-      animateDpAsState(if (railFocused) RailWidth else IconRailWidth, label = "rail-width")
-  val rowFocus =
-      remember(lists) {
-        (lists.watchlist + lists.notSuggested).associate { it.id to FocusRequester() }
-      }
-  LaunchedEffect(Unit) {
-    val row = lists.of(tabs.shown).firstOrNull { it.id.value == opened }
-    (if (row != null) rowFocus.getValue(row.id) else tabs.focusOfShown()).requestFocus()
-  }
-  ScreenFrame(modifier) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-      DialogTitle(stringResource(R.string.settings), R.drawable.ic_settings)
-      Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        Rail(
-            lists,
-            tabs,
-            expanded = railFocused,
-            onShowTab = {
-              focused = null
-              tabs.shown = it
-            },
-            Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus },
-        )
-        val details = focused.takeUnless { railFocused }
-        ScrollingColumn(if (details == null) Modifier.weight(1f) else Modifier.width(ListWidth)) {
-          when (val tab = tabs.shown) {
-            SettingsTab.Language -> LanguageChoices()
-            else ->
-                TitleRows(
-                    tab,
-                    lists.of(tab),
-                    rowFocus,
-                    onFocus = { focused = it },
-                    onOpen = {
-                      opened = it.id.value
-                      onOpenTitle(lists.savedTitle(it))
-                    },
-                )
+  val state = rememberSettingsState(lists)
+  SettingsPage(state, modifier) {
+    when (state.shownTab) {
+      SettingsTab.Language -> LanguageChoices()
+      else ->
+          TitleRows(state) {
+            state.opened = it.id.value
+            onOpenTitle(lists.savedTitle(it))
           }
-        }
-        details?.let { TitleText(it, Modifier.weight(1f)) }
-      }
     }
   }
 }
 
-@Stable
-private class Tabs(shown: MutableState<SettingsTab>) {
-  var shown by shown
-  val focus = SettingsTab.entries.associateWith { FocusRequester() }
+/**
+ * The settings screen with [list] in place of the shown tab's content: the rail, the list and the
+ * details of [state]'s focused title. Focus starts on the opened title's row, otherwise on the
+ * shown tab.
+ */
+@Composable
+internal fun SettingsPage(
+    state: SettingsState,
+    modifier: Modifier = Modifier,
+    list: @Composable ColumnScope.() -> Unit,
+) {
+  LaunchedEffect(Unit) { state.entryFocus().requestFocus() }
+  SettingsLayout(
+      startsOnRail = state.opened == null,
+      rail = { railModifier, expanded -> Rail(state, expanded, railModifier) },
+      list = list,
+      details =
+          state.focused?.let { title -> { detailsModifier -> TitleText(title, detailsModifier) } },
+      modifier = modifier,
+  )
+}
 
-  fun focusOfShown() = focus.getValue(shown)
+/**
+ * The settings frame: a title, then [rail], [list] and [details] side by side. The rail is
+ * [expanded] while it has focus, from the start when [startsOnRail]. [details] shows only while the
+ * rail lacks focus, beside a narrowed list.
+ */
+@Composable
+internal fun SettingsLayout(
+    startsOnRail: Boolean,
+    rail: @Composable (Modifier, expanded: Boolean) -> Unit,
+    list: @Composable ColumnScope.() -> Unit,
+    details: (@Composable (Modifier) -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+  var railFocused by remember { mutableStateOf(startsOnRail) }
+  val railWidth by
+      animateDpAsState(if (railFocused) RailWidth else IconRailWidth, label = "rail-width")
+  ScreenFrame(modifier) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
+      DialogTitle(stringResource(R.string.settings), R.drawable.ic_settings)
+      Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
+        rail(Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus }, railFocused)
+        val shown = details.takeUnless { railFocused }
+        ScrollingColumn(
+            if (shown == null) Modifier.weight(1f) else Modifier.width(ListWidth),
+            content = list,
+        )
+        shown?.invoke(Modifier.weight(1f))
+      }
+    }
+  }
 }
 
 private val RailWidth = 240.dp
@@ -182,28 +185,22 @@ private val LanguageWidth = 400.dp
 private val TabIconSize = 22.dp
 
 @Composable
-private fun Rail(
-    lists: SavedLists,
-    tabs: Tabs,
-    expanded: Boolean,
-    onShowTab: (SettingsTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+internal fun Rail(state: SettingsState, expanded: Boolean, modifier: Modifier = Modifier) {
   Column(
       modifier
           .padding(start = focusReach(RailWidth))
-          .entersAt { tabs.focusOfShown() }
+          .entersAt { state.tabFocus(state.shownTab) }
           .selectableGroup(),
       verticalArrangement = Arrangement.spacedBy(Spacing.xs),
   ) {
     SettingsTab.entries.forEach { tab ->
       TabItem(
           tab,
-          count = lists.of(tab).size,
-          selected = tab == tabs.shown,
+          count = state.lists.of(tab).size,
+          selected = tab == state.shownTab,
           expanded = expanded,
-          Modifier.focusRequester(tabs.focus.getValue(tab)).onFocusChanged {
-            if (it.isFocused && tab != tabs.shown) onShowTab(tab)
+          Modifier.focusRequester(state.tabFocus(tab)).onFocusChanged {
+            if (it.isFocused && tab != state.shownTab) state.showTab(tab)
           },
       )
     }
@@ -265,27 +262,23 @@ private fun LanguageChoices() {
 }
 
 @Composable
-private fun TitleRows(
-    tab: SettingsTab,
-    titles: List<Title>,
-    rowFocus: Map<TitleId, FocusRequester>,
-    onFocus: (Title) -> Unit,
-    onOpen: (Title) -> Unit,
-) {
+internal fun TitleRows(state: SettingsState, onOpen: (Title) -> Unit) {
+  val tab = state.shownTab
+  val titles = state.lists.of(tab)
   if (titles.isEmpty()) {
     tab.emptyNote?.let { EmptyNote(stringResource(it)) }
     return
   }
   Column(
-      Modifier.entersAt { rowFocus.getValue(titles.first().id) },
+      Modifier.entersAt { state.rowFocus(titles.first()) },
       verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
   ) {
     titles.forEach { title ->
       FocusButton(
           { onOpen(title) },
           RowLook,
-          Modifier.focusRequester(rowFocus.getValue(title.id)).fillMaxWidth().onFocusChanged {
-            if (it.isFocused) onFocus(title)
+          Modifier.focusRequester(state.rowFocus(title)).fillMaxWidth().onFocusChanged {
+            if (it.isFocused) state.focused = title
           },
       ) {
         Text(title.name, Modifier.weight(1f))
