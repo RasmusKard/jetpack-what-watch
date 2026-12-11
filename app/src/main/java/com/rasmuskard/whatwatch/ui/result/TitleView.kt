@@ -63,11 +63,8 @@ internal fun TitleView(
 ) {
   val title = page.title
   var named by remember { mutableStateOf<ButtonName?>(null) }
-  PageLayout(
-      poster = {
-        Poster(title.posterUrl, stringResource(R.string.result_poster, title.name))
-      },
-      details = { TitleText(title, Modifier.weight(1f, fill = false)) },
+  TitlePage(
+      title,
       buttons = {
         val shownLinks =
             listOfNotNull(
@@ -108,6 +105,21 @@ internal fun TitleView(
             }
       },
       history = { Caption(named?.look(marks)?.label, links.plexFailed, footer) },
+  )
+}
+
+/** [title]'s poster and details above [buttons], with [history] under them. */
+@Composable
+internal fun TitlePage(
+    title: Title,
+    buttons: @Composable () -> Unit,
+    history: @Composable () -> Unit,
+) {
+  PageLayout(
+      poster = { Poster(title.posterUrl, stringResource(R.string.result_poster, title.name)) },
+      details = { TitleText(title, Modifier.weight(1f, fill = false)) },
+      buttons = buttons,
+      history = history,
   )
 }
 

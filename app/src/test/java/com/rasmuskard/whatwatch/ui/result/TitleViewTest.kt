@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.fakeTitle
+import com.rasmuskard.whatwatch.noTitleActions
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -41,11 +42,7 @@ class TitleViewTest {
             ResultPage.Showing(fakeTitle(1), plexUrl = null, trailerUrl = trailerUrl),
             TitleMarks(watchlisted = false, notSuggested = false),
             LinkStatus(),
-            TitleActions(
-                onOpenLink = { _, _, _ -> },
-                onToggleWatchlist = {},
-                onToggleNotSuggested = {},
-            ),
+            noTitleActions,
         )
       }
     }

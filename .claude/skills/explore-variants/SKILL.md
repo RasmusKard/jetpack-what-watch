@@ -21,19 +21,22 @@ Show the plan and go on unless the user asked to review it first.
 
 - Work on a branch named `explore-<part>` from `main`, such as `explore-result-buttons`, and commit the exploration there as you go. The branch is its home and is never merged, so `npm run screenshots` and branch switches need no stash. It renders with the harness its branch has: merge `main` in to pick up harness changes.
 - Write each variant as a composable in `app/src/test/java/com/rasmuskard/whatwatch/ui/explore/<Part>Variants.kt`, built from the real components (`AppButton`, `Reel`, …) where they fit. Test sources never ship.
-- Render each variant in context: inside the real screen when the part lives in one. When the screen has no slot for the part, add the smallest seam to it, a slot parameter whose default is today's content, and name that seam in the report: it is the only change outside the test sources.
-- Sample content comes from the test fixtures with every field filled: `demoTitles` (in `DemoVideoTest.kt`, with posters), or `fakeTitle` from `data/` with the fields it leaves empty set: runtime, plot and poster through `copy`, and the Plex and trailer links through its `plexUrl` and `trailerUrl` parameters. An empty field hides what it does to the layout: a runtime cut short shipped once because the explored titles had no runtime. The harness loads posters through `FakeImageLoaderRule`.
+- Render each variant in context, inside the real screen through a host in `ui/ExploreHosts.kt`: `TitlePageHost` puts the part in place of the result page's buttons, `SettingsHost` in place of the settings list, beside the real rail and details. Never copy a screen into the test sources: a copy stops compiling, or drifts from the screen it shows, as soon as `main` changes.
+- When no host reaches the part, add a layer to the screen on `main` first, in its own PR: a frame the real screen itself is built from, as `TitlePage` and `SettingsLayout` are, never a test-only parameter. Then add its host beside the others.
+- Sample content and callbacks come from `Samples.kt`: `sampleTitles` and `sampleLists`, whose titles fill every field, and `noTitleActions`, `noResultActions` and `noPanelActions`. An empty field hides what it does to the layout. The harness loads posters through `FakeImageLoaderRule`.
 
 ## 3. Render
 
-Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one `ExplorePage` and one test that renders every variant on it. The harness (`ExploreHarness`, `ExplorePage`, `Variant`, `ExploreSteps`, `exploredPart`, `exploreTarget`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`, so the exploration in `ui.explore` imports each name it uses from there; its doc comments give the details. In the example, `ResultBackdrop`, `IconDots`, `TextRow`, `demoState` and `watchlisted` stand for the exploration's own code: the screen around the part, two variants, and two fixtures.
+Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one `ExplorePage` and one test that renders every variant on it. The harness (`ExploreHarness`, `ExplorePage`, `Variant`, `ExploreSteps`, `exploredPart`, `exploreTarget`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`, so the exploration in `ui.explore` imports each name it uses from there; its doc comments give the details. In the example, `IconDots` and `TextRow` stand for the exploration's own variants, each taking the title it shows.
 
 ```kotlin
 package com.rasmuskard.whatwatch.ui.explore
 
 import androidx.compose.ui.input.key.Key
+import com.rasmuskard.whatwatch.sampleTitles
 import com.rasmuskard.whatwatch.ui.ExploreHarness
 import com.rasmuskard.whatwatch.ui.ExplorePage
+import com.rasmuskard.whatwatch.ui.TitlePageHost
 import com.rasmuskard.whatwatch.ui.Variant
 import org.junit.Test
 
@@ -41,8 +44,7 @@ class ResultButtonsExploreTest : ExploreHarness() {
   private val page =
       ExplorePage(
           title = "Result buttons",
-          states = mapOf("Not saved" to demoState, "On the watchlist" to watchlisted),
-          host = { part -> ResultBackdrop(part) },
+          states = sampleTitles.associateBy { it.name },
           walk = {
             walkRight()
             focusOn("watchlist") // IconDots and TextRow mark that button with Modifier.exploreTarget("watchlist")
@@ -54,8 +56,12 @@ class ResultButtonsExploreTest : ExploreHarness() {
   @Test
   fun variants() =
       page.render(
-          Variant("A. Icon dots", "Roll keeps its label; the rest are round icons.") { state -> IconDots(state) },
-          Variant("B. Text row", "Every button keeps its label, in one row.") { state -> TextRow(state) },
+          Variant("A. Icon dots", "Roll keeps its label; the rest are round icons.") { title ->
+            TitlePageHost(title) { IconDots(title) }
+          },
+          Variant("B. Text row", "Every button keeps its label, in one row.") { title ->
+            TitlePageHost(title) { TextRow(title) }
+          },
       )
 }
 ```
