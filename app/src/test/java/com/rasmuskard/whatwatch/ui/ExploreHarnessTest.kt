@@ -82,7 +82,7 @@ class ExploreHarnessTest : ExploreHarness() {
         }
 
     val frame = File(out, "${variant.file}.failed-en-start-nothing.png")
-    assertTrue(error.message, frame.path in error.message.orEmpty())
+    assertTrue(error.message, frame.absolutePath in error.message.orEmpty())
     val pixels = BitmapFactory.decodeFile(frame.path)
     assertEquals(1920 + 2 * 32, pixels.width)
     assertEquals(48 + 1080 + 2 * 32, pixels.height)
@@ -150,6 +150,38 @@ class ExploreHarnessTest : ExploreHarness() {
           verticalArrangement = Arrangement.spacedBy(16.dp),
       ) {
         repeat(3) { AppButton("Row $it", {}, Modifier.height(200.dp)) }
+      }
+    }
+  }
+
+  @Test
+  fun `passes a control a rounding pixel past the safe area`() {
+    composeTestRule.explore(variant) {
+      val edge = remember { FocusRequester() }
+      Box(Modifier.fillMaxSize().exploredPart()) {
+        AppButton("Edge", {}, Modifier.offset(47.5.dp, 100.dp).focusRequester(edge))
+      }
+      LaunchedEffect(Unit) { edge.requestFocus() }
+    }
+  }
+
+  @Test
+  fun `checks the ring only in the top window`() {
+    composeTestRule.explore(variant) {
+      val under = remember { FocusRequester() }
+      Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.offset(100.dp, 100.dp)
+                .size(40.dp)
+                .exploredPart()
+                .focusRequester(under)
+                .focusable(),
+        )
+      }
+      LaunchedEffect(Unit) { under.requestFocus() }
+      AppDialog(onClose = {}, title = "Over") { focus ->
+        AppButton("Over", {}, Modifier.focusRequester(focus))
+        LaunchedEffect(Unit) { focus.requestFocus() }
       }
     }
   }
@@ -226,6 +258,28 @@ class ExploreHarnessTest : ExploreHarness() {
         ),
         sidecar.mapValues { it.value.jsonPrimitive.content },
     )
+  }
+
+  @Test
+  fun `renders Estonian inside a dialog`() {
+    val shown = mutableListOf<String>()
+    composeTestRule.explore(
+        variant,
+        extra = {
+          shown +=
+              composeTestRule
+                  .onNodeWithTag("label")
+                  .fetchSemanticsNode()
+                  .config[SemanticsProperties.Text]
+                  .joinToString()
+        },
+    ) {
+      AppDialog(onClose = {}, title = "Dialog") {
+        Text(localized("Hello", "Tere"), Modifier.testTag("label").exploredPart())
+      }
+    }
+
+    assertEquals(listOf("Hello", "Tere"), shown)
   }
 
   @Test
