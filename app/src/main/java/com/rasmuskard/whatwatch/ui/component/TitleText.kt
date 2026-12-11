@@ -68,7 +68,7 @@ fun TitleText(title: Title, modifier: Modifier = Modifier) {
       Spacer(Modifier.height(Spacing.sm))
       Text(
           it,
-          modifier = Modifier.weight(1f, fill = false),
+          modifier = Modifier.weight(1f, fill = false).cutByDesign(),
           style = typography.bodyLarge,
           overflow = TextOverflow.Ellipsis,
       )

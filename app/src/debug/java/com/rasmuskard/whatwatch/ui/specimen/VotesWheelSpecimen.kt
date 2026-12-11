@@ -16,7 +16,6 @@ import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.VotesWheel
 import com.rasmuskard.whatwatch.ui.component.WheelWindow
 import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
-import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 
 private const val INITIAL_VOTES = 5_000
 private const val MAX_VOTES = 200_000
@@ -27,7 +26,7 @@ fun VotesWheelSpecimen(modifier: Modifier = Modifier) {
   val dialog = rememberDialogLauncher()
   LaunchedEffect(Unit) { dialog.returnFocus.requestFocus() }
   var votes by remember { mutableIntStateOf(INITIAL_VOTES) }
-  ScreenFrame(modifier) {
+  SpecimenFrame(modifier) {
     AppButton(
         if (votes == 0) stringResource(R.string.votes_any)
         else pluralStringResource(R.plurals.votes_or_more, votes, votes),

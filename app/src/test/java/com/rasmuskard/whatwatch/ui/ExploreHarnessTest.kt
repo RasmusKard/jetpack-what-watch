@@ -34,7 +34,9 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
+import com.rasmuskard.whatwatch.ui.component.cutByDesign
 import com.rasmuskard.whatwatch.ui.component.focusReach
+import com.rasmuskard.whatwatch.ui.screenshot.saveScreenshot
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -70,6 +72,30 @@ class ExploreHarnessTest : ExploreHarness() {
 
     assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: nothing\" in English"))
     assertTrue(error.message, "Don't suggest again" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `passes text cut short by design`() {
+    composeTestRule.explore(variant) {
+      Text(
+          "Don't suggest again",
+          Modifier.width(40.dp).cutByDesign().exploredPart(),
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis,
+      )
+    }
+  }
+
+  @Test
+  fun `saveScreenshot fails a shot with a control outside the safe area`() {
+    composeTestRule.setContent { Box(Modifier.size(40.dp).focusable()) }
+
+    val error =
+        assertThrows(AssertionError::class.java) {
+          composeTestRule.saveScreenshot(variant.file)
+        }
+
+    assertTrue(error.message, error.message.orEmpty().startsWith("${variant.file}: controls"))
   }
 
   @Test
@@ -111,6 +137,15 @@ class ExploreHarnessTest : ExploreHarness() {
 
     assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: unnamed\" in English"))
     assertTrue(error.message, "Ice pixels" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `passes a focused surface that covers its whole window`() {
+    composeTestRule.explore(variant) {
+      val requester = remember { FocusRequester() }
+      Box(Modifier.fillMaxSize().exploredPart().focusRequester(requester).focusable())
+      LaunchedEffect(Unit) { requester.requestFocus() }
+    }
   }
 
   @Test

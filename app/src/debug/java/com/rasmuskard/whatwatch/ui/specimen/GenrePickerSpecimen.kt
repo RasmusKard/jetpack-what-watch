@@ -18,7 +18,6 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
-import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 @Composable
@@ -26,7 +25,7 @@ fun GenrePickerSpecimen(modifier: Modifier = Modifier) {
   var choices by remember { mutableStateOf(emptyMap<Genre, GenreChoice>()) }
   val focusRequester = remember { FocusRequester() }
   LaunchedEffect(Unit) { focusRequester.requestFocus() }
-  ScreenFrame(modifier) {
+  SpecimenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.md)) {
       AppButton(stringResource(R.string.specimen_button_above), onClick = {})
       val matchCount =
