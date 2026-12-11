@@ -98,15 +98,16 @@ internal fun TitleView(
                 ButtonName.DontSuggest to actions.onToggleNotSuggested,
             )
             .forEach { (name, toggle) ->
+              val look = name.look(marks)
               RoundIconButton(
-                  name.icon(marks),
-                  stringResource(name.label(marks)),
+                  look.icon,
+                  stringResource(look.label),
                   onClick = { toggle(title) },
                   modifier = Modifier.naming(name),
               )
             }
       },
-      history = { Caption(named?.label(marks), links.plexFailed, footer) },
+      history = { Caption(named?.look(marks)?.label, links.plexFailed, footer) },
   )
 }
 

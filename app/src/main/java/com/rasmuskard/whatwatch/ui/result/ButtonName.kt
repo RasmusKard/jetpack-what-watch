@@ -28,24 +28,23 @@ internal sealed interface ButtonName {
   data object DontSuggest : ButtonName
 }
 
-@StringRes
-internal fun ButtonName.label(marks: TitleMarks): Int =
-    when (this) {
-      is ButtonName.Link -> link.label
-      ButtonName.Watchlist ->
-          if (marks.watchlisted) R.string.result_on_watchlist else R.string.result_add_to_watchlist
-      ButtonName.DontSuggest ->
-          if (marks.notSuggested) R.string.result_not_suggested else R.string.result_dont_suggest
-    }
+internal data class ButtonLook(@StringRes val label: Int, @DrawableRes val icon: Int)
 
-@DrawableRes
-internal fun ButtonName.icon(marks: TitleMarks): Int =
+internal fun ButtonName.look(marks: TitleMarks): ButtonLook =
     when (this) {
-      is ButtonName.Link -> link.icon
+      is ButtonName.Link -> ButtonLook(link.label, link.icon)
       ButtonName.Watchlist ->
-          if (marks.watchlisted) R.drawable.ic_bookmark_added else R.drawable.ic_bookmark_add
+          if (marks.watchlisted) {
+            ButtonLook(R.string.result_on_watchlist, R.drawable.ic_bookmark_added)
+          } else {
+            ButtonLook(R.string.result_add_to_watchlist, R.drawable.ic_bookmark_add)
+          }
       ButtonName.DontSuggest ->
-          if (marks.notSuggested) R.drawable.ic_eye_off_filled else R.drawable.ic_eye_off
+          if (marks.notSuggested) {
+            ButtonLook(R.string.result_not_suggested, R.drawable.ic_eye_off_filled)
+          } else {
+            ButtonLook(R.string.result_dont_suggest, R.drawable.ic_eye_off)
+          }
     }
 
 /** One line naming the focused round button, kept the same height while it names none. */
