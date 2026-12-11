@@ -130,11 +130,12 @@ class ExploreHarnessTest : ExploreHarness() {
   @Test
   fun `passes a control a rounding pixel past the safe area`() {
     composeTestRule.explore(variant) {
-      val edge = remember { FocusRequester() }
+      val inside = remember { FocusRequester() }
       Box(Modifier.fillMaxSize().exploredPart()) {
-        AppButton("Edge", {}, Modifier.offset(47.5.dp, 100.dp).focusRequester(edge))
+        AppButton("Edge", {}, Modifier.offset(47.5.dp, 100.dp))
+        AppButton("Inside", {}, Modifier.offset(400.dp, 100.dp).focusRequester(inside))
       }
-      LaunchedEffect(Unit) { edge.requestFocus() }
+      LaunchedEffect(Unit) { inside.requestFocus() }
     }
   }
 
