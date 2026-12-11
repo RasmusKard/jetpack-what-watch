@@ -216,7 +216,6 @@ private fun ComposeContentTestRule.partNode(): SemanticsNode {
 private fun ComposeContentTestRule.partBounds(): Rect =
     partNode().boundsInRoot.run { Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()) }
 
-/** The node's clipped bounds, grown by the ring and scale of the focus look when it shows. */
 private fun SemanticsNode.drawnBounds(top: RootForTest?): androidx.compose.ui.geometry.Rect {
   val bounds = boundsInRoot
   if (config.getOrNull(SemanticsProperties.Focused) != true || root !== top) return bounds
