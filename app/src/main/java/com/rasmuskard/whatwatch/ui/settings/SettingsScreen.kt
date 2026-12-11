@@ -90,11 +90,10 @@ data class SavedLists(
       )
 }
 
-/** A settings tab; [empty] is the note a list tab shows while its list is empty. */
 enum class SettingsTab(
     @DrawableRes val icon: Int,
     @StringRes val label: Int,
-    @StringRes val empty: Int? = null,
+    @StringRes val emptyNote: Int? = null,
 ) {
   Language(R.drawable.ic_language, R.string.settings_language),
   Watchlist(
@@ -109,12 +108,6 @@ enum class SettingsTab(
   ),
 }
 
-/**
- * A rail of tabs beside the page of the tab on show; focusing a tab shows it. While focus is in the
- * page the rail shrinks to its icons and a list shows the focused title's details beside it. Moving
- * into a list lands on its first row. Focus starts on the tab on show, or on the row of the title
- * last opened when the page comes back.
- */
 @Composable
 fun SettingsScreen(
     lists: SavedLists,
@@ -173,7 +166,6 @@ fun SettingsScreen(
   }
 }
 
-/** The tab on show, kept in [shown], and a focus requester for each tab. */
 @Stable
 private class Tabs(shown: MutableState<SettingsTab>) {
   var shown by shown
@@ -188,7 +180,6 @@ private val ListWidth = 240.dp
 private val LanguageWidth = 400.dp
 private val TabIconSize = 22.dp
 
-/** The tabs as a column; moving into it from the page lands on the tab on show. */
 @Composable
 private fun Rail(
     lists: SavedLists,
@@ -198,16 +189,7 @@ private fun Rail(
     modifier: Modifier = Modifier,
 ) {
   Column(
-      modifier
-          .focusProperties {
-            onEnter = {
-              if (requestedFocusDirection != FocusDirection.Enter) {
-                tabs.focusOfShown().requestFocus()
-              }
-            }
-          }
-          .focusGroup()
-          .selectableGroup(),
+      modifier.entersAt { tabs.focusOfShown() }.selectableGroup(),
       verticalArrangement = Arrangement.spacedBy(Spacing.xs),
   ) {
     SettingsTab.entries.forEach { tab ->
@@ -224,7 +206,6 @@ private fun Rail(
   }
 }
 
-/** A tab, shown by focusing it; [expanded] shows its name and title count beside its icon. */
 @Composable
 private fun TabItem(
     tab: SettingsTab,
@@ -288,18 +269,11 @@ private fun TitleRows(
     onOpen: (Title) -> Unit,
 ) {
   if (titles.isEmpty()) {
-    tab.empty?.let { EmptyNote(stringResource(it)) }
+    tab.emptyNote?.let { EmptyNote(stringResource(it)) }
     return
   }
   Column(
-      Modifier.focusProperties {
-            onEnter = {
-              if (requestedFocusDirection != FocusDirection.Enter) {
-                rowFocus.getValue(titles.first().id).requestFocus()
-              }
-            }
-          }
-          .focusGroup(),
+      Modifier.entersAt { rowFocus.getValue(titles.first().id) },
       verticalArrangement = Arrangement.spacedBy(Spacing.xxs),
   ) {
     titles.forEach { title ->
@@ -326,10 +300,6 @@ private fun EmptyNote(text: String) {
   )
 }
 
-/**
- * A column that scrolls to keep the focused row [ControlFocusReach] and a row's peek from each
- * edge, with room inside its clip for the first and last rows' focus rings.
- */
 @Composable
 private fun ScrollingColumn(
     modifier: Modifier = Modifier,
@@ -358,7 +328,6 @@ private val RowLook: ButtonLook
           RowPadding,
       )
 
-/** The chosen-language look of [ChoiceRows]: the background colour inside an outline. */
 private val SelectedLook: ButtonLook
   @Composable
   get() {
@@ -369,3 +338,8 @@ private val SelectedLook: ButtonLook
         RowPadding,
     )
   }
+
+private fun Modifier.entersAt(target: () -> FocusRequester) = focusProperties {
+  onEnter = { if (requestedFocusDirection != FocusDirection.Enter) target().requestFocus() }
+}
+    .focusGroup()

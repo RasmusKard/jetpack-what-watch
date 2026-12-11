@@ -1,19 +1,13 @@
 package com.rasmuskard.whatwatch.ui.screenshot
 
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.demoTitles
 import com.rasmuskard.whatwatch.navigation.Route
-import com.rasmuskard.whatwatch.posterImage
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleScreen
 import com.rasmuskard.whatwatch.ui.settings.SavedLists
@@ -21,18 +15,9 @@ import com.rasmuskard.whatwatch.ui.settings.SettingsScreen
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.annotation.GraphicsMode
 
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class SettingsScreenshotTest {
-  @get:Rule
-  val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
-
-  @get:Rule val imageLoaderRule = FakeImageLoaderRule(image = ::posterImage)
+class SettingsScreenshotTest : PosterScreenshotTest() {
 
   @Test
   fun language() {

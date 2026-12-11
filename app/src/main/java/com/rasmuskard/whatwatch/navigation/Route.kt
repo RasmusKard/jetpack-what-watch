@@ -11,7 +11,6 @@ sealed interface Route : NavKey {
 
   @Serializable data object Settings : Route
 
-  /** A saved [title] on its own, with the marks it had in the list it was opened from. */
   @Serializable
   data class SavedTitle(
       val title: com.rasmuskard.whatwatch.data.Title,

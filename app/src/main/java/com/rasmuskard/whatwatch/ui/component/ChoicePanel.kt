@@ -70,7 +70,6 @@ internal fun <T> ChoicePanel(
   }
 }
 
-/** [choices] as radio rows under their label, the chosen row taking [chosenRowModifier]. */
 @Composable
 internal fun <T> ChoiceRows(
     choices: Choices<T>,
