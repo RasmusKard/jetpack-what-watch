@@ -29,7 +29,6 @@ internal fun Rect.isOutsideSafeArea(density: Density): Boolean =
               bottom > 513.dp.toPx() + LAYOUT_ROUNDING_PX)
     }
 
-/** A clip edge lands up to a pixel off a whole dp after layout rounds its children's sizes. */
 private const val LAYOUT_ROUNDING_PX = 1
 
 internal fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
