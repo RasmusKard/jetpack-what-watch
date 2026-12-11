@@ -101,10 +101,6 @@ internal fun FactsBand(
   }
 }
 
-/**
- * Lays [facts] out in one row between rules, in cells of equal width. A cell whose fact needs more
- * than that gets what it needs, and the others share the rest.
- */
 @Composable
 private fun FactCells(facts: List<Fact>, modifier: Modifier = Modifier) {
   val rule = MaterialTheme.colorScheme.borderVariant
@@ -121,7 +117,7 @@ private fun FactCells(facts: List<Fact>, modifier: Modifier = Modifier) {
     val rules = measurables.filterIndexed { index, _ -> index % 2 == 1 }
     val ruleWidth = RuleWidth.roundToPx()
     val widths =
-        shared(
+        equalWidthsAtLeast(
             cells.map { it.maxIntrinsicWidth(constraints.maxHeight) },
             constraints.maxWidth - ruleWidth * rules.size,
         )
@@ -143,11 +139,7 @@ private fun FactCells(facts: List<Fact>, modifier: Modifier = Modifier) {
   }
 }
 
-/**
- * The widest common width that cells needing [need] can share in [room], each cell taking more when
- * it needs more. When [room] can't hold every cell's need, they split it evenly.
- */
-private fun shared(need: List<Int>, room: Int): List<Int> {
+private fun equalWidthsAtLeast(need: List<Int>, room: Int): List<Int> {
   if (need.sum() > room) return List(need.size) { room / need.size }
   val width = largestLevel(room) { width -> need.sumOf { maxOf(it, width) } <= room }
   return need.map { maxOf(it, width) }
