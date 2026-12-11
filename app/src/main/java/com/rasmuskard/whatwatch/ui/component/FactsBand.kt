@@ -7,9 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -23,11 +21,13 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.LocalContentColor
@@ -88,13 +88,7 @@ internal fun FactsBand(
           .padding(vertical = Spacing.sm),
       verticalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
-    Row(factsModifier.height(IntrinsicSize.Min)) {
-      facts.forEachIndexed { index, fact ->
-        if (index > 0)
-            Box(Modifier.fillMaxHeight().width(RuleWidth).background(colors.borderVariant))
-        FactCell(fact, Modifier.weight(1f))
-      }
-    }
+    FactCells(facts, factsModifier)
     if (genres.isNotEmpty()) {
       Box(
           Modifier.padding(horizontal = Spacing.md)
@@ -105,6 +99,63 @@ internal fun FactsBand(
       Genres(genres, Modifier.padding(horizontal = Spacing.md))
     }
   }
+}
+
+/**
+ * Lays [facts] out in one row between rules, in cells of equal width. A cell whose fact needs more
+ * than that gets what it needs, and the others share the rest.
+ */
+@Composable
+private fun FactCells(facts: List<Fact>, modifier: Modifier = Modifier) {
+  val rule = MaterialTheme.colorScheme.borderVariant
+  Layout(
+      content = {
+        facts.forEachIndexed { index, fact ->
+          if (index > 0) Box(Modifier.background(rule))
+          FactCell(fact)
+        }
+      },
+      modifier = modifier,
+  ) { measurables, constraints ->
+    val cells = measurables.filterIndexed { index, _ -> index % 2 == 0 }
+    val rules = measurables.filterIndexed { index, _ -> index % 2 == 1 }
+    val ruleWidth = RuleWidth.roundToPx()
+    val widths =
+        shared(
+            cells.map { it.maxIntrinsicWidth(constraints.maxHeight) },
+            constraints.maxWidth - ruleWidth * rules.size,
+        )
+    val placedCells =
+        cells.zip(widths) { cell, width -> cell.measure(Constraints.fixedWidth(width)) }
+    val height = placedCells.maxOf { it.height }
+    val placedRules = rules.map { it.measure(Constraints.fixed(ruleWidth, height)) }
+    layout(constraints.maxWidth, height) {
+      var x = 0
+      placedCells.forEachIndexed { index, cell ->
+        if (index > 0) {
+          placedRules[index - 1].placeRelative(x, 0)
+          x += ruleWidth
+        }
+        cell.placeRelative(x, 0)
+        x += cell.width
+      }
+    }
+  }
+}
+
+/**
+ * The widest common width that cells needing [need] can share in [room], each cell taking more when
+ * it needs more. When [room] can't hold every cell's need, they split it evenly.
+ */
+private fun shared(need: List<Int>, room: Int): List<Int> {
+  if (need.sum() > room) return List(need.size) { room / need.size }
+  var low = 0
+  var high = room
+  while (low < high) {
+    val width = (low + high + 1) / 2
+    if (need.sumOf { maxOf(it, width) } <= room) low = width else high = width - 1
+  }
+  return need.map { maxOf(it, low) }
 }
 
 @Composable
