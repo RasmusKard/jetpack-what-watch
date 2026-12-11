@@ -7,3 +7,6 @@ naming:
 Compose:
   CompositionLocalAllowlist:
     allowedCompositionLocals: LocalWarmPlayer
+complexity:
+  LongParameterList:
+    ignoreDefaultParameters: true
