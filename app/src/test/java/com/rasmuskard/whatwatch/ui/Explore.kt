@@ -69,7 +69,7 @@ internal constructor(
 
   /**
    * Throws [AssertionError] naming [label], the language and the failing frame's PNG when a check
-   * on the part fails. An open dialog gets window focus first, as on a device.
+   * on the part fails.
    */
   fun shot(label: String) {
     if (rule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) rule.focusDialogWindow()
@@ -213,13 +213,11 @@ private fun ComposeContentTestRule.partNode(): SemanticsNode {
 private fun ComposeContentTestRule.partBounds(): Rect =
     partNode().boundsInRoot.run { Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()) }
 
-/** The focused node in the top window: each window keeps its own. */
 private fun ComposeContentTestRule.focusedNode(): SemanticsNode? {
   val top = topRoot()
   return onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull { it.root === top }
 }
 
-/** The window opened last, which takes the remote's keys. */
 private fun ComposeContentTestRule.topRoot() =
     onAllNodes(isRoot()).fetchSemanticsNodes().last().root
 
