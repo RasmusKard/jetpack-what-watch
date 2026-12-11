@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.10.2...v0.11.0) (2026-12-11)
+
+
+### Features
+
+* Keep watchlist and Don't suggest again marks ([#187](https://github.com/RasmusKard/jetpack-what-watch/issues/187)) ([576f552](https://github.com/RasmusKard/jetpack-what-watch/commit/576f552df0e08819a650ea1f9d2eafe8da2de37b))
+* Log in with the device's Android ID ([#186](https://github.com/RasmusKard/jetpack-what-watch/issues/186)) ([b98ba8e](https://github.com/RasmusKard/jetpack-what-watch/commit/b98ba8eb0a3b84292f4dddb4e07408c1671077d3))
+* Show result actions as round icon buttons ([#165](https://github.com/RasmusKard/jetpack-what-watch/issues/165)) ([997d39a](https://github.com/RasmusKard/jetpack-what-watch/commit/997d39a46b6f12279230990eb9b69d7c16942878))
+* Show saved titles in settings ([#172](https://github.com/RasmusKard/jetpack-what-watch/issues/172)) ([91728f2](https://github.com/RasmusKard/jetpack-what-watch/commit/91728f2efc2d75211cbfe63f0a564006a1810199))
+* Toggle Don't suggest again on a title ([#167](https://github.com/RasmusKard/jetpack-what-watch/issues/167)) ([2f30bdc](https://github.com/RasmusKard/jetpack-what-watch/commit/2f30bdc7858b7e2e152ce4f1a4c8795027aad767))
+
+
+### Bug Fixes
+
+* Fit each title fact on one line ([#176](https://github.com/RasmusKard/jetpack-what-watch/issues/176)) ([700cd47](https://github.com/RasmusKard/jetpack-what-watch/commit/700cd475a6017c76e3dd621f5b0a7e42c0f01ada))
+* Keep the trailer's focus rings in the safe area ([#175](https://github.com/RasmusKard/jetpack-what-watch/issues/175)) ([f6aa49e](https://github.com/RasmusKard/jetpack-what-watch/commit/f6aa49ee2d1a13e866e24a1f0fb8fba2a283ca23))
+
 ## [0.10.2](https://github.com/RasmusKard/jetpack-what-watch/compare/v0.10.1...v0.10.2) (2026-12-07)
 
 
