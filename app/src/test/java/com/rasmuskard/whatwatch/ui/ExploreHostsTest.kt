@@ -37,7 +37,9 @@ class ExploreHostsTest : ExploreHarness() {
             "Hosts",
             mapOf("Only" to Unit),
             walk = {
-              composeTestRule.onNodeWithText(sampleTitles.first().plot!!).assertIsDisplayed()
+              composeTestRule
+                  .onNodeWithText(checkNotNull(sampleTitles.first().plot))
+                  .assertIsDisplayed()
               walkRight()
             },
         )

@@ -11,10 +11,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import com.rasmuskard.whatwatch.data.Title
 
-/**
- * The tab shown, the title opened and the title focused on the settings screen, and the focus
- * requesters of its tabs and of the rows of [lists].
- */
 @Stable
 internal class SettingsState(
     val lists: SavedLists,
