@@ -2,7 +2,6 @@ package com.rasmuskard.whatwatch.ui.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -45,7 +43,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -53,15 +50,12 @@ import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.component.ButtonLook
-import com.rasmuskard.whatwatch.ui.component.ChoiceRows
-import com.rasmuskard.whatwatch.ui.component.Choices
 import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.component.DialogTitle
 import com.rasmuskard.whatwatch.ui.component.FocusButton
 import com.rasmuskard.whatwatch.ui.component.RestLook
 import com.rasmuskard.whatwatch.ui.component.TitleText
 import com.rasmuskard.whatwatch.ui.component.focusReach
-import com.rasmuskard.whatwatch.ui.filters.AppLanguage
 import com.rasmuskard.whatwatch.ui.filters.FocusedInView
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
@@ -174,7 +168,6 @@ internal fun SettingsLayout(
 private val RailWidth = 240.dp
 private val IconRailWidth = 64.dp
 private val ListWidth = 240.dp
-private val LanguageWidth = 400.dp
 private val TabIconSize = 22.dp
 
 @Composable
@@ -232,26 +225,6 @@ private fun TabItem(
       }
     }
   }
-}
-
-/** Choosing another language recreates the activity. */
-@Composable
-private fun LanguageChoices() {
-  val shown = stringResource(R.string.language_tag)
-  ChoiceRows(
-      Choices(
-          AppLanguage.entries,
-          AppLanguage.entries.firstOrNull { it.tag == shown } ?: AppLanguage.English,
-      ) {
-        stringResource(it.ownName)
-      },
-      onChoose = { language ->
-        if (language.tag != shown) {
-          AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language.tag))
-        }
-      },
-      modifier = Modifier.widthIn(max = LanguageWidth),
-  )
 }
 
 @Composable
