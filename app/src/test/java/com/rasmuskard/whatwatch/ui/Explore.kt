@@ -71,7 +71,7 @@ internal constructor(
 
   /**
    * Throws [AssertionError] naming [label], the language and the failing frame's PNG when a check
-   * on the part fails. An open dialog gets window focus first, as on a device.
+   * on the part fails.
    */
   fun shot(label: String) {
     if (rule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) rule.focusDialogWindow()
@@ -93,12 +93,12 @@ internal constructor(
   }
 
   internal fun walkRight() {
-    shot("Start: ${rule.focusedName()}")
+    shot("Start: ${rule.topFocusedName()}")
     repeat(MAX_PRESSES) {
-      val before = rule.focusedId()
+      val before = rule.topFocusedId()
       press(Key.DirectionRight)
-      if (rule.focusedId() == before) return
-      shot("${rule.focusedName()} focused")
+      if (rule.topFocusedId() == before) return
+      shot("${rule.topFocusedName()} focused")
     }
   }
 }
@@ -216,7 +216,6 @@ private fun ComposeContentTestRule.partNode(): SemanticsNode {
 private fun ComposeContentTestRule.partBounds(): Rect =
     partNode().boundsInRoot.run { Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()) }
 
-/** The node's clipped bounds, grown by the ring and scale of the focus look when it shows. */
 private fun SemanticsNode.drawnBounds(top: RootForTest?): androidx.compose.ui.geometry.Rect {
   val bounds = boundsInRoot
   if (config.getOrNull(SemanticsProperties.Focused) != true || root !== top) return bounds
@@ -227,19 +226,17 @@ private fun SemanticsNode.drawnBounds(top: RootForTest?): androidx.compose.ui.ge
   }
 }
 
-/** The focused node in the top window: each window keeps its own. */
-private fun ComposeContentTestRule.focusedNode(): SemanticsNode? {
+private fun ComposeContentTestRule.topFocusedNode(): SemanticsNode? {
   val top = topRoot()
   return onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull { it.root === top }
 }
 
-/** The window opened last, which takes the remote's keys. */
 private fun ComposeContentTestRule.topRoot() =
     onAllNodes(isRoot()).fetchSemanticsNodes().last().root
 
-private fun ComposeContentTestRule.focusedId(): Int? = focusedNode()?.id
+private fun ComposeContentTestRule.topFocusedId(): Int? = topFocusedNode()?.id
 
-private fun ComposeContentTestRule.focusedName(): String = focusedNode()?.name() ?: "nothing"
+private fun ComposeContentTestRule.topFocusedName(): String = topFocusedNode()?.name() ?: "nothing"
 
 private fun SemanticsNode.name(): String =
     (config.getOrNull(SemanticsProperties.ContentDescription)
