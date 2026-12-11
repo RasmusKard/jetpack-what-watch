@@ -47,7 +47,7 @@ internal fun ComposeTestRule.assertShotChecks(scope: SemanticsMatcher, where: St
   if (outside.isNotEmpty()) throw AssertionError("controls outside the safe area: $outside")
 }
 
-/** The nodes in the window opened last, which takes the remote's keys. */
+/** The nodes in the window opened last. */
 internal fun ComposeTestRule.inTopWindow(): SemanticsMatcher {
   val top = topRoot()
   return SemanticsMatcher("in the top window") { it.root === top }
