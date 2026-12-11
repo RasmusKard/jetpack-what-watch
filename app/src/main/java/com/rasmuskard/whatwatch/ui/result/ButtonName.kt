@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.result
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
@@ -35,6 +36,16 @@ internal fun ButtonName.label(marks: TitleMarks): Int =
           if (marks.watchlisted) R.string.result_on_watchlist else R.string.result_add_to_watchlist
       ButtonName.DontSuggest ->
           if (marks.notSuggested) R.string.result_not_suggested else R.string.result_dont_suggest
+    }
+
+@DrawableRes
+internal fun ButtonName.icon(marks: TitleMarks): Int =
+    when (this) {
+      is ButtonName.Link -> link.icon
+      ButtonName.Watchlist ->
+          if (marks.watchlisted) R.drawable.ic_bookmark_added else R.drawable.ic_bookmark_add
+      ButtonName.DontSuggest ->
+          if (marks.notSuggested) R.drawable.ic_eye_off_filled else R.drawable.ic_eye_off
     }
 
 /** One line naming the focused round button, kept the same height while it names none. */
