@@ -11,12 +11,7 @@ sealed interface Route : NavKey {
 
   @Serializable data object Settings : Route
 
-  @Serializable
-  data class SavedTitle(
-      val title: com.rasmuskard.whatwatch.data.Title,
-      val watchlisted: Boolean,
-      val notSuggested: Boolean,
-  ) : Route
+  @Serializable data class SavedTitle(val title: com.rasmuskard.whatwatch.data.Title) : Route
 
   @Serializable data class Trailer(val trailer: com.rasmuskard.whatwatch.ui.trailer.Trailer) : Route
 }

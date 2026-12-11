@@ -78,13 +78,6 @@ data class SavedLists(
         SettingsTab.Watchlist -> watchlist
         SettingsTab.NotSuggested -> notSuggested
       }
-
-  internal fun savedTitle(title: Title) =
-      Route.SavedTitle(
-          title,
-          watchlisted = watchlist.any { it.id == title.id },
-          notSuggested = notSuggested.any { it.id == title.id },
-      )
 }
 
 enum class SettingsTab(
@@ -118,7 +111,7 @@ fun SettingsScreen(
       else ->
           TitleRows(state) {
             state.opened = it.id.value
-            onOpenTitle(lists.savedTitle(it))
+            onOpenTitle(Route.SavedTitle(it))
           }
     }
   }

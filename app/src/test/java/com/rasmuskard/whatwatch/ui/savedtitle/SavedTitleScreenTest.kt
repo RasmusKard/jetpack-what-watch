@@ -10,9 +10,15 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
+import com.rasmuskard.whatwatch.data.ApiError
+import com.rasmuskard.whatwatch.data.ApiResult
+import com.rasmuskard.whatwatch.data.FakeTitleRepository
+import com.rasmuskard.whatwatch.data.InMemoryWatchlistStore
+import com.rasmuskard.whatwatch.data.Mark
 import com.rasmuskard.whatwatch.data.Title
+import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
-import com.rasmuskard.whatwatch.navigation.Route
+import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.trailer.Trailer
@@ -29,9 +35,12 @@ class SavedTitleScreenTest {
   @get:Rule val imageLoaderRule = FakeImageLoaderRule()
 
   private val trailers = mutableListOf<Trailer>()
+  private val titles = FakeTitleRepository()
+  private val store = InMemoryWatchlistStore()
+  private val marks = testMarks(titles, store)
 
   @Test
-  fun `shows no Roll again, and toggles each mark in 1 press`() {
+  fun `shows no Roll again, and toggles each mark in 1 press, keeping it`() {
     showScreen(fakeTitle(1, "The General"), watchlisted = true)
     composeTestRule.onNodeWithText("The General").assertIsDisplayed()
     composeTestRule.onNodeWithText("Roll again").assertDoesNotExist()
@@ -42,6 +51,21 @@ class SavedTitleScreenTest {
     press(Key.DirectionCenter)
 
     composeTestRule.onNodeWithContentDescription("No longer suggested").assertIsFocused()
+    assertEquals(emptyList<TitleId>(), store.watchlist())
+    assertEquals(listOf(TitleId("tt1") to true), titles.writeRequests)
+  }
+
+  @Test
+  fun `takes Don't suggest again back when the server refuses it`() {
+    showScreen(fakeTitle(1), watchlisted = false)
+    press(Key.DirectionRight)
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithContentDescription("No longer suggested").assertIsFocused()
+
+    titles.respondWrite(ApiResult.Failure(ApiError.Unreachable))
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithContentDescription("Don't suggest again").assertIsFocused()
   }
 
   @Test
@@ -68,12 +92,11 @@ class SavedTitleScreenTest {
   private fun press(key: Key) = composeTestRule.pressRemote(key)
 
   private fun showScreen(title: Title, watchlisted: Boolean) {
+    if (watchlisted) marks.toggle(Mark.Watchlist, title.id)
+    val viewModel = SavedTitleViewModel(marks)
     composeTestRule.setContent {
       AppTheme {
-        SavedTitleScreen(
-            Route.SavedTitle(title, watchlisted = watchlisted, notSuggested = false),
-            onWatchTrailer = { trailers += it },
-        )
+        SavedTitleRoute(title, onWatchTrailer = { trailers += it }, viewModel = viewModel)
       }
     }
     composeTestRule.waitForIdle()

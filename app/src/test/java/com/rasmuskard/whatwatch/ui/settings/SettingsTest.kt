@@ -27,12 +27,16 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
+import com.rasmuskard.whatwatch.data.InMemoryWatchlistStore
+import com.rasmuskard.whatwatch.data.Mark
 import com.rasmuskard.whatwatch.data.fakeTitle
+import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.filters.FiltersScreenHarness
-import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleScreen
+import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleRoute
+import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleViewModel
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -205,6 +209,9 @@ class SettingsTest : FiltersScreenHarness() {
   }
 
   private fun showApp(lists: SavedLists = SavedLists()) {
+    val marks = testMarks(titles, InMemoryWatchlistStore(lists.watchlist.map { it.id }))
+    lists.notSuggested.forEach { marks.toggle(Mark.NotSuggested, it.id) }
+    val savedTitle = SavedTitleViewModel(marks)
     composeTestRule.setContent {
       activity = LocalActivity.current as ComponentActivity
       AppTheme {
@@ -224,7 +231,9 @@ class SettingsTest : FiltersScreenHarness() {
                   entry<Route.Settings> {
                     SettingsScreen(lists, onOpenTitle = { backStack.add(it) })
                   }
-                  entry<Route.SavedTitle> { SavedTitleScreen(it, onWatchTrailer = {}) }
+                  entry<Route.SavedTitle> {
+                    SavedTitleRoute(it.title, onWatchTrailer = {}, viewModel = savedTitle)
+                  }
                 },
         )
       }

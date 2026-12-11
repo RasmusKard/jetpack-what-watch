@@ -7,8 +7,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.rasmuskard.whatwatch.demoTitles
-import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.pressRemote
+import com.rasmuskard.whatwatch.ui.result.TitleMarks
 import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleScreen
 import com.rasmuskard.whatwatch.ui.settings.SavedLists
 import com.rasmuskard.whatwatch.ui.settings.SettingsScreen
@@ -50,7 +50,9 @@ class SettingsScreenshotTest : PosterScreenshotTest() {
     composeTestRule.setContent {
       AppTheme {
         SavedTitleScreen(
-            Route.SavedTitle(title, watchlisted = true, notSuggested = false),
+            title,
+            TitleMarks(watchlisted = true, notSuggested = false),
+            onToggle = {},
             onWatchTrailer = {},
         )
       }
