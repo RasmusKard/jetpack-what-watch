@@ -26,6 +26,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -48,22 +49,21 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runners.model.MultipleFailureException
 
 class ExploreHarnessTest : ExploreHarness() {
-  private val variant = Variant("explore-harness-test", "Harness", "A box to crop to.")
   private val out = File("build/outputs/explore")
 
   @After
   fun deleteOutputs() {
-    out.listFiles { file -> file.name.startsWith("${variant.file}.") }?.forEach { it.delete() }
-    File(out, variant.file).deleteRecursively()
+    out.listFiles { file -> file.name.startsWith(FILE) }?.forEach { it.deleteRecursively() }
   }
 
   @Test
   fun `fails a shot whose text is cut short`() {
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.explore(variant) {
+          explore {
             Text(
                 "Don't suggest again",
                 Modifier.width(40.dp).exploredPart(),
@@ -73,13 +73,16 @@ class ExploreHarnessTest : ExploreHarness() {
           }
         }
 
-    assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: nothing\" in English"))
+    assertTrue(
+        error.message,
+        error.message.orEmpty().startsWith("$NAME: \"Start: nothing\" in English"),
+    )
     assertTrue(error.message, "Don't suggest again" in error.message.orEmpty())
   }
 
   @Test
   fun `passes text cut short by design`() {
-    composeTestRule.explore(variant) {
+    explore {
       Text(
           "Don't suggest again",
           Modifier.width(40.dp).cutByDesign().exploredPart(),
@@ -95,22 +98,22 @@ class ExploreHarnessTest : ExploreHarness() {
 
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.saveScreenshot(variant.file)
+          composeTestRule.saveScreenshot(FILE)
         }
 
-    assertTrue(error.message, error.message.orEmpty().startsWith("${variant.file}: controls"))
+    assertTrue(error.message, error.message.orEmpty().startsWith("$FILE: controls"))
   }
 
   @Test
   fun `writes the failing frame and names it`() {
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.explore(variant) {
+          explore {
             Text("Don't suggest again", Modifier.width(40.dp).exploredPart(), maxLines = 1)
           }
         }
 
-    val frame = File(out, "${variant.file}.failed-en-start-nothing.png")
+    val frame = File(out, "$FILE.failed-en-start-nothing.png")
     assertTrue(error.message, frame.absolutePath in error.message.orEmpty())
     val pixels = BitmapFactory.decodeFile(frame.path)
     assertEquals(1920 + 2 * 32, pixels.width)
@@ -121,7 +124,7 @@ class ExploreHarnessTest : ExploreHarness() {
   fun `fails a shot with a control outside the safe area`() {
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.explore(variant) {
+          explore {
             Box(Modifier.exploredPart()) { Box(Modifier.size(40.dp).focusable()) }
           }
         }
@@ -133,18 +136,21 @@ class ExploreHarnessTest : ExploreHarness() {
   fun `fails a shot whose focused control shows no ring`() {
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.explore(variant) {
+          explore {
             FocusedPartWithoutRing()
           }
         }
 
-    assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: unnamed\" in English"))
+    assertTrue(
+        error.message,
+        error.message.orEmpty().startsWith("$NAME: \"Start: unnamed\" in English"),
+    )
     assertTrue(error.message, "Ice pixels" in error.message.orEmpty())
   }
 
   @Test
   fun `passes a focused surface that covers its whole window`() {
-    composeTestRule.explore(variant) {
+    explore {
       val requester = remember { FocusRequester() }
       Box(Modifier.fillMaxSize().exploredPart().focusRequester(requester).focusable())
       LaunchedEffect(Unit) { requester.requestFocus() }
@@ -155,7 +161,7 @@ class ExploreHarnessTest : ExploreHarness() {
   fun `fails a focused control whose ring reaches past the safe area`() {
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.explore(variant) { Edge(48.dp) }
+          explore { Edge(48.dp) }
         }
 
     assertTrue(error.message, "outside the safe area: [Edge]" in error.message.orEmpty())
@@ -163,12 +169,12 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `passes a focused control whose ring ends at the safe area`() {
-    composeTestRule.explore(variant) { Edge(48.dp + focusReach(EDGE_WIDTH)) }
+    explore { Edge(48.dp + focusReach(EDGE_WIDTH)) }
   }
 
   @Test
   fun `passes a row half scrolled out of its clip`() {
-    composeTestRule.explore(variant) {
+    explore {
       Column(
           Modifier.fillMaxSize()
               .padding(horizontal = 48.dp, vertical = 27.dp)
@@ -184,7 +190,7 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `passes a control a rounding pixel past the safe area`() {
-    composeTestRule.explore(variant) {
+    explore {
       val inside = remember { FocusRequester() }
       Box(Modifier.fillMaxSize().exploredPart()) {
         AppButton("Edge", {}, Modifier.offset(47.5.dp, 100.dp))
@@ -196,7 +202,7 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `checks the ring only in the top window`() {
-    composeTestRule.explore(variant) {
+    explore {
       FocusedPartWithoutRing()
       AppDialog(onClose = {}, title = "Over") { focus ->
         AppButton("Over", {}, Modifier.focusRequester(focus))
@@ -207,7 +213,7 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `shoots a dialog`() {
-    composeTestRule.explore(variant) {
+    explore {
       AppDialog(onClose = {}, title = "Dialog") { focus ->
         Column(Modifier.exploredPart()) {
           AppButton("Shown", {}, Modifier.focusRequester(focus))
@@ -217,7 +223,7 @@ class ExploreHarnessTest : ExploreHarness() {
       }
     }
 
-    val row = BitmapFactory.decodeFile(File(out, "${variant.file}/01-start-shown.png").path)
+    val row = BitmapFactory.decodeFile(File(out, "$FILE/01-start-shown.png").path)
     val pixels = IntArray(row.width * row.height)
     row.getPixels(pixels, 0, row.width, 0, 0, row.width, row.height)
     assertTrue(android.graphics.Color.RED in pixels)
@@ -226,7 +232,12 @@ class ExploreHarnessTest : ExploreHarness() {
   @Test
   fun `keys and shoots a dialog over a dialog`() {
     val clicked = mutableListOf<String>()
-    composeTestRule.explore(variant, extra = { press(Key.DirectionCenter) }) {
+    explore(
+        walk = {
+          walkRight()
+          press(Key.DirectionCenter)
+        },
+    ) {
       AppDialog(onClose = {}, title = "Under") { focus ->
         AppButton("Under", { clicked += "Under" }, Modifier.focusRequester(focus))
         LaunchedEffect(Unit) { focus.requestFocus() }
@@ -247,7 +258,7 @@ class ExploreHarnessTest : ExploreHarness() {
   fun `fails when nothing is marked as the explored part`() {
     val error =
         assertThrows(AssertionError::class.java) {
-          composeTestRule.explore(variant) { Box(Modifier.size(40.dp)) }
+          explore { Box(Modifier.size(40.dp)) }
         }
 
     assertTrue(error.message, "0 nodes are marked" in error.message.orEmpty())
@@ -255,26 +266,32 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `writes the sheet, a file per row around the part and the sidecar`() {
-    composeTestRule.explore(variant, extra = { shot("Second state") }) {
+    explore(
+        walk = {
+          walkRight()
+          shot("Second state")
+        },
+    ) {
       Box(Modifier.fillMaxSize()) {
         Box(Modifier.offset(100.dp, 100.dp).size(200.dp, 50.dp).exploredPart())
       }
     }
 
-    val sheet = BitmapFactory.decodeFile(File(out, "${variant.file}.png").path)
+    val sheet = BitmapFactory.decodeFile(File(out, "$FILE.png").path)
     assertEquals(2 * 1920 + 3 * 32, sheet.width)
     assertEquals(2 * (48 + 1080) + 3 * 32, sheet.height)
-    val rows = listOf("${variant.file}/01-start-nothing.png", "${variant.file}/02-second-state.png")
+    val rows = listOf("$FILE/01-start-nothing.png", "$FILE/02-second-state.png")
     for (row in rows) {
       val png = BitmapFactory.decodeFile(File(out, row).path)
       assertEquals(2 * (400 + 2 * 32) + 3 * 32, png.width)
       assertEquals(48 + (100 + 2 * 32) + 2 * 32, png.height)
     }
-    val sidecar = Json.parseToJsonElement(File(out, "${variant.file}.json").readText()).jsonObject
+    val sidecar = Json.parseToJsonElement(File(out, "$FILE.json").readText()).jsonObject
     assertEquals(
         mapOf(
+            "page" to "Harness",
             "sheet" to "explore-harness-test.png",
-            "name" to "Harness",
+            "name" to "Explore harness test",
             "about" to "A box to crop to.",
         ),
         (sidecar - "rows").mapValues { it.value.jsonPrimitive.content },
@@ -284,6 +301,150 @@ class ExploreHarnessTest : ExploreHarness() {
         sidecar.getValue("rows").jsonArray.map { row ->
           row.jsonObject.mapValues { it.value.jsonPrimitive.content }
         },
+    )
+  }
+
+  @Test
+  fun `renders every variant in every state and language, walking each`() {
+    val walked = mutableListOf<String>()
+    val page =
+        ExplorePage(
+            "Harness",
+            mapOf("Off" to false, "On" to true),
+            host = { part -> Box(Modifier.fillMaxSize().padding(100.dp)) { part() } },
+            walk = { on ->
+              walked += "$on ${labelShown()}"
+              shot("Shown")
+            },
+        )
+    val variant = { name: String ->
+      Variant<Boolean>(name, "") { on ->
+        Text("$name ${if (on) "on" else "off"}", Modifier.testTag("label").exploredPart())
+      }
+    }
+
+    page.render(variant("Explore harness test A"), variant("Explore harness test B"))
+
+    assertEquals(
+        listOf("A", "B").flatMap { name ->
+          listOf("false", "false", "true", "true").zip(listOf("off", "off", "on", "on")) { on, text
+            ->
+            "$on Explore harness test $name $text"
+          }
+        },
+        walked,
+    )
+    assertEquals(
+        listOf("explore-harness-test-a.json", "explore-harness-test-b.json"),
+        out.list { _, name -> name.startsWith(FILE) && name.endsWith(".json") }?.sorted(),
+    )
+  }
+
+  @Test
+  fun `labels shots with their state and names the files after the variant`() {
+    ExplorePage("Harness", mapOf("Off" to false, "On" to true), walk = { shot("Shown") })
+        .render(Variant("Explore harness test", "") { Box(Modifier.size(40.dp).exploredPart()) })
+
+    assertEquals(
+        listOf("01-off-shown.png", "02-on-shown.png"),
+        File(out, FILE).list()?.sorted(),
+    )
+  }
+
+  @Test
+  fun `reports every variant that fails`() {
+    val cut = { name: String ->
+      Variant<Unit>(name, "") {
+        Text("Don't suggest again", Modifier.width(40.dp).exploredPart(), maxLines = 1)
+      }
+    }
+
+    val error =
+        assertThrows(MultipleFailureException::class.java) {
+          ExplorePage("Harness", mapOf("Only" to Unit))
+              .render(cut("Explore harness test A"), cut("Explore harness test B"))
+        }
+
+    assertEquals(
+        listOf("Explore harness test A", "Explore harness test B"),
+        error.failures.map { it.message.orEmpty().substringBefore(":") },
+    )
+  }
+
+  @Test
+  fun `fails when the languages focus different controls`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          explore(walk = { shot("Start") }) { Buttons(start = localized("One", "Two")) }
+        }
+
+    assertTrue(
+        error.message,
+        "English and Estonian focus different controls: \"Start\" on One, \"Start\" on Two" in
+            error.message.orEmpty(),
+    )
+  }
+
+  @Test
+  fun `focusOn reaches the marked control from any start`() {
+    val focused = mutableListOf<String>()
+    explore(
+        walk = {
+          focusOn("goal")
+          focused += composeTestRule.onNode(isFocused()).fetchSemanticsNode().name()
+          shot("Goal")
+        },
+    ) {
+      Buttons(start = localized("One", "Four"))
+    }
+
+    assertEquals(listOf("Three", "Three"), focused)
+  }
+
+  @Test
+  fun `focusOn fails when no key moves focus toward the target`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          explore(walk = { focusOn("goal") }) {
+            Row(Modifier.padding(200.dp).exploredPart()) {
+              val requester = remember { FocusRequester() }
+              AppButton("One", {}, Modifier.focusRequester(requester))
+              Box(Modifier.padding(start = 200.dp).size(40.dp).exploreTarget("goal"))
+              LaunchedEffect(Unit) { requester.requestFocus() }
+            }
+          }
+        }
+
+    assertTrue(
+        error.message,
+        "focusOn(\"goal\"): no D-pad key moves focus from One" in error.message.orEmpty(),
+    )
+  }
+
+  @Test
+  fun `focusOn fails when nothing carries the target`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          explore(walk = { focusOn("missing") }) { Buttons(start = "One") }
+        }
+
+    assertTrue(error.message, "0 nodes are marked with" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `walkDown shoots each control down a column`() {
+    explore(walk = { walkDown() }) {
+      Column(Modifier.padding(200.dp).exploredPart()) {
+        val requester = remember { FocusRequester() }
+        AppButton("One", {}, Modifier.focusRequester(requester))
+        AppButton("Two", {})
+        LaunchedEffect(Unit) { requester.requestFocus() }
+      }
+    }
+
+    assertEquals(
+        listOf("01-start-one.png", "02-two-focused.png"),
+        File(out, FILE).list()?.sorted(),
     )
   }
 
@@ -314,26 +475,55 @@ class ExploreHarnessTest : ExploreHarness() {
 
   private fun labelsShown(content: @Composable () -> Unit): List<String> {
     val shown = mutableListOf<String>()
-    composeTestRule.explore(
-        variant,
-        extra = {
-          shown +=
-              composeTestRule
-                  .onNodeWithTag("label")
-                  .fetchSemanticsNode()
-                  .config[SemanticsProperties.Text]
-                  .joinToString()
+    explore(
+        walk = {
+          walkRight()
+          shown += labelShown()
         },
         content = content,
     )
     return shown
   }
+
+  private fun labelShown(): String =
+      composeTestRule
+          .onNodeWithTag("label")
+          .fetchSemanticsNode()
+          .config[SemanticsProperties.Text]
+          .joinToString()
+
+  private fun explore(
+      walk: ExploreSteps.(Unit) -> Unit = { walkRight() },
+      content: @Composable () -> Unit,
+  ) =
+      ExplorePage("Harness", mapOf("Only" to Unit), walk = walk)
+          .render(Variant(NAME, "A box to crop to.") { content() })
 }
 
+private const val NAME = "Explore harness test"
+private const val FILE = "explore-harness-test"
 private val EDGE_WIDTH = 120.dp
 
 private fun sha256(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
+
+@Composable
+private fun Buttons(start: String) {
+  val requesters = remember { List(4) { FocusRequester() } }
+  val names = listOf("One", "Two", "Three", "Four")
+  Column(Modifier.padding(200.dp).exploredPart()) {
+    names.chunked(2).forEachIndexed { row, pair ->
+      Row {
+        pair.forEachIndexed { column, name ->
+          val index = row * 2 + column
+          val target = if (name == "Three") Modifier.exploreTarget("goal") else Modifier
+          AppButton(name, {}, target.focusRequester(requesters[index]))
+        }
+      }
+    }
+  }
+  LaunchedEffect(start) { requesters[names.indexOf(start)].requestFocus() }
+}
 
 @Composable
 private fun Edge(left: Dp) {

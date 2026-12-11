@@ -6,42 +6,49 @@ import { escapeAttribute, escapeText } from 'entities';
 
 const usage = `Build one HTML page from an exploration's contact sheets, for a reviewer to compare.
 
-Usage: node gallery.ts SHEETS_DIR TITLE
+Usage: node gallery.ts SHEETS_DIR
 
-SHEETS_DIR holds one JSON sidecar per variant, written beside its sheet by the test:
-  { "sheet": "result-buttons-a.png", "name": "A. Icon dots", "about": "What it tries.",
-    "rows": [{ "file": "result-buttons-a/01-start-roll.png", "hash": "<sha-256 of that file>" }] }
+SHEETS_DIR holds one JSON sidecar per variant, written beside its sheet by the test, each naming the page's title:
+  { "page": "Result buttons", "sheet": "a-icon-dots.png", "name": "A. Icon dots", "about": "What it tries.",
+    "rows": [{ "file": "a-icon-dots/01-start-roll.png", "hash": "<sha-256 of that file>" }] }
 Writes SHEETS_DIR/index.html with every sheet embedded, so the one file can be sent on its own.
 Prints the page's path.`;
 
 if (import.meta.main) {
-  const [dir, title] = process.argv.slice(2);
-  if (!dir || !title || process.argv.length > 4) {
+  const [dir] = process.argv.slice(2);
+  if (!dir || process.argv.length > 3) {
     console.error(usage);
     process.exit(1);
   }
   try {
-    console.log(buildGallery(dir, title).page);
+    console.log(buildGallery(dir).page);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
   }
 }
 
-/** Writes `index.html` into `dir` from its sidecars and returns the page's path and the variants it shows. */
-export function buildGallery(dir: string, title: string): { page: string; variants: Variant[] } {
+/**
+ * Writes `index.html` into `dir` from its sidecars, titled by their page, and returns its path and the variants it shows.
+ * Throws when the sidecars name different pages.
+ */
+export function buildGallery(dir: string): { page: string; variants: Variant[] } {
   const template = readFileSync(fileURLToPath(new URL('../gallery.html', import.meta.url)), 'utf8');
   const variants = readdirSync(dir)
     .filter((file) => file.endsWith('.json'))
     .sort()
     .map((file) => parseSidecar(JSON.parse(readFileSync(join(dir, file), 'utf8')), file));
   if (variants.length === 0) throw new Error(`${dir} has no variant sidecars (*.json)`);
+  const titles = [...new Set(variants.map((v) => v.page))];
+  if (titles.length > 1) throw new Error(`the sidecars name different pages (${titles.join(', ')}): render one page per run`);
   const page = join(dir, 'index.html');
-  writeFileSync(page, renderGallery(template, { title, variants }, (sheet) => readFileSync(join(dir, sheet))));
+  writeFileSync(page, renderGallery(template, { title: titles[0], variants }, (sheet) => readFileSync(join(dir, sheet))));
   return { page, variants };
 }
 
 export interface Variant {
+  /** The title of the page the variant was rendered on. */
+  page: string;
   sheet: string;
   name: string;
   about: string;
@@ -91,7 +98,7 @@ function pngWidth(sheet: string, png: Buffer): number {
 /** Checks one variant sidecar's shape; throws naming the sidecar `file` and the first field that is wrong. */
 export function parseSidecar(json: unknown, file: string): Variant {
   const v = json as Partial<Variant>;
-  for (const key of ['sheet', 'name', 'about'] as const) {
+  for (const key of ['page', 'sheet', 'name', 'about'] as const) {
     if (typeof v?.[key] !== 'string') throw new Error(`${file}: "${key}" must be a string`);
   }
   if (basename(v.sheet!) !== v.sheet) throw new Error(`${file}: "sheet" must be a file name in the sheets folder`);

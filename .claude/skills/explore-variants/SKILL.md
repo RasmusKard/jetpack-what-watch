@@ -26,27 +26,39 @@ Show the plan and go on unless the user asked to review it first.
 
 ## 3. Render
 
-Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one test per variant that calls `explore`. The harness (`ExploreHarness`, `explore`, `Variant`, `exploredPart`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`; its doc comments give the details. In the example, `ExplorePage` and `IconDots` stand for the exploration's own composables: the screen around the part, and one variant.
+Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one `ExplorePage` and one test that renders every variant on it. The harness (`ExploreHarness`, `ExplorePage`, `Variant`, `ExploreSteps`, `exploredPart`, `exploreTarget`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`; its doc comments give the details. In the example, `ResultBackdrop`, `IconDots`, `TextRow`, `demoState` and `watchlisted` stand for the exploration's own code: the screen around the part, two variants, and two fixtures.
 
 ```kotlin
 class ResultButtonsExploreTest : ExploreHarness() {
+  private val page =
+      ExplorePage(
+          title = "Result buttons",
+          states = mapOf("Not saved" to demoState, "On the watchlist" to watchlisted),
+          host = { part -> ResultBackdrop(part) },
+          walk = {
+            walkRight()
+            focusOn("watchlist") // IconDots and TextRow mark that button with Modifier.exploreTarget("watchlist")
+            press(Key.DirectionCenter)
+            shot("Watchlist toggled")
+          },
+      )
+
   @Test
-  fun `A icon dots`() =
-      composeTestRule.explore(
-          Variant("result-buttons-a", "A. Icon dots", "Roll keeps its label; the rest are round icons."),
-          // The walk ends on the last control; step back to the watchlist toggle and turn it on.
-          extra = { press(Key.DirectionLeft); press(Key.DirectionCenter); shot("Watchlist added") },
-      ) {
-        ExplorePage { IconDots() } // IconDots marks its row with Modifier.exploredPart()
-      }
+  fun variants() =
+      page.render(
+          Variant("A. Icon dots", "Roll keeps its label; the rest are round icons.") { state -> IconDots(state) },
+          Variant("B. Text row", "Every button keeps its label, in one row.") { state -> TextRow(state) },
+      )
 }
 ```
 
-- `explore` renders the content in English, then in Estonian. In each language it shoots the start, presses Right and shoots each control as it takes focus, then runs `extra` for the states a walk does not reach, such as a toggle turned on.
+- `render` renders each variant once per state and per language, English then Estonian, each in a fresh composition inside `host`, and runs `walk` each time, given that state. `walk` defaults to `walkRight()`: shoot the start, press Right and shoot each control as it takes focus. `walkDown()` does the same down a column. A walk that needs a control the start does not reach uses `focusOn("<id>")`, which presses D-pad keys until the control marked `Modifier.exploreTarget("<id>")` has focus, wherever each language starts. A walk that only fits some states reads the state it is given.
+- Both languages must take the same shots with the same control focused in each, or the run fails naming the shots that differ. With more than one state, each shot's label starts with its state.
+- A variant's outputs are named after it: `A. Icon dots` writes `a-icon-dots.png`, `a-icon-dots/` and `a-icon-dots.json`.
 - Mark the part with `Modifier.exploredPart()`. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area, the focused one with its ring and focus scale. A failed check is a bug in the variant: fix it and render again. Text cut short on purpose, such as a plot that keeps the lines that fit, carries `Modifier.cutByDesign()` from the main sources. A focusable that covers its whole window is the window's surface, so it gets neither the ring check nor the safe-area check.
 - Variants keep their state in composition and take their text from `stringResource`. Text that is not in `strings.xml` yet comes from `localized(en, et)`.
 
-Render with `npm run -s explore -- <Part>ExploreTest "<title>"`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not; or one line per failing test, ending with the path of the PNG of the frame that failed its check. A row, `<variant>/<nn>-<state>.png`, is one state of the part alone at full size, English left and Estonian right. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
+Render with `npm run -s explore -- <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not; or one line per failure, naming the variant and ending with the path of the PNG of the frame that failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part alone at full size, English left and Estonian right. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
 
 ## 4. Review and hand over
 
