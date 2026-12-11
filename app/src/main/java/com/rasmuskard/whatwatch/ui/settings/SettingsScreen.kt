@@ -64,6 +64,7 @@ import com.rasmuskard.whatwatch.ui.component.DialogTitle
 import com.rasmuskard.whatwatch.ui.component.FocusButton
 import com.rasmuskard.whatwatch.ui.component.RestLook
 import com.rasmuskard.whatwatch.ui.component.TitleText
+import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.filters.AppLanguage
 import com.rasmuskard.whatwatch.ui.filters.FocusedInView
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
@@ -189,7 +190,10 @@ private fun Rail(
     modifier: Modifier = Modifier,
 ) {
   Column(
-      modifier.entersAt { tabs.focusOfShown() }.selectableGroup(),
+      modifier
+          .padding(start = focusReach(RailWidth))
+          .entersAt { tabs.focusOfShown() }
+          .selectableGroup(),
       verticalArrangement = Arrangement.spacedBy(Spacing.xs),
   ) {
     SettingsTab.entries.forEach { tab ->
