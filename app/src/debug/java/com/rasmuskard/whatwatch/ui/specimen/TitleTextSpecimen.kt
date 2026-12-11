@@ -10,10 +10,12 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleType
+import com.rasmuskard.whatwatch.ui.result.LinkStatus
 import com.rasmuskard.whatwatch.ui.result.ResultActions
 import com.rasmuskard.whatwatch.ui.result.ResultPage
 import com.rasmuskard.whatwatch.ui.result.ResultScreen
 import com.rasmuskard.whatwatch.ui.result.ResultUiState
+import com.rasmuskard.whatwatch.ui.result.TitleActions
 
 private const val SAMPLE_URL = "https://example.com"
 
@@ -26,17 +28,19 @@ fun TitleTextSpecimen(modifier: Modifier = Modifier) {
   var index by remember { mutableIntStateOf(0) }
   ResultScreen(
       ResultUiState(pages, last = null, index = index, upcomingPosterUrl = null),
-      openedLink = null,
-      plexFailed = false,
+      links = LinkStatus(),
       actions =
           ResultActions(
               onRollAgain = {},
               onPrevious = { index = (index - 1).coerceAtLeast(0) },
               onNext = { index = (index + 1).coerceAtMost(pages.lastIndex) },
-              onOpenLink = { _, _, _ -> },
               onChangeFilters = {},
-              onToggleWatchlist = {},
-              onToggleNotSuggested = {},
+              title =
+                  TitleActions(
+                      onOpenLink = { _, _, _ -> },
+                      onToggleWatchlist = {},
+                      onToggleNotSuggested = {},
+                  ),
           ),
       modifier = modifier,
   )

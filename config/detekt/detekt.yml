@@ -7,3 +7,7 @@ naming:
 Compose:
   CompositionLocalAllowlist:
     allowedCompositionLocals: LocalWarmPlayer
+# Optional composable slots carry defaults and do not make a call harder to read.
+complexity:
+  LongParameterList:
+    ignoreDefaultParameters: true

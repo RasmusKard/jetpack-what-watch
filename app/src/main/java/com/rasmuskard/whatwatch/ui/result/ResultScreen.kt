@@ -10,23 +10,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -35,10 +30,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.Devices
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.SingletonImageLoader
@@ -53,20 +45,14 @@ import com.rasmuskard.whatwatch.data.TitleType
 import com.rasmuskard.whatwatch.ui.advice
 import com.rasmuskard.whatwatch.ui.component.ButtonKind
 import com.rasmuskard.whatwatch.ui.component.LargeButton
-import com.rasmuskard.whatwatch.ui.component.Poster
 import com.rasmuskard.whatwatch.ui.component.PosterSlot
-import com.rasmuskard.whatwatch.ui.component.RoundIconButton
 import com.rasmuskard.whatwatch.ui.component.TitleFactsPlaceholder
-import com.rasmuskard.whatwatch.ui.component.TitleText
-import com.rasmuskard.whatwatch.ui.openUrl
 import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.Palette
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
-import com.rasmuskard.whatwatch.ui.trailer.LocalWarmPlayer
 import com.rasmuskard.whatwatch.ui.trailer.Trailer
-import com.rasmuskard.whatwatch.ui.trailer.youtubeVideoId
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 
@@ -74,10 +60,8 @@ data class ResultActions(
     val onRollAgain: () -> Unit,
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
-    val onOpenLink: (ResultLink, url: String, Title) -> Unit,
     val onChangeFilters: () -> Unit,
-    val onToggleWatchlist: (Title) -> Unit,
-    val onToggleNotSuggested: (Title) -> Unit,
+    val title: TitleActions,
 )
 
 enum class ResultLink(
@@ -99,39 +83,29 @@ fun ResultRoute(
         hiltViewModel<ResultViewModel, ResultViewModel.Factory> { it.create(filters) },
 ) {
   val state by viewModel.uiState.collectAsStateWithLifecycle()
-  val context = LocalContext.current
-  var plexFailed by remember(state.index) { mutableStateOf(false) }
-  var openedLink by rememberSaveable(state.index) { mutableStateOf<ResultLink?>(null) }
   val latestOnChangeFilters by rememberUpdatedState(onChangeFilters)
   if (state.last == ResultPage.SessionFull) LaunchedEffect(Unit) { latestOnChangeFilters() }
-  val warmPlayer = LocalWarmPlayer.current
-  val lifecycle = LocalLifecycleOwner.current.lifecycle
-  val trailerUrl = (state.page as? ResultPage.Showing)?.trailerUrl
-  LaunchedEffect(warmPlayer, trailerUrl) {
-    val videoId = trailerUrl?.let(::youtubeVideoId)
-    if (warmPlayer == null || videoId == null) return@LaunchedEffect
-    delay(TrailerWarmDelay)
-    lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { warmPlayer.prepare(videoId) }
-  }
+  val links =
+      rememberLinkOpener(
+          state.index,
+          (state.page as? ResultPage.Showing)?.trailerUrl,
+          onWatchTrailer,
+      )
   ResultScreen(
       state = state,
-      openedLink = openedLink,
-      plexFailed = plexFailed,
+      links = links.status,
       actions =
           ResultActions(
               onRollAgain = viewModel::rollAgain,
               onPrevious = { viewModel.step(-1) },
               onNext = { viewModel.step(1) },
-              onOpenLink = { link, url, title ->
-                openedLink = link
-                when (link) {
-                  ResultLink.Trailer -> onWatchTrailer(Trailer(url, title.name, title.year))
-                  ResultLink.Plex -> plexFailed = !context.openUrl(url)
-                }
-              },
               onChangeFilters = onChangeFilters,
-              onToggleWatchlist = { viewModel.toggleWatchlist(it.id) },
-              onToggleNotSuggested = { viewModel.toggleNotSuggested(it.id) },
+              title =
+                  TitleActions(
+                      onOpenLink = links.open,
+                      onToggleWatchlist = { viewModel.toggleWatchlist(it.id) },
+                      onToggleNotSuggested = { viewModel.toggleNotSuggested(it.id) },
+                  ),
           ),
       modifier = modifier,
   )
@@ -139,14 +113,13 @@ fun ResultRoute(
 
 /**
  * Up and down only call [ResultActions.onPrevious] and [ResultActions.onNext]; left and right move
- * between the buttons. Each page starts with focus on the button of [openedLink] when it shows one,
- * and on its first button otherwise.
+ * between the buttons. Each page starts with focus on the button of the link [links] last opened
+ * when it shows one, and on its first button otherwise.
  */
 @Composable
 fun ResultScreen(
     state: ResultUiState,
-    openedLink: ResultLink?,
-    plexFailed: Boolean,
+    links: LinkStatus,
     actions: ResultActions,
     modifier: Modifier = Modifier,
 ) {
@@ -164,7 +137,7 @@ fun ResultScreen(
       },
   ) {
     key(state.index) {
-      Page(state, openedLink, plexFailed, actions) { History(state) }
+      Page(state, links, actions) { History(state) }
     }
   }
 }
@@ -182,98 +155,33 @@ private fun PreloadPoster(url: String?) {
 @Composable
 private fun Page(
     state: ResultUiState,
-    openedLink: ResultLink?,
-    plexFailed: Boolean,
+    links: LinkStatus,
     actions: ResultActions,
     history: @Composable () -> Unit,
 ) {
   when (val page = state.page) {
     is ResultPage.Showing ->
-        ShownTitle(page, openedLink, state.marksOf(page.title), actions) {
-          if (plexFailed) {
-            Text(
-                stringResource(R.string.result_no_plex_app),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                style = MaterialTheme.typography.labelMedium,
-            )
-          } else {
-            history()
-          }
-        }
+        TitleView(
+            page,
+            state.marksOf(page.title),
+            links,
+            actions.title,
+            lead = {
+              LargeButton(
+                  stringResource(R.string.result_roll_again),
+                  actions.onRollAgain,
+                  it,
+                  kind = ButtonKind.Main,
+                  icon = R.drawable.ic_roll_die,
+              )
+            },
+            footer = history,
+        )
     is ResultPage.Status -> StatusPage(page, actions, history)
   }
 }
 
-@Composable
-private fun ShownTitle(
-    page: ResultPage.Showing,
-    openedLink: ResultLink?,
-    marks: TitleMarks,
-    actions: ResultActions,
-    history: @Composable () -> Unit,
-) {
-  val title = page.title
-  var named by remember { mutableStateOf<ButtonName?>(null) }
-  PageLayout(
-      poster = {
-        Poster(title.posterUrl, stringResource(R.string.result_poster, title.name))
-      },
-      details = { TitleText(title, Modifier.weight(1f, fill = false)) },
-      buttons = {
-        val links =
-            listOfNotNull(
-                page.trailerUrl?.let { ResultLink.Trailer to it },
-                page.plexUrl?.let { ResultLink.Plex to it },
-            )
-        val focused = openedLink.takeIf { opened -> links.any { it.first == opened } }
-        val focusRequester = remember { FocusRequester() }
-        LaunchedEffect(Unit) { focusRequester.requestFocus() }
-        fun Modifier.initialFocus(link: ResultLink?) =
-            if (link == focused) focusRequester(focusRequester) else this
-        fun Modifier.naming(name: ButtonName?) = onFocusChanged { if (it.isFocused) named = name }
-        LargeButton(
-            stringResource(R.string.result_roll_again),
-            actions.onRollAgain,
-            Modifier.initialFocus(null).naming(null),
-            kind = ButtonKind.Main,
-            icon = R.drawable.ic_roll_die,
-        )
-        links.forEach { (link, url) ->
-          key(link) {
-            RoundIconButton(
-                link.icon,
-                stringResource(link.label),
-                onClick = { actions.onOpenLink(link, url, title) },
-                modifier = Modifier.initialFocus(link).naming(ButtonName.Link(link)),
-                tint = link.tint,
-            )
-          }
-        }
-        RoundIconButton(
-            if (marks.watchlisted) R.drawable.ic_bookmark_added else R.drawable.ic_bookmark_add,
-            stringResource(ButtonName.Watchlist.label(marks)),
-            onClick = { actions.onToggleWatchlist(title) },
-            modifier = Modifier.naming(ButtonName.Watchlist),
-        )
-        RoundIconButton(
-            if (marks.notSuggested) R.drawable.ic_eye_off_filled else R.drawable.ic_eye_off,
-            stringResource(ButtonName.DontSuggest.label(marks)),
-            onClick = { actions.onToggleNotSuggested(title) },
-            modifier = Modifier.naming(ButtonName.DontSuggest),
-        )
-      },
-      history = {
-        Column {
-          ButtonCaption(named?.label(marks))
-          Spacer(Modifier.height(Spacing.xs))
-          history()
-        }
-      },
-  )
-}
-
 private val StrayPressTime = 500.milliseconds
-private val TrailerWarmDelay = 500.milliseconds
 
 @Composable
 private fun StatusPage(
@@ -396,17 +304,19 @@ internal fun ResultScreenPreview() {
             index = 0,
             upcomingPosterUrl = null,
         ),
-        openedLink = null,
-        plexFailed = false,
+        links = LinkStatus(),
         actions =
             ResultActions(
                 onRollAgain = {},
                 onPrevious = {},
                 onNext = {},
-                onOpenLink = { _, _, _ -> },
                 onChangeFilters = {},
-                onToggleWatchlist = {},
-                onToggleNotSuggested = {},
+                title =
+                    TitleActions(
+                        onOpenLink = { _, _, _ -> },
+                        onToggleWatchlist = {},
+                        onToggleNotSuggested = {},
+                    ),
             ),
     )
   }
