@@ -131,30 +131,36 @@ internal constructor(
    */
   fun focusOn(id: String) {
     val target = SemanticsMatcher.expectValue(ExploreTarget, id)
-    repeat(MAX_PRESSES) {
-      val focused =
-          rule.topFocusedNode() ?: throw AssertionError("focusOn(\"$id\"): nothing has focus")
-      val reached = isFocused() and (target or hasAnyAncestor(target))
-      if (rule.onAllNodes(reached).fetchSemanticsNodes().isNotEmpty()) return
-      val marked = rule.onAllNodes(target).fetchSemanticsNodes()
-      if (marked.size != 1) {
-        throw AssertionError(
-            "focusOn(\"$id\"): ${marked.size} nodes are marked with " +
-                "Modifier.exploreTarget(\"$id\"); mark one",
-        )
-      }
-      val moved =
-          keysToward(focused.boundsInRoot, marked.single().boundsInRoot).any { key ->
+    repeat(MAX_PRESSES) { if (stepToward(target, id)) return }
+    throw AssertionError(
+        "focusOn(\"$id\"): not reached in $MAX_PRESSES moves, focus is on ${rule.topFocusedName()}",
+    )
+  }
+
+  /** True when [target] or a node inside it has focus; else presses a key that moves focus. */
+  private fun stepToward(target: SemanticsMatcher, id: String): Boolean {
+    if (
+        rule
+            .onAllNodes(isFocused() and (target or hasAnyAncestor(target)))
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+    ) {
+      return true
+    }
+    val focused = rule.topFocusedNode()
+    val marked = rule.onAllNodes(target).fetchSemanticsNodes()
+    val problem =
+        when {
+          focused == null -> "nothing has focus"
+          marked.size != 1 ->
+              "${marked.size} nodes are marked with Modifier.exploreTarget(\"$id\"); mark one"
+          keysToward(focused.boundsInRoot, marked.single().boundsInRoot).none { key ->
             press(key)
             rule.topFocusedId() != focused.id
-          }
-      if (!moved) {
-        throw AssertionError("focusOn(\"$id\"): no D-pad key moves focus from ${focused.name()}")
-      }
-    }
-    throw AssertionError(
-        "focusOn(\"$id\"): not reached in $MAX_PRESSES presses, focus is on ${rule.topFocusedName()}",
-    )
+          } -> "no D-pad key moves focus from ${focused.name()}"
+          else -> return false
+        }
+    throw AssertionError("focusOn(\"$id\"): $problem")
   }
 
   /**
