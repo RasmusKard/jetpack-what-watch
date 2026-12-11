@@ -18,7 +18,6 @@ import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
 import com.rasmuskard.whatwatch.ui.component.RangeFilter
 import com.rasmuskard.whatwatch.ui.component.ratingText
-import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
@@ -36,7 +35,7 @@ fun RangeControlSpecimen(modifier: Modifier = Modifier) {
   LaunchedEffect(Unit) { ratingFocus.requestFocus() }
   var rating by remember { mutableStateOf(value = 50..100) }
   var years by remember { mutableStateOf(value = 1965..2026) }
-  ScreenFrame(modifier) {
+  SpecimenFrame(modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       RangeControl(
           RangeFilter(stringResource(R.string.specimen_rating), FilterIcon.Rating, RatingAxis),

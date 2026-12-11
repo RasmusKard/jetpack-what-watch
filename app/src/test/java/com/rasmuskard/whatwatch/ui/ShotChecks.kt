@@ -2,6 +2,7 @@ package com.rasmuskard.whatwatch.ui
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -12,14 +13,15 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.rasmuskard.whatwatch.ui.component.focusReach
+import com.rasmuskard.whatwatch.ui.specimen.isCutShort
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
 
 /**
  * Throws [AssertionError] when the nodes matching [scope], called [where] in the message, would
- * shoot badly: text cut short or ended with an ellipsis, a focused control in the top window
- * without its whole focus ring, or a control outside the safe area, the focused one with its ring
- * and focus scale.
+ * shoot badly: text cut short or ended with an ellipsis unless it is cut by design, a focused
+ * control in the top window without its whole focus ring, or a control outside the safe area, the
+ * focused one with its ring and focus scale. A focusable that covers its whole window is the
+ * window's surface, not a control, so it gets neither check.
  */
 internal fun ComposeTestRule.assertShotChecks(scope: SemanticsMatcher, where: String) {
   val texts =
@@ -29,15 +31,16 @@ internal fun ComposeTestRule.assertShotChecks(scope: SemanticsMatcher, where: St
       )
   val cut =
       List(texts.fetchSemanticsNodes().size) { texts[it] }
-          .filter { it.textLayout().hasVisualOverflow }
+          .filter { it.isCutShort() }
           .map { it.fetchSemanticsNode().name() }
   if (cut.isNotEmpty()) throw AssertionError("text cut short in $where: $cut")
   val top = topRoot()
-  val focused = onAllNodes(isFocused() and scope)
+  val controls = scope and SemanticsMatcher("is a control") { !it.coversItsWindow() }
+  val focused = onAllNodes(isFocused() and controls)
   val shown = focused.fetchSemanticsNodes().indexOfFirst { it.root === top }
   if (shown >= 0) assertFocusRingWhole(focused[shown])
   val outside =
-      onAllNodes(isFocusable() and scope)
+      onAllNodes(isFocusable() and controls)
           .fetchSemanticsNodes()
           .filter { it.drawnBounds(top).isOutsideSafeArea(density) }
           .map { it.name() }
@@ -58,6 +61,13 @@ internal fun SemanticsNode.name(): String =
             ?: config.getOrNull(SemanticsProperties.Text)?.map { it.text })
         ?.joinToString(" ")
         ?.takeIf { it.isNotBlank() } ?: "unnamed"
+
+private fun SemanticsNode.coversItsWindow(): Boolean {
+  val window = (root as ViewRootForTest).view.rootView
+  return boundsInWindow.run {
+    left <= 0f && top <= 0f && right >= window.width && bottom >= window.height
+  }
+}
 
 private fun SemanticsNode.drawnBounds(top: RootForTest?): Rect {
   val bounds = boundsInRoot

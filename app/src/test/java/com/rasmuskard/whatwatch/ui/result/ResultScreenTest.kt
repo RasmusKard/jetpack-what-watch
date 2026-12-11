@@ -34,8 +34,8 @@ import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.ui.pressRemote
+import com.rasmuskard.whatwatch.ui.specimen.isCutShort
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.trailer.Trailer
 import org.junit.Assert.assertEquals
@@ -589,7 +589,7 @@ class ResultScreenTest {
         }
     return listOf(title.name, title.plot, "Roll again").filter {
       val text = composeTestRule.onNodeWithText(it, useUnmergedTree = true)
-      text.isOutsideSafeArea() || text.textLayout().hasVisualOverflow
+      text.isOutsideSafeArea() || text.isCutShort()
     } +
         (listOf("Watch trailer", "Open in Plex", "Add to watchlist", "Don't suggest again") +
                 arrows)

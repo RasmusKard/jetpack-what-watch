@@ -25,12 +25,11 @@ import com.rasmuskard.whatwatch.ui.component.ButtonKind
 import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.MainActionButton
-import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 @Composable
 fun ComponentSpecimen(modifier: Modifier = Modifier) {
-  ScreenFrame(modifier) {
+  SpecimenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xl)) {
       SpecimenSection(stringResource(R.string.specimen_button)) { ButtonSamples() }
       SpecimenSection(stringResource(R.string.specimen_genre_chip)) { GenreChipSamples() }

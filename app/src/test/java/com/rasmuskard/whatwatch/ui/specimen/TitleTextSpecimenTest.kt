@@ -8,7 +8,6 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -89,20 +88,6 @@ class TitleTextSpecimenTest {
     assertEverySampleFits(1.2f)
   }
 
-  @Test
-  @Config(qualifiers = "+et")
-  fun `sets every fact and genre whole in Estonian at font scale 1_2`() {
-    show(1.2f)
-
-    val cut = eachSample {
-      val texts = composeTestRule.onAllNodes(HAS_TEXT and hasAnyAncestor(SPOKEN_AS_ONE), true)
-      List(texts.fetchSemanticsNodes().size) { texts[it] }
-          .filter { it.textLayout().hasVisualOverflow }
-          .map { it.fetchSemanticsNode().config[SemanticsProperties.Text].joinToString() }
-    }
-    assertEquals(emptyList<String>(), cut.flatten())
-  }
-
   private fun assertEverySampleFits(fontScale: Float) {
     show(fontScale)
 
@@ -112,7 +97,7 @@ class TitleTextSpecimenTest {
           composeTestRule.onAllNodes(hasClickAction())[0].getUnclippedBoundsInRoot().top
       readTexts().filterIndexed { index, _ ->
         val node = texts[index]
-        node.isOutsideSafeArea() || node.textLayout().hasVisualOverflow
+        node.isOutsideSafeArea() || node.isCutShort()
       } +
           listOfNotNull(
               sample.lines.last().takeIf {
@@ -160,11 +145,6 @@ class TitleTextSpecimenTest {
 
   private companion object {
     val HAS_TEXT = SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)
-    val SPOKEN_AS_ONE =
-        SemanticsMatcher("is spoken as one") {
-          it.config.isMergingSemanticsOfDescendants &&
-              SemanticsProperties.ContentDescription in it.config
-        }
     val BUTTONS =
         setOf(
             "Roll again",

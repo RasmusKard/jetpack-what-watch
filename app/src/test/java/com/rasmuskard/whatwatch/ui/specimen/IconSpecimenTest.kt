@@ -62,7 +62,7 @@ class IconSpecimenTest {
 
   private fun nameHasProblem(name: String): Boolean {
     val text = composeTestRule.onNodeWithText(name, useUnmergedTree = true)
-    return text.isOutsideSafeArea() || text.textLayout().hasVisualOverflow
+    return text.isOutsideSafeArea() || text.isCutShort()
   }
 
   private fun isDrawnInTextColour(name: String): Boolean {
