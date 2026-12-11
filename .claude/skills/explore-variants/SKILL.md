@@ -43,7 +43,7 @@ class ResultButtonsExploreTest : ExploreHarness() {
 ```
 
 - `explore` renders the content in English, then in Estonian. In each language it shoots the start, presses Right and shoots each control as it takes focus, then runs `extra` for the states a walk does not reach, such as a toggle turned on.
-- Mark the part with `Modifier.exploredPart()`. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area. A failed check is a bug in the variant: fix it and render again.
+- Mark the part with `Modifier.exploredPart()`. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area, the focused one with its ring and focus scale. A failed check is a bug in the variant: fix it and render again.
 - Variants keep their state in composition and take their text from `stringResource`. Text that is not in `strings.xml` yet comes from `localized(en, et)`.
 
 Render with `npm run -s explore -- <Part>ExploreTest "<title>"`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path and one strip per variant, or one line per failing test, ending with the path of the PNG of the frame that failed its check. A strip is the part alone, at full size, in every state and both languages. Read every strip before showing the variants; the sheets with the whole screen are for the reviewer.
