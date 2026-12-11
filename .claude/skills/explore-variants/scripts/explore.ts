@@ -65,7 +65,6 @@ export function rowReport(variants: Variant[], shown: Record<string, string>, di
   return [...changed, `${unchanged} ${unchanged === 1 ? 'row' : 'rows'} unchanged`];
 }
 
-/** Each row's hash by its file, as `rowReport` takes them back. */
 export function rowHashes(variants: Variant[]): Record<string, string> {
   return Object.fromEntries(variants.flatMap((v) => v.rows).map((row) => [row.file, row.hash]));
 }
