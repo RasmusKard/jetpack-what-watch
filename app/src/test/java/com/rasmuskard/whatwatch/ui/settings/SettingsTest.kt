@@ -41,6 +41,7 @@ import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.filters.FiltersScreenHarness
 import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleRoute
 import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleViewModel
+import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import java.time.Duration
 import org.junit.Assert.assertEquals
@@ -52,6 +53,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class SettingsTest : FiltersScreenHarness() {
@@ -248,6 +250,24 @@ class SettingsTest : FiltersScreenHarness() {
     assertEquals(1, titles.titlesByIdRequests.size)
   }
 
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `draws every frame on Back from the last title taken off the watchlist`() {
+    showApp(watchlist = listOf(fakeTitle(1)))
+    press(OPEN_SETTINGS + listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+    press(listOf(Key.DirectionCenter))
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+
+    composeTestRule.mainClock.autoAdvance = false
+    composeTestRule.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+    repeat(FRAMES_TO_SETTLE) {
+      composeTestRule.mainClock.advanceTimeByFrame()
+      composeTestRule.screenPixels()
+    }
+
+    composeTestRule.onNode(hasText("Watchlist")).assertIsFocused()
+  }
+
   private fun row(name: String) = composeTestRule.onNode(hasText(name) and hasClickAction())
 
   private fun pressBack() {
@@ -297,6 +317,8 @@ class SettingsTest : FiltersScreenHarness() {
     }
   }
 }
+
+private const val FRAMES_TO_SETTLE = 60
 
 private val OPEN_SETTINGS = listOf(Key.DirectionUp, Key.DirectionCenter)
 

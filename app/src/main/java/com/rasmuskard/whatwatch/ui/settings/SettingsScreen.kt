@@ -158,9 +158,9 @@ internal fun SettingsPage(
 }
 
 /**
- * The settings frame: a title, then [rail], [list] and [details] side by side. The rail is
- * [expanded] while it has focus, from the start when [startsOnRail]. [details] shows only while the
- * rail lacks focus, beside a narrowed list.
+ * The settings frame: a title, then [rail], [list] and [details] side by side. The rail widens
+ * while it has focus and is [expanded] only at full width, from the start when [startsOnRail].
+ * [details] shows only while the rail lacks focus, beside a narrowed list.
  */
 @Composable
 internal fun SettingsLayout(
@@ -177,7 +177,10 @@ internal fun SettingsLayout(
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
       DialogTitle(stringResource(R.string.settings), R.drawable.ic_settings)
       Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        rail(Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus }, railFocused)
+        rail(
+            Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus },
+            railWidth == RailWidth,
+        )
         val shown = details.takeUnless { railFocused }
         ScrollingColumn(
             if (shown == null) Modifier.weight(1f) else Modifier.width(ListWidth),
