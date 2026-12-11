@@ -29,19 +29,20 @@ import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.screenshot.PosterScreenshotTest
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import java.io.File
+import java.security.MessageDigest
 import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * One variant: [file] names its outputs (`<file>.png` sheet, `<file>.part.png` strip, `<file>.json`
+ * One variant: [file] names its outputs (`<file>.png` sheet, `<file>/` rows, `<file>.json`
  * sidecar).
  */
 internal data class Variant(val file: String, val name: String, val about: String)
 
 abstract class ExploreHarness : PosterScreenshotTest()
 
-/** Marks the explored part, which the strip crops to and the checks look inside. */
+/** Marks the explored part, which the rows crop to and the checks look inside. */
 internal fun Modifier.exploredPart(): Modifier = semantics { this[ExploredPart] = Unit }
 
 /** Text for strings that are not in strings.xml yet, in the locale the explore run is rendering. */
@@ -100,9 +101,9 @@ internal class Frame(val label: String, val pixels: Bitmap, val part: Rect)
  * shoots the start, then presses Right and shoots each newly focused control until focus stops
  * moving, then runs [extra]. Every shot is checked first: no clipped text in the [exploredPart], a
  * whole focus ring on a focused control in it, and its controls in the safe area, the focused one
- * with its ring and scale. Writes `<file>.png` (whole screens), `<file>.part.png` (the part with a
- * 16 dp margin) and `<file>.json` into `build/outputs/explore/`, each sheet a row per state,
- * English left.
+ * with its ring and scale. Writes into `build/outputs/explore/`: `<file>.png`, whole screens a row
+ * per state; `<file>/<nn>-<label>.png` per state, the part with a 16 dp margin, English left and
+ * Estonian right, at full size; and `<file>.json`, naming each row file with its SHA-256.
  */
 internal fun ComposeContentTestRule.explore(
     variant: Variant,
@@ -125,29 +126,38 @@ internal fun ComposeContentTestRule.explore(
     "English has ${english.size} shots (${english.map { it.label }}), Estonian " +
         "${estonian.size} (${estonian.map { it.label }}): the sheets pair them row by row"
   }
-  val rows = english.zip(estonian).flatMap { it.toList() }
+  val pairs = english.zip(estonian)
   ContactSheet()
-      .apply { rows.forEach { add(it.label, it.pixels) } }
+      .apply { pairs.flatMap { it.toList() }.forEach { add(it.label, it.pixels) } }
       .writeTo(File(OUT, "${variant.file}.png"))
-  val strip = stripRect(rows.map { it.part }, margin = density.run { 16.dp.roundToPx() })
-  ContactSheet(cellWidth = strip.width(), cellHeight = strip.height())
-      .apply { rows.forEach { add(it.label, it.pixels.crop(strip)) } }
-      .writeTo(File(OUT, "${variant.file}.part.png"))
+  val margin = density.run { 16.dp.roundToPx() }
+  val rows = pairs.mapIndexed { index, (en, et) ->
+    val crop = cropRect(listOf(en.part, et.part), margin)
+    val file = "${variant.file}/${"%02d".format(index + 1)}-${en.label.slug()}.png"
+    val png =
+        ContactSheet(cellWidth = crop.width(), cellHeight = crop.height())
+            .apply {
+              add(en.label, en.pixels.crop(crop))
+              add(et.label, et.pixels.crop(crop))
+            }
+            .writeTo(File(OUT, file))
+    RowFile(file, MessageDigest.getInstance("SHA-256").digest(png.readBytes()).toHexString())
+  }
   File(OUT, "${variant.file}.json")
       .writeText(
-          Json.encodeToString(
-              Sidecar(
-                  "${variant.file}.png",
-                  "${variant.file}.part.png",
-                  variant.name,
-                  variant.about,
-              ),
-          ),
+          Json.encodeToString(Sidecar("${variant.file}.png", variant.name, variant.about, rows)),
       )
 }
 
 @Serializable
-private class Sidecar(val sheet: String, val strip: String, val name: String, val about: String)
+private class Sidecar(
+    val sheet: String,
+    val name: String,
+    val about: String,
+    val rows: List<RowFile>,
+)
+
+@Serializable private class RowFile(val file: String, val hash: String)
 
 @Composable
 private fun InLocale(locale: Locale, content: @Composable () -> Unit) {
@@ -190,7 +200,7 @@ private fun ComposeContentTestRule.topFocusedName(): String = topFocusedNode()?.
 
 private fun String.slug(): String = lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 
-private fun stripRect(parts: List<Rect>, margin: Int): Rect =
+private fun cropRect(parts: List<Rect>, margin: Int): Rect =
     Rect(parts.first()).apply {
       parts.forEach(::union)
       inset(-margin, -margin)

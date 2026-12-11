@@ -38,7 +38,9 @@ import com.rasmuskard.whatwatch.ui.component.cutByDesign
 import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.screenshot.saveScreenshot
 import java.io.File
+import java.security.MessageDigest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -54,6 +56,7 @@ class ExploreHarnessTest : ExploreHarness() {
   @After
   fun deleteOutputs() {
     out.listFiles { file -> file.name.startsWith("${variant.file}.") }?.forEach { it.delete() }
+    File(out, variant.file).deleteRecursively()
   }
 
   @Test
@@ -214,9 +217,9 @@ class ExploreHarnessTest : ExploreHarness() {
       }
     }
 
-    val strip = BitmapFactory.decodeFile(File(out, "${variant.file}.part.png").path)
-    val pixels = IntArray(strip.width * strip.height)
-    strip.getPixels(pixels, 0, strip.width, 0, 0, strip.width, strip.height)
+    val row = BitmapFactory.decodeFile(File(out, "${variant.file}/01-start-shown.png").path)
+    val pixels = IntArray(row.width * row.height)
+    row.getPixels(pixels, 0, row.width, 0, 0, row.width, row.height)
     assertTrue(android.graphics.Color.RED in pixels)
   }
 
@@ -251,8 +254,8 @@ class ExploreHarnessTest : ExploreHarness() {
   }
 
   @Test
-  fun `writes the sheet, the strip around the part and the sidecar`() {
-    composeTestRule.explore(variant) {
+  fun `writes the sheet, a file per row around the part and the sidecar`() {
+    composeTestRule.explore(variant, extra = { shot("Second state") }) {
       Box(Modifier.fillMaxSize()) {
         Box(Modifier.offset(100.dp, 100.dp).size(200.dp, 50.dp).exploredPart())
       }
@@ -260,19 +263,27 @@ class ExploreHarnessTest : ExploreHarness() {
 
     val sheet = BitmapFactory.decodeFile(File(out, "${variant.file}.png").path)
     assertEquals(2 * 1920 + 3 * 32, sheet.width)
-    assertEquals(48 + 1080 + 2 * 32, sheet.height)
-    val strip = BitmapFactory.decodeFile(File(out, "${variant.file}.part.png").path)
-    assertEquals(2 * (400 + 2 * 32) + 3 * 32, strip.width)
-    assertEquals(48 + (100 + 2 * 32) + 2 * 32, strip.height)
+    assertEquals(2 * (48 + 1080) + 3 * 32, sheet.height)
+    val rows = listOf("${variant.file}/01-start-nothing.png", "${variant.file}/02-second-state.png")
+    for (row in rows) {
+      val png = BitmapFactory.decodeFile(File(out, row).path)
+      assertEquals(2 * (400 + 2 * 32) + 3 * 32, png.width)
+      assertEquals(48 + (100 + 2 * 32) + 2 * 32, png.height)
+    }
     val sidecar = Json.parseToJsonElement(File(out, "${variant.file}.json").readText()).jsonObject
     assertEquals(
         mapOf(
             "sheet" to "explore-harness-test.png",
-            "strip" to "explore-harness-test.part.png",
             "name" to "Harness",
             "about" to "A box to crop to.",
         ),
-        sidecar.mapValues { it.value.jsonPrimitive.content },
+        (sidecar - "rows").mapValues { it.value.jsonPrimitive.content },
+    )
+    assertEquals(
+        rows.map { mapOf("file" to it, "hash" to sha256(File(out, it))) },
+        sidecar.getValue("rows").jsonArray.map { row ->
+          row.jsonObject.mapValues { it.value.jsonPrimitive.content }
+        },
     )
   }
 
@@ -320,6 +331,9 @@ class ExploreHarnessTest : ExploreHarness() {
 }
 
 private val EDGE_WIDTH = 120.dp
+
+private fun sha256(file: File): String =
+    MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
 
 @Composable
 private fun Edge(left: Dp) {
