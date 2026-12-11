@@ -11,15 +11,19 @@ import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +81,18 @@ class TrailerScreenTest {
     assertEquals(listOf("subtitles English"), calls)
     composeTestRule.onNode(isDialog()).assertDoesNotExist()
     composeTestRule.onNodeWithText("Subtitles: Off").assertIsFocused()
+  }
+
+  @Test
+  fun `keeps the focused subtitles row's ring inside the safe area`() {
+    state = playing.copy(tracks = listOf(english))
+    showScreen()
+
+    press(listOf(Key.DirectionCenter, Key.DirectionUp, Key.DirectionCenter))
+
+    val row = composeTestRule.onNodeWithText("Off").assertIsFocused().getUnclippedBoundsInRoot()
+    val reach = focusReach(row.right - row.left)
+    assertTrue("Off's ring ends at ${row.right + reach}", row.right + reach <= 912.dp)
   }
 
   @Test
@@ -155,6 +171,20 @@ class TrailerScreenTest {
     press(Key.DirectionCenter)
 
     assertEquals(listOf("back"), calls)
+  }
+
+  @Test
+  fun `keeps the focused button's ring inside the safe area once the trailer is over`() {
+    state = playing.copy(status = PlaybackStatus.Ended)
+    showScreen()
+
+    val back =
+        composeTestRule
+            .onNodeWithText("Back to the title")
+            .assertIsFocused()
+            .getUnclippedBoundsInRoot()
+    val reach = focusReach(back.right - back.left)
+    assertTrue("Back's ring starts at ${back.left - reach}", back.left - reach >= 48.dp)
   }
 
   @Test

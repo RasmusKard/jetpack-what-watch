@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -42,8 +43,10 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.ButtonKind
 import com.rasmuskard.whatwatch.ui.component.LargeButton
+import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.component.titleNameStyle
 import com.rasmuskard.whatwatch.ui.theme.Spacing
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 private const val LOADING_SWEEP_MILLIS = 1_200
@@ -124,7 +127,7 @@ internal fun EndMessage(trailer: Trailer, actions: TrailerActions) {
       LargeButton(
           stringResource(R.string.trailer_back),
           actions.onBack,
-          Modifier.focusRequester(back),
+          Modifier.ringRoomAtStart().focusRequester(back),
           kind = ButtonKind.Main,
           icon = R.drawable.ic_chevron_left,
       )
@@ -135,6 +138,12 @@ internal fun EndMessage(trailer: Trailer, actions: TrailerActions) {
       )
     }
   }
+}
+
+private fun Modifier.ringRoomAtStart() = layout { measurable, constraints ->
+  val placeable = measurable.measure(constraints)
+  val room = ceil(focusReach(placeable.width.toDp()).toPx()).toInt()
+  layout(placeable.width + room, placeable.height) { placeable.placeRelative(room, 0) }
 }
 
 @Composable

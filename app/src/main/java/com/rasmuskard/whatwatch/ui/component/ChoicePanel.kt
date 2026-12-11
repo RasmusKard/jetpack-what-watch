@@ -26,12 +26,12 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val PanelWidth = 380.dp
+private val ChoiceWidth = 298.dp
 private val PanelPadding =
     PaddingValues(
         start = Spacing.lg,
         top = Spacing.safeAreaVertical,
-        end = Spacing.safeAreaHorizontal,
+        end = Spacing.safeAreaHorizontal + focusReach(ChoiceWidth),
         bottom = Spacing.safeAreaVertical,
     )
 private val ChoicePadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md)
@@ -62,7 +62,7 @@ internal fun <T> ChoicePanel(
   val options =
       DialogOptions(
           padding = PanelPadding,
-          columnModifier = Modifier.width(PanelWidth - Spacing.lg - Spacing.safeAreaHorizontal),
+          columnModifier = Modifier.width(ChoiceWidth),
           placement = DialogPlacement.EndPanel,
       )
   AppDialog(panel::close, { DialogTitle(title, icon) }, options = options) { chosenRow ->
