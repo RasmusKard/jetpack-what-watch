@@ -7,12 +7,13 @@ import { buildGallery, type Variant } from './gallery.ts';
 
 const usage = `Render every variant of an exploration and build its review page.
 
-Usage: node explore.ts TEST_CLASS TITLE   (from the repo root; also: npm run explore -- TEST_CLASS TITLE)
+Usage: node explore.ts TEST_CLASS   (from the repo root; also: npm run explore -- TEST_CLASS)
 
-Runs TEST_CLASS (a simple class name such as ResultButtonsExploreTest) on Robolectric, then builds the page.
+Runs TEST_CLASS (a simple class name such as ResultButtonsExploreTest) on Robolectric, then builds the page, titled
+as its ExplorePage is.
 Prints the page path, then the path of each row (one state, English beside Estonian) whose bytes changed since the
 last run that passed, one per line, then how many rows did not change.
-On failure prints one line per failing test, or the compile errors, and exits 1.`;
+On failure prints one line per failure of each test, or the compile errors, and exits 1.`;
 
 const OUTPUT = 'app/build/outputs/explore';
 const RESULTS = 'app/build/test-results/testDebugUnitTest';
@@ -20,20 +21,20 @@ const SHOWN = 'app/build/explore-shown.json';
 const TAIL_LINES = 20;
 
 if (import.meta.main) {
-  const [testClass, title] = process.argv.slice(2);
-  if (!testClass || !title || process.argv.length > 4 || !/^\w+$/.test(testClass)) {
+  const [testClass] = process.argv.slice(2);
+  if (!testClass || process.argv.length > 3 || !/^\w+$/.test(testClass)) {
     console.error(usage);
     process.exit(1);
   }
   try {
-    main(testClass, title);
+    main(testClass);
   } catch (error) {
     console.error((error as Error).message);
     process.exit(1);
   }
 }
 
-function main(testClass: string, title: string): void {
+function main(testClass: string): void {
   rmSync(OUTPUT, { recursive: true, force: true });
   for (const file of resultFiles(testClass)) rmSync(join(RESULTS, file));
 
@@ -49,7 +50,7 @@ function main(testClass: string, title: string): void {
     process.exit(1);
   }
 
-  const { page, variants } = buildGallery(OUTPUT, title);
+  const { page, variants } = buildGallery(OUTPUT);
   const shown = existsSync(SHOWN) ? (JSON.parse(readFileSync(SHOWN, 'utf8')) as Record<string, string>) : {};
   console.log([page, ...rowReport(variants, shown, OUTPUT)].join('\n'));
   writeFileSync(SHOWN, JSON.stringify(rowHashes(variants)));
@@ -76,7 +77,7 @@ function resultFiles(testClass: string): string[] {
 }
 
 /**
- * Lines that say why a run failed: `<test name>: <first line of its failure message>` for each failing test case in the
+ * Lines that say why a run failed: `<test name>: <first line of its failure message>` for each failure in the
  * JUnit XML `results`, else gradle's `e: ` compile errors, else the last lines of its `output`.
  */
 export function failureReport(results: string[], output: string): string[] {
@@ -87,7 +88,7 @@ export function failureReport(results: string[], output: string): string[] {
   return compileErrors.length > 0 ? compileErrors : lines.join('\n').trimEnd().split('\n').slice(-TAIL_LINES);
 }
 
-/** The test cases of one JUnit XML report that have a `failure` or `error` child, with that child's first message line. */
+/** Each `failure` or `error` child of a test case in one JUnit XML report, with its test's name and first message line. */
 export function failedTests(xml: string): { name: string; message: string }[] {
   return xml
     .split(/<testcase\b/)
@@ -95,10 +96,10 @@ export function failedTests(xml: string): { name: string; message: string }[] {
     .flatMap((chunk) => {
       const [, attrs, body] = chunk.match(/^((?:[^>"]|"[^"]*")*)>([\s\S]*?)(?:<\/testcase>|$)/) ?? [];
       if (attrs === undefined || attrs.endsWith('/')) return [];
-      const failure = body.match(/<(?:failure|error)\b((?:[^>"]|"[^"]*")*)>/)?.[1];
-      if (failure === undefined) return [];
-      const message = attribute(failure, 'message').split('\n')[0] || attribute(failure, 'type') || 'failed';
-      return [{ name: attribute(attrs, 'name'), message }];
+      return [...body.matchAll(/<(?:failure|error)\b((?:[^>"]|"[^"]*")*)>/g)].map(([, failure]) => ({
+        name: attribute(attrs, 'name'),
+        message: attribute(failure, 'message').split('\n')[0] || attribute(failure, 'type') || 'failed',
+      }));
     });
 }
 

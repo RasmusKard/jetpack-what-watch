@@ -16,13 +16,19 @@ const report = `<?xml version="1.0" encoding="UTF-8"?>
     <error message="" type="java.lang.IllegalStateException">trace</error>
   </testcase>
   <testcase name="variant D" classname="com.x.ExploreTest" time="0.2"/>
+  <testcase name="variants" classname="com.x.ExploreTest" time="0.2">
+    <failure message="java.lang.AssertionError: E: cut" type="java.lang.AssertionError">trace</failure>
+    <failure message="java.lang.AssertionError: F: ring" type="java.lang.AssertionError">trace</failure>
+  </testcase>
   <system-out><![CDATA[<failure message="not a test failure">]]></system-out>
 </testsuite>`;
 
-await test('lists each failing test case with the first line of its message, decoded', () => {
+await test('lists each failure of each test case with the first line of its message, decoded', () => {
   assert.deepEqual(failedTests(report), [
     { name: 'variant B', message: 'java.lang.AssertionError: shot is 1920x1080 > 0' },
     { name: 'variant "C"', message: 'java.lang.IllegalStateException' },
+    { name: 'variants', message: 'java.lang.AssertionError: E: cut' },
+    { name: 'variants', message: 'java.lang.AssertionError: F: ring' },
   ]);
 });
 
@@ -35,6 +41,8 @@ await test('reports failing tests when results exist, whatever gradle printed', 
   assert.deepEqual(failureReport([report], 'e: ignored'), [
     'variant B: java.lang.AssertionError: shot is 1920x1080 > 0',
     'variant "C": java.lang.IllegalStateException',
+    'variants: java.lang.AssertionError: E: cut',
+    'variants: java.lang.AssertionError: F: ring',
   ]);
 });
 
@@ -56,6 +64,7 @@ await test('reports the last 20 lines of gradle output when it has no e: lines',
 
 const sidecars = [
   {
+    page: 'P',
     sheet: 'a.png',
     name: 'A',
     about: '',
@@ -64,7 +73,7 @@ const sidecars = [
       { file: 'a/02-share-focused.png', hash: 'a2' },
     ],
   },
-  { sheet: 'b.png', name: 'B', about: '', rows: [{ file: 'b/01-start-roll.png', hash: 'b1' }] },
+  { page: 'P', sheet: 'b.png', name: 'B', about: '', rows: [{ file: 'b/01-start-roll.png', hash: 'b1' }] },
 ].map((json, i) => parseSidecar(json, `${i}.json`));
 
 await test('lists every row on the first run', () => {

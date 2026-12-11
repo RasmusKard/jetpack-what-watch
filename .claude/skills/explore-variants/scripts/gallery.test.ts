@@ -12,8 +12,8 @@ const template = '<title>{{title}}</title><nav>{{nav}}</nav>{{variants}}';
 const gallery = {
   title: 'Buttons <A&B>',
   variants: [
-    { sheet: 'a.png', name: 'A "dots"', about: 'Icons & a caption', rows: [{ file: 'a/01-start.png', hash: '1' }] },
-    { sheet: 'b.png', name: 'B tiles', about: 'Tiles', rows: [] },
+    { page: 'Buttons <A&B>', sheet: 'a.png', name: 'A "dots"', about: 'Icons & a caption', rows: [{ file: 'a/01-start.png', hash: '1' }] },
+    { page: 'Buttons <A&B>', sheet: 'b.png', name: 'B tiles', about: 'Tiles', rows: [] },
   ],
 };
 
@@ -45,48 +45,57 @@ await test('refuses sheets of different widths, or a file that is not a PNG', ()
 });
 
 await test('rejects a sidecar with a missing field, a sheet outside the folder or a row without its hash', () => {
-  const sidecar = { sheet: 'a.png', name: 'A', about: '', rows: [{ file: 'a/01-start.png', hash: 'ab' }] };
+  const sidecar = { page: 'P', sheet: 'a.png', name: 'A', about: '', rows: [{ file: 'a/01-start.png', hash: 'ab' }] };
   assert.deepEqual(parseSidecar(sidecar, 'a.json'), sidecar);
   assert.throws(() => parseSidecar({ ...sidecar, sheet: '../a.png' }, 'a.json'), /a\.json: "sheet" must be a file name/);
   assert.throws(() => parseSidecar({ ...sidecar, about: undefined }, 'a.json'), /a\.json: "about" must be a string/);
+  assert.throws(() => parseSidecar({ ...sidecar, page: undefined }, 'a.json'), /a\.json: "page" must be a string/);
   assert.throws(() => parseSidecar({ ...sidecar, rows: undefined }, 'a.json'), /a\.json: "rows" must be a list/);
   assert.throws(() => parseSidecar({ ...sidecar, rows: [{ file: 'a/01.png' }] }, 'a.json'), /"rows" must be a list/);
 });
 
-function sheetsDir(): string {
+function sheetsDir(variants = gallery.variants): string {
   const dir = mkdtempSync(join(tmpdir(), 'gallery-'));
-  for (const [i, v] of gallery.variants.entries()) {
+  for (const [i, v] of variants.entries()) {
     writeFileSync(join(dir, v.sheet), png(2016, 'AB'[i]));
     writeFileSync(join(dir, `${v.sheet.replace('.png', '')}.json`), JSON.stringify(v));
   }
   return dir;
 }
 
-await test('writes index.html beside the sheets and returns the variants', () => {
+await test('writes index.html beside the sheets, titled by their page, and returns the variants', () => {
   const dir = sheetsDir();
 
-  const { page, variants } = buildGallery(dir, 'Buttons');
+  const { page, variants } = buildGallery(dir);
 
   assert.equal(page, join(dir, 'index.html'));
   assert.deepEqual(variants, gallery.variants);
   const html = readFileSync(page, 'utf8');
   assert.ok(html.startsWith('<!DOCTYPE html>'));
+  assert.ok(html.includes('<title>Buttons &lt;A&amp;B&gt;</title>'));
   assert.ok(html.includes(`base64,${png(2016, 'B').toString('base64')}`));
   assert.ok(!html.includes('{{'));
 });
 
 await test('refuses a folder with no sidecars', () => {
-  assert.throws(() => buildGallery(mkdtempSync(join(tmpdir(), 'gallery-')), 'x'), /no variant sidecars/);
+  assert.throws(() => buildGallery(mkdtempSync(join(tmpdir(), 'gallery-'))), /no variant sidecars/);
 });
 
-await test('the CLI prints the page path, and its usage when the title is missing', () => {
+await test('refuses sidecars from different pages', () => {
+  const [a, b] = gallery.variants;
+  const dir = sheetsDir([a, { ...b, page: 'Other' }]);
+
+  assert.throws(() => buildGallery(dir), /the sidecars name different pages \(Buttons <A&B>, Other\)/);
+});
+
+await test('the CLI prints the page path, and its usage when the folder is missing', () => {
   const dir = sheetsDir();
 
-  const ok = spawnSync(process.execPath, [script, dir, 'Buttons'], { encoding: 'utf8' });
-  const bad = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+  const ok = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+  const bad = spawnSync(process.execPath, [script], { encoding: 'utf8' });
 
   assert.equal(ok.status, 0, ok.stderr);
   assert.equal(ok.stdout.trim(), join(dir, 'index.html'));
   assert.equal(bad.status, 1);
-  assert.match(bad.stderr, /Usage: node gallery\.ts SHEETS_DIR TITLE/);
+  assert.match(bad.stderr, /Usage: node gallery\.ts SHEETS_DIR\n/);
 });
