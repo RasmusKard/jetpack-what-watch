@@ -1,6 +1,14 @@
 <resources>
     <string name="settings">Seaded</string>
     <string name="settings_language">Keel</string>
+    <string name="settings_watchlist">Vaatamisnimekiri</string>
+    <string name="settings_not_suggested">Enam ei soovitata</string>
+    <string name="settings_watchlist_empty">Siin on filmid ja sarjad, mille lisad nupuga „Lisa vaatamisnimekirja”.</string>
+    <string name="settings_not_suggested_empty">Siin on filmid ja sarjad, mille juures vajutad „Ära soovita enam”.</string>
+    <plurals name="settings_title_count">
+        <item quantity="one">%1$,d film või sari</item>
+        <item quantity="other">%1$,d filmi või sarja</item>
+    </plurals>
     <string name="language_tag">et</string>
     <string name="loading_titles">Laadin filme ja sarju…</string>
     <plurals name="votes">

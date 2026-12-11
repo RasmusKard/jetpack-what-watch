@@ -1,17 +1,13 @@
 package com.rasmuskard.whatwatch.ui.screenshot
 
-import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
@@ -19,22 +15,12 @@ import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.demoTitles
-import com.rasmuskard.whatwatch.posterImage
 import com.rasmuskard.whatwatch.ui.result.ResultRoute
 import com.rasmuskard.whatwatch.ui.result.ResultViewModel
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
-import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.annotation.GraphicsMode
 
-@RunWith(AndroidJUnit4::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-class ResultScreenshotTest {
-  @get:Rule
-  val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
-
-  @get:Rule val imageLoaderRule = FakeImageLoaderRule(image = ::posterImage)
+class ResultScreenshotTest : PosterScreenshotTest() {
 
   private val repository = FakeTitleRepository()
 

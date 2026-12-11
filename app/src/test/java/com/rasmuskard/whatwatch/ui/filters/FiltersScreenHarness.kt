@@ -34,7 +34,13 @@ abstract class FiltersScreenHarness {
 
   protected fun showScreen() {
     composeTestRule.setContent {
-      AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = viewModel) }
+      AppTheme {
+        FiltersRoute(
+            onRoll = { rolled += it },
+            onOpenSettings = {},
+            viewModel = viewModel,
+        )
+      }
     }
   }
 

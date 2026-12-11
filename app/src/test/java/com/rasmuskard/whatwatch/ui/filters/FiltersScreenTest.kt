@@ -143,7 +143,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
     lastFilters.save(restored)
     val restarted = FiltersViewModel(store, FakeTitleRepository(), lastFilters, testAppUpdater())
     composeTestRule.setContent {
-      AppTheme { FiltersRoute(onRoll = { rolled += it }, viewModel = restarted) }
+      AppTheme { FiltersRoute({ rolled += it }, onOpenSettings = {}, viewModel = restarted) }
     }
 
     press(listOf(Key.DirectionCenter))
@@ -282,6 +282,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
                   entry<Route.Filters> {
                     FiltersRoute(
                         onRoll = { backStack.add(Route.Result(it)) },
+                        onOpenSettings = {},
                         viewModel = viewModel,
                     )
                   }
@@ -574,8 +575,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
             state.value,
             onFiltersChange = {},
             onRoll = {},
-            actions =
-                PanelActions(onSave = {}, onLoad = {}, onDelete = {}) { onInstallUpdate(state) },
+            actions = PanelActions({}, {}, {}, { onInstallUpdate(state) }, onOpenSettings = {}),
         )
       }
     }
@@ -681,7 +681,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
   fun `cuts no text short at text scale 1_2`() {
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
-        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+        AppTheme { FiltersRoute(onRoll = {}, onOpenSettings = {}, viewModel = viewModel) }
       }
     }
     answerCount(ApiResult.Success(1_234))
@@ -727,7 +727,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
         // In this test setup a reused node inside a subcomposition that only moved keeps stale
         // semantics bounds though it draws in the right place, so each genre set gets new nodes.
-        key(screen) { AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) } }
+        key(screen) { AppTheme { FiltersRoute({}, onOpenSettings = {}, viewModel = viewModel) } }
       }
     }
 
@@ -771,7 +771,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
   fun `includes and excludes a genre at text scale 1_2 in 7 presses, and Back leaves Genres whole on screen`() {
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
-        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+        AppTheme { FiltersRoute(onRoll = {}, onOpenSettings = {}, viewModel = viewModel) }
       }
     }
 

@@ -66,26 +66,36 @@ internal fun <T> ChoicePanel(
           placement = DialogPlacement.EndPanel,
       )
   AppDialog(panel::close, { DialogTitle(title, icon) }, options = options) { chosenRow ->
-    Column(
-        Modifier.selectableGroup(),
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-      choices.label?.let {
-        Text(
-            it,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-      choices.all.forEach { choice ->
-        val current = choice == choices.chosen
-        Choice(
-            choices.name(choice),
-            current,
-            { onChoose(choice) },
-            if (current) Modifier.focusRequester(chosenRow) else Modifier,
-        )
-      }
+    ChoiceRows(choices, onChoose, chosenRowModifier = Modifier.focusRequester(chosenRow))
+  }
+}
+
+@Composable
+internal fun <T> ChoiceRows(
+    choices: Choices<T>,
+    onChoose: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    chosenRowModifier: Modifier = Modifier,
+) {
+  Column(
+      modifier.selectableGroup(),
+      verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+  ) {
+    choices.label?.let {
+      Text(
+          it,
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+    choices.all.forEach { choice ->
+      val current = choice == choices.chosen
+      Choice(
+          choices.name(choice),
+          current,
+          { onChoose(choice) },
+          if (current) chosenRowModifier else Modifier,
+      )
     }
   }
 }

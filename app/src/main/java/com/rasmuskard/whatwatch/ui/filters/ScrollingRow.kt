@@ -76,7 +76,7 @@ internal fun ScrollingRow(
 private fun FocusDirection.isSideways() =
     this == FocusDirection.Left || this == FocusDirection.Right
 
-private class FocusedInView(private val room: Float) : BringIntoViewSpec {
+internal class FocusedInView(private val room: Float) : BringIntoViewSpec {
   override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
     val start = offset - room
     val end = offset + size + room

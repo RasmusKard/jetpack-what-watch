@@ -1,10 +1,19 @@
 package com.rasmuskard.whatwatch.ui.screenshot
 
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.rasmuskard.whatwatch.FakeImageLoaderRule
+import com.rasmuskard.whatwatch.posterImage
 import com.rasmuskard.whatwatch.ui.focusDialogWindow
 import com.rasmuskard.whatwatch.ui.windowsPixels
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
 
 /**
  * Saves every window as drawn now to `[name].png` in Roborazzi's output folder, when a Roborazzi
@@ -14,4 +23,14 @@ import com.rasmuskard.whatwatch.ui.windowsPixels
 internal fun ComposeTestRule.saveScreenshot(name: String) {
   if (onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) focusDialogWindow()
   windowsPixels().captureRoboImage("$name.png")
+}
+
+/** A screen driven by key presses, with posters from [posterImage]. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+abstract class PosterScreenshotTest {
+  @get:Rule
+  val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
+
+  @get:Rule val imageLoaderRule = FakeImageLoaderRule(image = ::posterImage)
 }
