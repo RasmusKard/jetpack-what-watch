@@ -507,9 +507,6 @@ private val EDGE_WIDTH = 120.dp
 private fun sha256(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()
 
-/**
- * Four buttons in a grid, One Two over Three Four, focus on [start]; Three is the target "goal".
- */
 @Composable
 private fun Buttons(start: String) {
   val requesters = remember { List(4) { FocusRequester() } }

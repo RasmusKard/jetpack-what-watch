@@ -131,22 +131,22 @@ internal constructor(
    */
   fun focusOn(id: String) {
     val target = SemanticsMatcher.expectValue(ExploreTarget, id)
-    repeat(MAX_PRESSES) { if (stepToward(target, id)) return }
+    repeat(MAX_PRESSES) {
+      if (hasFocusIn(target)) return
+      pressToward(target, id)
+    }
     throw AssertionError(
         "focusOn(\"$id\"): not reached in $MAX_PRESSES moves, focus is on ${rule.topFocusedName()}",
     )
   }
 
-  /** True when [target] or a node inside it has focus; else presses a key that moves focus. */
-  private fun stepToward(target: SemanticsMatcher, id: String): Boolean {
-    if (
-        rule
-            .onAllNodes(isFocused() and (target or hasAnyAncestor(target)))
-            .fetchSemanticsNodes()
-            .isNotEmpty()
-    ) {
-      return true
-    }
+  private fun hasFocusIn(target: SemanticsMatcher): Boolean =
+      rule
+          .onAllNodes(isFocused() and (target or hasAnyAncestor(target)))
+          .fetchSemanticsNodes()
+          .isNotEmpty()
+
+  private fun pressToward(target: SemanticsMatcher, id: String) {
     val focused = rule.topFocusedNode()
     val marked = rule.onAllNodes(target).fetchSemanticsNodes()
     val problem =
@@ -158,7 +158,7 @@ internal constructor(
             press(key)
             rule.topFocusedId() != focused.id
           } -> "no D-pad key moves focus from ${focused.name()}"
-          else -> return false
+          else -> return
         }
     throw AssertionError("focusOn(\"$id\"): $problem")
   }
@@ -184,12 +184,11 @@ internal constructor(
   }
 }
 
-/** [focus] tells the same control apart in both languages; [focusName] names it. */
 internal class Frame(
     val label: String,
     val pixels: Bitmap,
     val part: Rect,
-    val focus: List<Int>?,
+    val focusPath: List<Int>?,
     val focusName: String,
 )
 
@@ -244,7 +243,7 @@ private fun assertSameFocus(english: List<Frame>, estonian: List<Frame>) {
             "${estonian.size} (${estonian.map { it.label }}): the sheets pair them row by row",
     )
   }
-  val differ = english.zip(estonian).filter { (en, et) -> en.focus != et.focus }
+  val differ = english.zip(estonian).filter { (en, et) -> en.focusPath != et.focusPath }
   if (differ.isNotEmpty()) {
     throw AssertionError(
         "English and Estonian focus different controls: " +
@@ -334,7 +333,7 @@ private fun ComposeContentTestRule.topFocusedNode(): SemanticsNode? =
 /**
  * Each ancestor's rank among its siblings, from the window down to this node: the same for one
  * control in every language. Ranked by semantics id, which follows composition order, since
- * [SemanticsNode.children] follows z-order, which a focused control's scale changes.
+ * [SemanticsNode.children] follows z-order, which tv-material's Surface raises on focus.
  */
 private fun SemanticsNode.path(): List<Int> =
     generateSequence(this) { it.parent }
