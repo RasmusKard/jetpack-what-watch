@@ -83,7 +83,7 @@ internal constructor(
               .writeTo(File(OUT, "$file.failed-${locale.language}-${label.slug()}.png"))
       val language = locale.getDisplayLanguage(Locale.ENGLISH)
       throw AssertionError(
-          "\"$label\" in $language: ${error.message}; frame: ${failed.path}",
+          "\"$label\" in $language: ${error.message}; frame: ${failed.absolutePath}",
           error,
       )
     }
