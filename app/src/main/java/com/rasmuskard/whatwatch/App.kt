@@ -12,9 +12,8 @@ import androidx.navigation3.ui.NavDisplay
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.result.ResultRoute
-import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleScreen
-import com.rasmuskard.whatwatch.ui.settings.SavedLists
-import com.rasmuskard.whatwatch.ui.settings.SettingsScreen
+import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleRoute
+import com.rasmuskard.whatwatch.ui.settings.SettingsRoute
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.trailer.LocalWarmPlayer
 import com.rasmuskard.whatwatch.ui.trailer.ParkedPlayer
@@ -53,10 +52,13 @@ fun App(modifier: Modifier = Modifier) {
                     )
                   }
                   entry<Route.Settings> {
-                    SettingsScreen(SavedLists(), onOpenTitle = { backStack.add(it) })
+                    SettingsRoute(onOpenTitle = { backStack.add(it) })
                   }
                   entry<Route.SavedTitle> {
-                    SavedTitleScreen(it, onWatchTrailer = { backStack.add(Route.Trailer(it)) })
+                    SavedTitleRoute(
+                        it.title,
+                        onWatchTrailer = { backStack.add(Route.Trailer(it)) },
+                    )
                   }
                   entry<Route.Trailer> {
                     TrailerRoute(it.trailer, warmPlayer, onDone = { backStack.removeLastOrNull() })

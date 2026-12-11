@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.settings
 
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.appcompat.app.AppCompatActivity
@@ -27,13 +28,22 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
+import com.rasmuskard.whatwatch.data.ApiError
+import com.rasmuskard.whatwatch.data.ApiResult
+import com.rasmuskard.whatwatch.data.InMemoryWatchlistStore
+import com.rasmuskard.whatwatch.data.Title
+import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
+import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.filters.FiltersScreenHarness
-import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleScreen
+import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleRoute
+import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleViewModel
+import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import java.time.Duration
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -41,13 +51,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(AndroidJUnit4::class)
 class SettingsTest : FiltersScreenHarness() {
   @get:Rule val imageLoaderRule = FakeImageLoaderRule()
 
   private val backStack = mutableStateListOf<Route>(Route.Filters)
+  private val watchlistStore = InMemoryWatchlistStore()
   private lateinit var activity: ComponentActivity
 
   @Before
@@ -124,7 +137,7 @@ class SettingsTest : FiltersScreenHarness() {
 
   @Test
   fun `opens the second watchlist title from the cog in 6 presses, and Back focuses its row`() {
-    showApp(SavedLists(watchlist = listOf(fakeTitle(1), fakeTitle(2))))
+    showApp(watchlist = listOf(fakeTitle(1), fakeTitle(2)))
 
     press(OPEN_SETTINGS + listOf(Key.DirectionDown, Key.DirectionRight))
     row("Title 1").assertIsFocused()
@@ -138,7 +151,7 @@ class SettingsTest : FiltersScreenHarness() {
 
   @Test
   fun `opens a no longer suggested title with that mark on`() {
-    showApp(SavedLists(notSuggested = listOf(fakeTitle(1))))
+    showApp(notSuggested = listOf(fakeTitle(1)))
 
     press(OPEN_SETTINGS + listOf(Key.DirectionDown, Key.DirectionDown, Key.DirectionRight))
     press(listOf(Key.DirectionCenter))
@@ -149,7 +162,7 @@ class SettingsTest : FiltersScreenHarness() {
 
   @Test
   fun `names the tabs while the rail has focus, shows only icons in the list`() {
-    showApp(threeTitles)
+    showApp(watchlist = threeTitles)
     press(OPEN_SETTINGS + Key.DirectionDown)
     composeTestRule.onNodeWithText("Watchlist").assertIsDisplayed()
     composeTestRule.onNodeWithText("3 titles").assertIsDisplayed()
@@ -163,7 +176,7 @@ class SettingsTest : FiltersScreenHarness() {
 
   @Test
   fun `keeps the focused tab's ring inside the safe area`() {
-    showApp(threeTitles)
+    showApp(watchlist = threeTitles)
     press(OPEN_SETTINGS)
 
     val tab = composeTestRule.onNode(isFocused()).getUnclippedBoundsInRoot()
@@ -172,7 +185,7 @@ class SettingsTest : FiltersScreenHarness() {
 
   @Test
   fun `returns from the third row to the tab on show in 1 press of Left`() {
-    showApp(threeTitles)
+    showApp(watchlist = threeTitles)
     press(
         OPEN_SETTINGS +
             listOf(Key.DirectionDown, Key.DirectionRight) +
@@ -197,6 +210,64 @@ class SettingsTest : FiltersScreenHarness() {
         .assertIsDisplayed()
   }
 
+  @Test
+  fun `shows that the lists are loading, and no note that they are empty`() {
+    showApp(loaded = false)
+
+    press(OPEN_SETTINGS + Key.DirectionDown)
+
+    composeTestRule.onNodeWithText("Loading titles…").assertIsDisplayed()
+    composeTestRule
+        .onNodeWithText("Titles you add with “Add to watchlist” show here.")
+        .assertDoesNotExist()
+  }
+
+  @Test
+  fun `says so when the lists cannot be loaded`() {
+    titles.respondNotSuggested(ApiResult.Failure(ApiError.Unreachable))
+    showApp(loaded = false)
+
+    press(OPEN_SETTINGS + List(2) { Key.DirectionDown })
+
+    composeTestRule.onNodeWithText("The title server cannot be reached.").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Check the TV’s internet connection.").assertIsDisplayed()
+  }
+
+  @Test
+  fun `a title taken off the watchlist on its screen is gone from the list on Back`() {
+    showApp(watchlist = listOf(fakeTitle(1), fakeTitle(2)))
+    press(OPEN_SETTINGS + listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+
+    press(listOf(Key.DirectionCenter))
+    composeTestRule.onNodeWithContentDescription("Add to watchlist").assertIsFocused()
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+    pressBack()
+
+    row("Title 1").assertDoesNotExist()
+    row("Title 2").assertIsDisplayed()
+    composeTestRule.onNode(hasText("Watchlist")).assertIsFocused()
+    assertEquals(listOf(TitleId("tt2")), watchlistStore.watchlist())
+    assertEquals(1, titles.titlesByIdRequests.size)
+  }
+
+  @Test
+  @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  fun `draws every frame on Back from the last title taken off the watchlist`() {
+    showApp(watchlist = listOf(fakeTitle(1)))
+    press(OPEN_SETTINGS + listOf(Key.DirectionDown, Key.DirectionRight, Key.DirectionCenter))
+    press(listOf(Key.DirectionCenter))
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(10))
+
+    composeTestRule.mainClock.autoAdvance = false
+    composeTestRule.runOnUiThread { activity.onBackPressedDispatcher.onBackPressed() }
+    repeat(FRAMES_TO_SETTLE) {
+      composeTestRule.mainClock.advanceTimeByFrame()
+      composeTestRule.screenPixels()
+    }
+
+    composeTestRule.onNode(hasText("Watchlist")).assertIsFocused()
+  }
+
   private fun row(name: String) = composeTestRule.onNode(hasText(name) and hasClickAction())
 
   private fun pressBack() {
@@ -204,7 +275,19 @@ class SettingsTest : FiltersScreenHarness() {
     composeTestRule.waitForIdle()
   }
 
-  private fun showApp(lists: SavedLists = SavedLists()) {
+  private fun showApp(
+      watchlist: List<Title> = emptyList(),
+      notSuggested: List<Title> = emptyList(),
+      loaded: Boolean = true,
+  ) {
+    watchlistStore.save(watchlist.map { it.id })
+    if (loaded) {
+      titles.respondNotSuggested(ApiResult.Success(notSuggested.map { it.id }))
+      titles.respondTitlesById(ApiResult.Success(watchlist + notSuggested))
+    }
+    val marks = testMarks(titles, watchlistStore)
+    val settings = SettingsViewModel(marks, titles)
+    val savedTitle = SavedTitleViewModel(marks)
     composeTestRule.setContent {
       activity = LocalActivity.current as ComponentActivity
       AppTheme {
@@ -222,9 +305,11 @@ class SettingsTest : FiltersScreenHarness() {
                     )
                   }
                   entry<Route.Settings> {
-                    SettingsScreen(lists, onOpenTitle = { backStack.add(it) })
+                    SettingsRoute(onOpenTitle = { backStack.add(it) }, viewModel = settings)
                   }
-                  entry<Route.SavedTitle> { SavedTitleScreen(it, onWatchTrailer = {}) }
+                  entry<Route.SavedTitle> {
+                    SavedTitleRoute(it.title, onWatchTrailer = {}, viewModel = savedTitle)
+                  }
                 },
         )
       }
@@ -232,6 +317,8 @@ class SettingsTest : FiltersScreenHarness() {
   }
 }
 
+private const val FRAMES_TO_SETTLE = 60
+
 private val OPEN_SETTINGS = listOf(Key.DirectionUp, Key.DirectionCenter)
 
-private val threeTitles = SavedLists(watchlist = listOf(fakeTitle(1), fakeTitle(2), fakeTitle(3)))
+private val threeTitles = listOf(fakeTitle(1), fakeTitle(2), fakeTitle(3))

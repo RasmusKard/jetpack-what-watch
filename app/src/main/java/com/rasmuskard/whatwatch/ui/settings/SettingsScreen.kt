@@ -2,7 +2,6 @@ package com.rasmuskard.whatwatch.ui.settings
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
@@ -45,46 +43,47 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.navigation.Route
+import com.rasmuskard.whatwatch.ui.advice
 import com.rasmuskard.whatwatch.ui.component.ButtonLook
-import com.rasmuskard.whatwatch.ui.component.ChoiceRows
-import com.rasmuskard.whatwatch.ui.component.Choices
 import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.component.DialogTitle
 import com.rasmuskard.whatwatch.ui.component.FocusButton
 import com.rasmuskard.whatwatch.ui.component.RestLook
 import com.rasmuskard.whatwatch.ui.component.TitleText
 import com.rasmuskard.whatwatch.ui.component.focusReach
-import com.rasmuskard.whatwatch.ui.filters.AppLanguage
 import com.rasmuskard.whatwatch.ui.filters.FocusedInView
+import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-/** The titles on the watchlist and those marked Don't suggest again, each newest first. */
-data class SavedLists(
-    val watchlist: List<Title> = emptyList(),
-    val notSuggested: List<Title> = emptyList(),
-) {
-  fun of(tab: SettingsTab): List<Title> =
-      when (tab) {
-        SettingsTab.Language -> emptyList()
-        SettingsTab.Watchlist -> watchlist
-        SettingsTab.NotSuggested -> notSuggested
-      }
+sealed interface SavedLists {
+  fun of(tab: SettingsTab): List<Title> = emptyList()
 
-  internal fun savedTitle(title: Title) =
-      Route.SavedTitle(
-          title,
-          watchlisted = watchlist.any { it.id == title.id },
-          notSuggested = notSuggested.any { it.id == title.id },
-      )
+  data object Loading : SavedLists
+
+  data class Failed(val error: ApiError) : SavedLists
+
+  data class Loaded(
+      val watchlist: List<Title> = emptyList(),
+      val notSuggested: List<Title> = emptyList(),
+  ) : SavedLists {
+    override fun of(tab: SettingsTab): List<Title> =
+        when (tab) {
+          SettingsTab.Language -> emptyList()
+          SettingsTab.Watchlist -> watchlist
+          SettingsTab.NotSuggested -> notSuggested
+        }
+  }
 }
 
 enum class SettingsTab(
@@ -106,6 +105,16 @@ enum class SettingsTab(
 }
 
 @Composable
+fun SettingsRoute(
+    onOpenTitle: (Route.SavedTitle) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+  val lists by viewModel.lists.collectAsStateWithLifecycle()
+  SettingsScreen(lists, onOpenTitle, modifier)
+}
+
+@Composable
 fun SettingsScreen(
     lists: SavedLists,
     onOpenTitle: (Route.SavedTitle) -> Unit,
@@ -118,7 +127,7 @@ fun SettingsScreen(
       else ->
           TitleRows(state) {
             state.opened = it.id.value
-            onOpenTitle(lists.savedTitle(it))
+            onOpenTitle(Route.SavedTitle(it))
           }
     }
   }
@@ -146,11 +155,6 @@ internal fun SettingsPage(
   )
 }
 
-/**
- * The settings frame: a title, then [rail], [list] and [details] side by side. The rail is
- * [expanded] while it has focus, from the start when [startsOnRail]. [details] shows only while the
- * rail lacks focus, beside a narrowed list.
- */
 @Composable
 internal fun SettingsLayout(
     startsOnRail: Boolean,
@@ -166,7 +170,10 @@ internal fun SettingsLayout(
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
       DialogTitle(stringResource(R.string.settings), R.drawable.ic_settings)
       Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
-        rail(Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus }, railFocused)
+        rail(
+            Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus },
+            railWidth == RailWidth,
+        )
         val shown = details.takeUnless { railFocused }
         ScrollingColumn(
             if (shown == null) Modifier.weight(1f) else Modifier.width(ListWidth),
@@ -181,7 +188,6 @@ internal fun SettingsLayout(
 private val RailWidth = 240.dp
 private val IconRailWidth = 64.dp
 private val ListWidth = 240.dp
-private val LanguageWidth = 400.dp
 private val TabIconSize = 22.dp
 
 @Composable
@@ -241,32 +247,18 @@ private fun TabItem(
   }
 }
 
-/** Choosing another language recreates the activity. */
-@Composable
-private fun LanguageChoices() {
-  val shown = stringResource(R.string.language_tag)
-  ChoiceRows(
-      Choices(
-          AppLanguage.entries,
-          AppLanguage.entries.firstOrNull { it.tag == shown } ?: AppLanguage.English,
-      ) {
-        stringResource(it.ownName)
-      },
-      onChoose = { language ->
-        if (language.tag != shown) {
-          AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(language.tag))
-        }
-      },
-      modifier = Modifier.widthIn(max = LanguageWidth),
-  )
-}
-
 @Composable
 internal fun TitleRows(state: SettingsState, onOpen: (Title) -> Unit) {
   val tab = state.shownTab
   val titles = state.lists.of(tab)
   if (titles.isEmpty()) {
-    tab.emptyNote?.let { EmptyNote(stringResource(it)) }
+    val notes =
+        when (val lists = state.lists) {
+          SavedLists.Loading -> listOf(R.string.loading_titles)
+          is SavedLists.Failed -> listOfNotNull(lists.error.problem, lists.error.advice)
+          is SavedLists.Loaded -> listOfNotNull(tab.emptyNote)
+        }
+    notes.forEach { Note(stringResource(it)) }
     return
   }
   Column(
@@ -288,7 +280,7 @@ internal fun TitleRows(state: SettingsState, onOpen: (Title) -> Unit) {
 }
 
 @Composable
-private fun EmptyNote(text: String) {
+private fun Note(text: String) {
   Text(
       text,
       Modifier.padding(horizontal = Spacing.md),

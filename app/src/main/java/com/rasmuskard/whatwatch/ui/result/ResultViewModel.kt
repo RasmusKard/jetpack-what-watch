@@ -5,6 +5,9 @@ import androidx.lifecycle.viewModelScope
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.Mark
+import com.rasmuskard.whatwatch.data.Marks
+import com.rasmuskard.whatwatch.data.MarksRepository
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleRepository
@@ -38,18 +41,15 @@ sealed interface ResultPage {
 
 /**
  * The rolls that found a title, oldest first, then [last], the latest roll when it found none, the
- * [index] of the page on screen, and [upcomingPosterUrl], the poster of the title the next roll
- * shows when that title is known.
+ * [index] of the page on screen, [upcomingPosterUrl], the poster of the title the next roll shows
+ * when that title is known, and the [marks] the viewer has put on titles.
  */
 data class ResultUiState(
     val shown: List<ResultPage.Showing>,
     val last: ResultPage.Status?,
     val index: Int,
     val upcomingPosterUrl: String?,
-    /** Titles added to the watchlist, kept in memory only, for now. */
-    val watchlist: Set<TitleId> = emptySet(),
-    /** Titles marked Don't suggest again, kept in memory only, for now. */
-    val notSuggested: Set<TitleId> = emptySet(),
+    val marks: Marks = Marks(),
 ) {
   val lastIndex: Int
     get() = if (last == null) shown.lastIndex else shown.size
@@ -70,6 +70,7 @@ class ResultViewModel
 constructor(
     @Assisted private val filters: Filters,
     private val repository: TitleRepository,
+    private val marksRepository: MarksRepository,
 ) : ViewModel() {
   private val state =
       MutableStateFlow(
@@ -81,6 +82,9 @@ constructor(
   private var refill: Job? = null
 
   init {
+    viewModelScope.launch {
+      marksRepository.marks.collect { marks -> state.update { it.copy(marks = marks) } }
+    }
     roll()
   }
 
@@ -95,17 +99,7 @@ constructor(
     roll()
   }
 
-  /** Puts [id] on the watchlist, or takes it off when it is on. */
-  fun toggleWatchlist(id: TitleId) = state.update {
-    it.copy(watchlist = if (id in it.watchlist) it.watchlist - id else it.watchlist + id)
-  }
-
-  /** Marks [id] Don't suggest again, or takes the mark off when it has it. */
-  fun toggleNotSuggested(id: TitleId) = state.update {
-    it.copy(
-        notSuggested = if (id in it.notSuggested) it.notSuggested - id else it.notSuggested + id,
-    )
-  }
+  fun toggle(mark: Mark, id: TitleId) = marksRepository.toggle(mark, id)
 
   /** Moves [by] pages through the history, back when negative, staying within it. */
   fun step(by: Int) = state.update {

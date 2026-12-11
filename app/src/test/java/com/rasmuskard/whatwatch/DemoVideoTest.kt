@@ -22,10 +22,12 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.LastFiltersStore
+import com.rasmuskard.whatwatch.data.MarksRepository
 import com.rasmuskard.whatwatch.data.ReleaseRepository
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.data.TitleRepository
 import com.rasmuskard.whatwatch.data.fakeTitle
+import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.pressRemoteDown
 import com.rasmuskard.whatwatch.ui.releaseRemote
@@ -72,6 +74,8 @@ class DemoVideoTest {
   @BindValue @JvmField val lastFilters: LastFiltersStore = InMemoryLastFiltersStore()
 
   @BindValue @JvmField val client = OkHttpClient()
+
+  @BindValue @JvmField val marks: MarksRepository = testMarks(fakeTitles)
 
   @Test
   fun `records the demo`() {

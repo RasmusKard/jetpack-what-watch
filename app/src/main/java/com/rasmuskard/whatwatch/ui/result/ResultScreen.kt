@@ -39,6 +39,7 @@ import coil3.request.ImageRequest
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
+import com.rasmuskard.whatwatch.data.Mark
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleType
@@ -103,8 +104,8 @@ fun ResultRoute(
               title =
                   TitleActions(
                       onOpenLink = links.open,
-                      onToggleWatchlist = { viewModel.toggleWatchlist(it.id) },
-                      onToggleNotSuggested = { viewModel.toggleNotSuggested(it.id) },
+                      onToggleWatchlist = { viewModel.toggle(Mark.Watchlist, it.id) },
+                      onToggleNotSuggested = { viewModel.toggle(Mark.NotSuggested, it.id) },
                   ),
           ),
       modifier = modifier,
@@ -163,7 +164,7 @@ private fun Page(
     is ResultPage.Showing ->
         TitleView(
             page,
-            state.marksOf(page.title),
+            state.marks.titleMarks(page.title.id),
             links,
             actions.title,
             lead = {

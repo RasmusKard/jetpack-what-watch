@@ -33,6 +33,7 @@ import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
+import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.specimen.isCutShort
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
@@ -284,7 +285,7 @@ class ResultScreenTest {
   fun `comes back from the trailer with focus on Watch trailer`() {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
-    val viewModel = ResultViewModel(Filters.Default, repository)
+    val viewModel = ResultViewModel(Filters.Default, repository, testMarks(repository))
     var watching by mutableStateOf(false)
     composeTestRule.setContent {
       val saveableStateHolder = rememberSaveableStateHolder()
@@ -527,7 +528,7 @@ class ResultScreenTest {
       repository.respondPlex(it.id, ApiResult.Success(plexUrl))
       repository.respondTrailer(it.id, ApiResult.Success(trailerUrl))
     }
-    val viewModel = ResultViewModel(Filters.Default, repository)
+    val viewModel = ResultViewModel(Filters.Default, repository, testMarks(repository))
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
         AppTheme {
@@ -556,7 +557,7 @@ class ResultScreenTest {
   fun `keeps every button whole and inside the safe area in Estonian at font scale 1_3`() {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexUrl))))
-    val viewModel = ResultViewModel(Filters.Default, repository)
+    val viewModel = ResultViewModel(Filters.Default, repository, testMarks(repository))
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.3f)) {
         AppTheme {
@@ -609,7 +610,7 @@ class ResultScreenTest {
   }
 
   private fun showScreen() {
-    val viewModel = ResultViewModel(Filters.Default, repository)
+    val viewModel = ResultViewModel(Filters.Default, repository, testMarks(repository))
     composeTestRule.setContent {
       AppTheme {
         ResultRoute(

@@ -9,6 +9,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -68,4 +70,16 @@ object DataModule {
           context.getSharedPreferences("last_filters", Context.MODE_PRIVATE),
           json,
       )
+
+  @Provides
+  fun watchlistStore(@ApplicationContext context: Context, json: Json): WatchlistStore =
+      SharedPreferencesWatchlistStore(
+          context.getSharedPreferences("watchlist", Context.MODE_PRIVATE),
+          json,
+      )
+
+  @Provides
+  @Singleton
+  fun marksRepository(titles: TitleRepository, watchlist: WatchlistStore): MarksRepository =
+      MarksRepository(titles, watchlist, CoroutineScope(SupervisorJob()))
 }

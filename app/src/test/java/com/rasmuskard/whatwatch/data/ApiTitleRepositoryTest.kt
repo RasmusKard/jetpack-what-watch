@@ -457,6 +457,124 @@ class ApiTitleRepositoryTest {
     }
   }
 
+  @Test
+  fun `notSuggestedIds pages through the watched list 200 rows at a time with the device token`() =
+      runTest {
+        server.enqueue(MockResponse().setBody(watchedRows(0 until 200)))
+        server.enqueue(MockResponse().setBody(watchedRows(200 until 400)))
+        server.enqueue(MockResponse().setBody(watchedRows(400 until 405)))
+
+        val ids = authenticated(FakeDeviceCredentials(storedToken = "jwt")).notSuggestedIds()
+
+        assertEquals(ApiResult.Success((0 until 405).map { TitleId("tt$it") }), ids)
+        val requests = List(3) { server.takeRequest() }
+        requests.forEach { request ->
+          assertEquals("GET", request.method)
+          assertEquals("Bearer jwt", request.getHeader("Authorization"))
+          val url = checkNotNull(request.requestUrl)
+          assertEquals("/watched", url.encodedPath)
+          assertEquals("tconst", url.queryParameter("select"))
+          assertEquals("created_at.desc,tconst", url.queryParameter("order"))
+          assertEquals("200", url.queryParameter("limit"))
+        }
+        assertEquals(
+            listOf("0", "200", "400"),
+            requests.map { checkNotNull(it.requestUrl).queryParameter("offset") },
+        )
+        assertEquals(3, server.requestCount)
+      }
+
+  @Test
+  fun `notSuggestedIds stops at an empty page after a full one`() = runTest {
+    server.enqueue(MockResponse().setBody(watchedRows(0 until 200)))
+    server.enqueue(MockResponse().setBody("[]"))
+
+    val ids = repository.notSuggestedIds()
+
+    assertEquals(200, ids.getOrNull()?.size)
+    assertEquals(2, server.requestCount)
+  }
+
+  @Test
+  fun `notSuggestedIds fails when any page fails`() = runTest {
+    server.enqueue(MockResponse().setBody(watchedRows(0 until 200)))
+    server.enqueue(MockResponse().setResponseCode(429))
+
+    assertEquals(ApiResult.Failure(ApiError.RateLimited), repository.notSuggestedIds())
+  }
+
+  @Test
+  fun `setNotSuggested adds the title, ignoring a duplicate, with the device token`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(201))
+
+    val result =
+        authenticated(FakeDeviceCredentials(storedToken = "jwt"))
+            .setNotSuggested(TitleId("tt0111161"), notSuggested = true)
+
+    assertEquals(ApiResult.Success(Unit), result)
+    val request = server.takeRequest()
+    assertEquals("POST", request.method)
+    assertEquals("/watched", request.path)
+    assertEquals("""{"tconst":"tt0111161"}""", request.body.readUtf8())
+    assertEquals("resolution=ignore-duplicates", request.getHeader("Prefer"))
+    assertEquals("Bearer jwt", request.getHeader("Authorization"))
+  }
+
+  @Test
+  fun `setNotSuggested false deletes the title with the device token`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(204))
+
+    val result =
+        authenticated(FakeDeviceCredentials(storedToken = "jwt"))
+            .setNotSuggested(TitleId("tt0111161"), notSuggested = false)
+
+    assertEquals(ApiResult.Success(Unit), result)
+    val request = server.takeRequest()
+    assertEquals("DELETE", request.method)
+    assertEquals("eq.tt0111161", checkNotNull(request.requestUrl).queryParameter("tconst"))
+    assertEquals("/watched", checkNotNull(request.requestUrl).encodedPath)
+    assertEquals("Bearer jwt", request.getHeader("Authorization"))
+  }
+
+  @Test
+  fun `setNotSuggested fails on an error status`() = runTest {
+    server.enqueue(MockResponse().setResponseCode(500))
+
+    assertEquals(
+        ApiResult.Failure(ApiError.Unexpected),
+        repository.setNotSuggested(TitleId("tt1"), notSuggested = true),
+    )
+  }
+
+  @Test
+  fun `titlesById asks for at most 200 ids a request, without the device token`() = runTest {
+    repeat(3) { server.enqueue(MockResponse().setBody(rows(ids = 0 until 1))) }
+    val ids = (0 until 450).map { TitleId("tt$it") }
+
+    val titles = authenticated(FakeDeviceCredentials(storedToken = "jwt")).titlesById(ids).titles()
+
+    assertEquals(3, titles.size)
+    val requested =
+        List(3) {
+          val request = server.takeRequest()
+          assertNull(request.getHeader("Authorization"))
+          val url = checkNotNull(request.requestUrl)
+          assertEquals("/title_full", url.encodedPath)
+          val tconst = url.param("tconst")
+          assertTrue(tconst, tconst.startsWith("in.(") && tconst.endsWith(")"))
+          tconst.removeSurrounding("in.(", ")").split(",")
+        }
+    assertEquals(listOf(200, 200, 50), requested.map { it.size })
+    assertEquals(ids.map { it.value }, requested.flatten())
+    assertEquals(3, server.requestCount)
+  }
+
+  @Test
+  fun `titlesById of no ids sends nothing`() = runTest {
+    assertEquals(ApiResult.Success(emptyList<Title>()), repository.titlesById(emptyList()))
+    assertEquals(0, server.requestCount)
+  }
+
   private fun assertFailure(expected: ApiError, vararg responses: MockResponse) = runTest {
     responses.forEach(server::enqueue)
 
@@ -517,6 +635,9 @@ class ApiTitleRepositoryTest {
   private fun HttpUrl.param(name: String) = checkNotNull(queryParameter(name))
 
   private fun rows(ids: IntRange) = ids.joinToString(",", "[", "]") { row(tconst = "tt$it") }
+
+  private fun watchedRows(ids: IntRange) =
+      ids.joinToString(",", "[", "]") { """{"tconst":"tt$it"}""" }
 
   private fun row(
       tconst: String,
