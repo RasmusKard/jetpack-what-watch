@@ -105,17 +105,7 @@ class ExploreHarnessTest : ExploreHarness() {
     val error =
         assertThrows(AssertionError::class.java) {
           composeTestRule.explore(variant) {
-            val requester = remember { FocusRequester() }
-            Box(Modifier.fillMaxSize()) {
-              Box(
-                  Modifier.offset(100.dp, 100.dp)
-                      .size(40.dp)
-                      .exploredPart()
-                      .focusRequester(requester)
-                      .focusable(),
-              )
-            }
-            LaunchedEffect(Unit) { requester.requestFocus() }
+            FocusedPartWithoutRing()
           }
         }
 
@@ -168,17 +158,7 @@ class ExploreHarnessTest : ExploreHarness() {
   @Test
   fun `checks the ring only in the top window`() {
     composeTestRule.explore(variant) {
-      val under = remember { FocusRequester() }
-      Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.offset(100.dp, 100.dp)
-                .size(40.dp)
-                .exploredPart()
-                .focusRequester(under)
-                .focusable(),
-        )
-      }
-      LaunchedEffect(Unit) { under.requestFocus() }
+      FocusedPartWithoutRing()
       AppDialog(onClose = {}, title = "Over") { focus ->
         AppButton("Over", {}, Modifier.focusRequester(focus))
         LaunchedEffect(Unit) { focus.requestFocus() }
@@ -262,18 +242,7 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `renders Estonian inside a dialog`() {
-    val shown = mutableListOf<String>()
-    composeTestRule.explore(
-        variant,
-        extra = {
-          shown +=
-              composeTestRule
-                  .onNodeWithTag("label")
-                  .fetchSemanticsNode()
-                  .config[SemanticsProperties.Text]
-                  .joinToString()
-        },
-    ) {
+    val shown = labelsShown {
       AppDialog(onClose = {}, title = "Dialog") {
         Text(localized("Hello", "Tere"), Modifier.testTag("label").exploredPart())
       }
@@ -284,6 +253,19 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @Test
   fun `renders English then Estonian`() {
+    val shown = labelsShown {
+      Box(Modifier.fillMaxSize()) {
+        Text(
+            "${stringResource(R.string.result_roll_again)} / ${localized("Hello", "Tere")}",
+            Modifier.offset(100.dp, 100.dp).testTag("label").exploredPart(),
+        )
+      }
+    }
+
+    assertEquals(listOf("Roll again / Hello", "Soovita uuesti / Tere"), shown)
+  }
+
+  private fun labelsShown(content: @Composable () -> Unit): List<String> {
     val shown = mutableListOf<String>()
     composeTestRule.explore(
         variant,
@@ -295,16 +277,9 @@ class ExploreHarnessTest : ExploreHarness() {
                   .config[SemanticsProperties.Text]
                   .joinToString()
         },
-    ) {
-      Box(Modifier.fillMaxSize()) {
-        Text(
-            "${stringResource(R.string.result_roll_again)} / ${localized("Hello", "Tere")}",
-            Modifier.offset(100.dp, 100.dp).testTag("label").exploredPart(),
-        )
-      }
-    }
-
-    assertEquals(listOf("Roll again / Hello", "Soovita uuesti / Tere"), shown)
+        content = content,
+    )
+    return shown
   }
 }
 
@@ -318,6 +293,21 @@ private fun Edge(left: Dp) {
         "Edge",
         {},
         Modifier.offset(left, 200.dp).width(EDGE_WIDTH).exploredPart().focusRequester(requester),
+    )
+  }
+  LaunchedEffect(Unit) { requester.requestFocus() }
+}
+
+@Composable
+private fun FocusedPartWithoutRing() {
+  val requester = remember { FocusRequester() }
+  Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier.offset(100.dp, 100.dp)
+            .size(40.dp)
+            .exploredPart()
+            .focusRequester(requester)
+            .focusable(),
     )
   }
   LaunchedEffect(Unit) { requester.requestFocus() }
