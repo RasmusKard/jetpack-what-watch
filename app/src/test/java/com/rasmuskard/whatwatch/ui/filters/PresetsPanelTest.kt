@@ -296,7 +296,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
     savePresets(drama)
     composeTestRule.setContent {
       DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
-        AppTheme { FiltersRoute(onRoll = {}, viewModel = viewModel) }
+        AppTheme { FiltersRoute(onRoll = {}, onOpenSettings = {}, viewModel = viewModel) }
       }
     }
 

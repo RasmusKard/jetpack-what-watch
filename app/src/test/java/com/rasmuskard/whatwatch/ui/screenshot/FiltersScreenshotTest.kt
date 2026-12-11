@@ -82,15 +82,6 @@ class FiltersScreenshotTest : FiltersScreenHarness() {
   }
 
   @Test
-  fun settings() {
-    showScreen()
-
-    press(listOf(Key.DirectionUp, Key.DirectionCenter))
-
-    composeTestRule.saveScreenshot("filters/settings")
-  }
-
-  @Test
   fun presets() {
     savePresets(
         Filters.Default.withGenre(Genre.Drama, GenreChoice.Included),

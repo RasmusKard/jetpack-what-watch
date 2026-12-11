@@ -43,11 +43,13 @@ data class PanelActions(
     val onLoad: (FilterPreset) -> Unit,
     val onDelete: (FilterPreset) -> Unit,
     val onInstallUpdate: () -> Unit,
+    val onOpenSettings: () -> Unit,
 )
 
 @Composable
 fun FiltersRoute(
     onRoll: (Filters) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FiltersViewModel = hiltViewModel(),
 ) {
@@ -57,12 +59,13 @@ fun FiltersRoute(
       onFiltersChange = viewModel::update,
       onRoll = { onRoll(viewModel.uiState.value.filters) },
       actions =
-          remember(viewModel) {
+          remember(viewModel, onOpenSettings) {
             PanelActions(
                 onSave = viewModel::savePreset,
                 onLoad = viewModel::loadPreset,
                 onDelete = viewModel::deletePreset,
                 onInstallUpdate = viewModel::installUpdate,
+                onOpenSettings = onOpenSettings,
             )
           },
       modifier = modifier,
@@ -110,7 +113,7 @@ fun FiltersScreen(
         Modifier.padding(start = ContentInset, top = Spacing.md, end = ContentInset),
         verticalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
-      FiltersHeader(update, updateFocus, actions.onInstallUpdate)
+      FiltersHeader(update, updateFocus, actions.onInstallUpdate, actions.onOpenSettings)
       FilterReels(filters, { currentMatchCount }, onFiltersChange, filtersFocus) {
         Roll(
             onRoll,
@@ -164,7 +167,14 @@ internal fun FiltersScreenPreview() {
         FiltersUiState(),
         onFiltersChange = {},
         onRoll = {},
-        actions = PanelActions(onSave = {}, onLoad = {}, onDelete = {}, onInstallUpdate = {}),
+        actions =
+            PanelActions(
+                onSave = {},
+                onLoad = {},
+                onDelete = {},
+                onInstallUpdate = {},
+                onOpenSettings = {},
+            ),
     )
   }
 }

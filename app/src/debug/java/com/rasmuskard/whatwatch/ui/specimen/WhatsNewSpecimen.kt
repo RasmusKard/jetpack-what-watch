@@ -77,7 +77,7 @@ fun WhatsNewSpecimen(notes: ReleaseNotes, installed: AppVersion) {
       state,
       onFiltersChange = { change -> state = state.copy(filters = change(state.filters)) },
       onRoll = {},
-      actions = PanelActions(onSave = {}, onLoad = {}, onDelete = {}, ::failFirstThenDownload),
+      actions = PanelActions({}, {}, {}, ::failFirstThenDownload, onOpenSettings = {}),
   )
 }
 
