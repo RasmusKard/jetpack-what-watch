@@ -150,7 +150,8 @@ fun SettingsScreen(
             },
             Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus },
         )
-        ScrollingColumn(Modifier.weight(1f)) {
+        val details = focused.takeUnless { railFocused }
+        ScrollingColumn(if (details == null) Modifier.weight(1f) else Modifier.width(ListWidth)) {
           when (val tab = tabs.shown) {
             SettingsTab.Language -> LanguageChoices()
             else ->
@@ -166,7 +167,7 @@ fun SettingsScreen(
                 )
           }
         }
-        focused?.let { if (!railFocused) TitleText(it, Modifier.width(DetailsWidth)) }
+        details?.let { TitleText(it, Modifier.weight(1f)) }
       }
     }
   }
@@ -183,7 +184,7 @@ private class Tabs(shown: MutableState<SettingsTab>) {
 
 private val RailWidth = 240.dp
 private val IconRailWidth = 64.dp
-private val DetailsWidth = 440.dp
+private val ListWidth = 240.dp
 private val LanguageWidth = 400.dp
 private val TabIconSize = 22.dp
 

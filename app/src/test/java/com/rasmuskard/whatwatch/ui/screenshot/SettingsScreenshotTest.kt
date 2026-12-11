@@ -18,7 +18,9 @@ import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleScreen
 import com.rasmuskard.whatwatch.ui.settings.SavedLists
 import com.rasmuskard.whatwatch.ui.settings.SettingsScreen
+import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +48,11 @@ class SettingsScreenshotTest {
 
     press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onAllNodes(hasText(demoTitles.first().name)).assertCountEquals(2)
+    val cut =
+        listOf("Rating", "Year", "Runtime", "1h 18m", "Votes").filter {
+          composeTestRule.onNodeWithText(it, useUnmergedTree = true).textLayout().hasVisualOverflow
+        }
+    assertEquals(emptyList<String>(), cut)
 
     composeTestRule.saveScreenshot("settings/watchlist")
   }
