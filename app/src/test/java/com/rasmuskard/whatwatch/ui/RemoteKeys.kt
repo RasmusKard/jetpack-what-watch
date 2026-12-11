@@ -4,6 +4,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.KeyInjectionScope
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -24,7 +25,7 @@ internal fun SemanticsNodeInteractionsProvider.pressRemoteDown(key: Key) = sendT
 internal fun SemanticsNodeInteractionsProvider.releaseRemote(key: Key) = sendToTop { keyUp(key) }
 
 private fun SemanticsNodeInteractionsProvider.sendToTop(input: KeyInjectionScope.() -> Unit) {
-  val dialogOpen = onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()
-  val target = if (dialogOpen) onNode(isDialog()) else onRoot()
+  val dialogs = onAllNodes(isDialog())
+  val target = if (dialogs.fetchSemanticsNodes().isNotEmpty()) dialogs.onLast() else onRoot()
   target.performKeyInput(input)
 }
