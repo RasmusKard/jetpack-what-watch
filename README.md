@@ -2,7 +2,9 @@
 
 A TV app for when nobody can pick what to watch. Set filters, press Roll, and get one random movie or show that matches.
 
-https://github.com/user-attachments/assets/1f284783-0b04-4301-be3b-b05e38b1b7cc
+
+
+https://github.com/user-attachments/assets/f5b02521-9100-4784-b6c1-055bd3f25e5b
 
 
 - Filter by movie or show, IMDb rating, year, number of votes and genres.
