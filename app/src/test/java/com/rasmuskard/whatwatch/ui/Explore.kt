@@ -353,7 +353,9 @@ private fun <S> ComposeContentTestRule.exploreComponents(
 }
 
 private fun <S> writeGrids(title: String, grids: Map<Variant<S>, List<ComponentRow>>) {
-  val labelled = grids.mapValues { (_, rows) -> rows.map(labelledCells(rows)) }
+  val labelled = grids.mapValues { (_, rows) ->
+    rows.map(labelledCells(withEstonian = differsByLanguage(rows)))
+  }
   val cells = labelled.values.flatten().flatten()
   val width = cells.maxOf { (label, shot) -> maxOf(shot.width, ContactSheet.labelWidth(label)) }
   val height = cells.maxOf { (_, shot) -> shot.height }
@@ -372,16 +374,15 @@ private fun <S> writeGrids(title: String, grids: Map<Variant<S>, List<ComponentR
   }
 }
 
-/** Each row's shots under their labels; the Estonian ones only when one of [rows] differs. */
-private fun labelledCells(rows: List<ComponentRow>): (ComponentRow) -> List<Pair<String, Bitmap>> {
-  val estonian = rows.any { row ->
-    row.english.zip(row.estonian).any { (en, et) -> !en.sameAs(et) }
-  }
-  return { row ->
-    listOf(row.state, "Focused", "Estonian", "Estonian, focused")
-        .zip(if (estonian) row.english + row.estonian else row.english)
-  }
+private fun differsByLanguage(rows: List<ComponentRow>): Boolean = rows.any { row ->
+  row.english.zip(row.estonian).any { (en, et) -> !en.sameAs(et) }
 }
+
+private fun labelledCells(withEstonian: Boolean): (ComponentRow) -> List<Pair<String, Bitmap>> =
+    { row ->
+      listOf(row.state, "Focused", "Estonian", "Estonian, focused")
+          .zip(if (withEstonian) row.english + row.estonian else row.english)
+    }
 
 private fun ContactSheet.writeRow(variant: Variant<*>, index: Int, label: String): RowFile {
   val file = "${variant.file}/${"%02d".format(index + 1)}-${label.slug()}.png"

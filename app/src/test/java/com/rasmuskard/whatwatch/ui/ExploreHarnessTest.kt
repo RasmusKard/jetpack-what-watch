@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.ContactSheet.Companion.GAP
+import com.rasmuskard.whatwatch.ui.ContactSheet.Companion.LABEL
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.RoundIconButton
@@ -120,8 +122,8 @@ class ExploreHarnessTest : ExploreHarness() {
     val frame = File(out, "$FILE.failed-en-start-nothing.png")
     assertTrue(error.message, frame.absolutePath in error.message.orEmpty())
     val pixels = BitmapFactory.decodeFile(frame.path)
-    assertEquals(1920 + 2 * 32, pixels.width)
-    assertEquals(48 + 1080 + 2 * 32, pixels.height)
+    assertEquals(1920 + 2 * GAP, pixels.width)
+    assertEquals(LABEL + 1080 + 2 * GAP, pixels.height)
   }
 
   @Test
@@ -282,13 +284,13 @@ class ExploreHarnessTest : ExploreHarness() {
     }
 
     val sheet = BitmapFactory.decodeFile(File(out, "$FILE.png").path)
-    assertEquals(2 * 1920 + 3 * 32, sheet.width)
-    assertEquals(2 * (48 + 1080) + 3 * 32, sheet.height)
+    assertEquals(2 * 1920 + 3 * GAP, sheet.width)
+    assertEquals(2 * (LABEL + 1080) + 3 * GAP, sheet.height)
     val rows = listOf("$FILE/01-start-nothing.png", "$FILE/02-second-state.png")
     for (row in rows) {
       val png = BitmapFactory.decodeFile(File(out, row).path)
-      assertEquals(2 * (400 + 2 * 32) + 3 * 32, png.width)
-      assertEquals(48 + (100 + 2 * 32) + 2 * 32, png.height)
+      assertEquals(2 * (400 + 2 * 32) + 3 * GAP, png.width)
+      assertEquals(LABEL + (100 + 2 * 32) + 2 * GAP, png.height)
     }
     val sidecar = Json.parseToJsonElement(File(out, "$FILE.json").readText()).jsonObject
     assertEquals(
@@ -464,18 +466,18 @@ class ExploreHarnessTest : ExploreHarness() {
     val rows =
         listOf("$FILE/01-watchlist.png", "$FILE/02-saved.png").map { row ->
           BitmapFactory.decodeFile(File(out, row).path).also {
-            assertEquals(2 * cell + 3 * 32, it.width)
-            assertEquals(48 + 160 + 2 * 32, it.height)
+            assertEquals(2 * cell + 3 * GAP, it.width)
+            assertEquals(LABEL + 160 + 2 * GAP, it.height)
           }
         }
     val (rest, focused) =
-        rows.first().let { row -> listOf(32, 64 + cell).map { row.cell(it, cell) } }
+        rows.first().let { row -> listOf(GAP, 2 * GAP + cell).map { row.shotPixels(it, cell) } }
     assertTrue(Palette.Ice.toArgb() !in rest)
     assertTrue(Palette.Ice.toArgb() in focused)
-    assertTrue(!rest.contentEquals(rows.last().cell(32, cell)))
+    assertTrue(!rest.contentEquals(rows.last().shotPixels(GAP, cell)))
     val sheet = BitmapFactory.decodeFile(File(out, "$FILE.png").path)
-    assertEquals(2 * cell + 3 * 32, sheet.width)
-    assertEquals(2 * (48 + 160) + 3 * 32, sheet.height)
+    assertEquals(2 * cell + 3 * GAP, sheet.width)
+    assertEquals(2 * (LABEL + 160) + 3 * GAP, sheet.height)
   }
 
   @Test
@@ -493,10 +495,12 @@ class ExploreHarnessTest : ExploreHarness() {
 
     val cell = maxOf(120 * 2 + 2 * 32, ContactSheet.labelWidth("Estonian, focused"))
     val text = BitmapFactory.decodeFile(File(out, "$FILE-text/01-only.png").path)
-    assertEquals(4 * cell + 5 * 32, text.width)
-    assertTrue(!text.cell(32, cell).contentEquals(text.cell(32 + 2 * (cell + 32), cell)))
+    assertEquals(4 * cell + 5 * GAP, text.width)
+    assertTrue(
+        !text.shotPixels(GAP, cell).contentEquals(text.shotPixels(GAP + 2 * (cell + GAP), cell)),
+    )
     val icon = BitmapFactory.decodeFile(File(out, "$FILE-icon/01-only.png").path)
-    assertEquals(2 * cell + 3 * 32, icon.width)
+    assertEquals(2 * cell + 3 * GAP, icon.width)
     assertEquals(text.height, icon.height)
   }
 
@@ -569,11 +573,12 @@ private const val NAME = "Explore harness test"
 private const val FILE = "explore-harness-test"
 private val EDGE_WIDTH = 120.dp
 
-/** The pixels of the shot in the cell [width] px wide at [left], under its label. */
-private fun Bitmap.cell(left: Int, width: Int): IntArray =
-    IntArray(width * (height - 48 - 2 * 32)).also {
-      getPixels(it, 0, width, left, 32 + 48, width, height - 48 - 2 * 32)
-    }
+private fun Bitmap.shotPixels(left: Int, width: Int): IntArray {
+  val shotHeight = height - LABEL - 2 * GAP
+  return IntArray(width * shotHeight).also {
+    getPixels(it, 0, width, left, GAP + LABEL, width, shotHeight)
+  }
+}
 
 private fun sha256(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()

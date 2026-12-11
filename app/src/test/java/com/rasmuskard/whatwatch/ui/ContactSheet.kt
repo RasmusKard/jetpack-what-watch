@@ -68,8 +68,8 @@ internal class ContactSheet(
           typeface = Typeface.DEFAULT_BOLD
         }
 
-    private const val GAP = 32
-    private const val LABEL = 48
+    const val GAP = 32
+    const val LABEL = 48
     private const val TEXT_SIZE = 32f
   }
 }
