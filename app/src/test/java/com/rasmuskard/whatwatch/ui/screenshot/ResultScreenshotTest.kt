@@ -35,28 +35,16 @@ class ResultScreenshotTest : PosterScreenshotTest() {
 
   @Test
   fun `title on the watchlist`() {
-    repository.respondTrailer(theGeneral.id, ApiResult.Success(TRAILER_URL))
-    showScreen(ApiResult.Success(listOf(theGeneral)))
-    composeTestRule.onRoot().performKeyInput {
-      repeat(3) { pressKey(Key.DirectionRight) }
-      pressKey(Key.DirectionCenter)
-    }
-    composeTestRule.onNodeWithContentDescription("On your watchlist").assertIsFocused()
-
-    composeTestRule.saveScreenshot("result/title-watchlisted")
+    shootMarked(rightPresses = 3, focused = "On your watchlist", name = "result/title-watchlisted")
   }
 
   @Test
   fun `title no longer suggested`() {
-    repository.respondTrailer(theGeneral.id, ApiResult.Success(TRAILER_URL))
-    showScreen(ApiResult.Success(listOf(theGeneral)))
-    composeTestRule.onRoot().performKeyInput {
-      repeat(4) { pressKey(Key.DirectionRight) }
-      pressKey(Key.DirectionCenter)
-    }
-    composeTestRule.onNodeWithContentDescription("No longer suggested").assertIsFocused()
-
-    composeTestRule.saveScreenshot("result/title-not-suggested")
+    shootMarked(
+        rightPresses = 4,
+        focused = "No longer suggested",
+        name = "result/title-not-suggested",
+    )
   }
 
   @Test
@@ -100,6 +88,18 @@ class ResultScreenshotTest : PosterScreenshotTest() {
       }
     }
     composeTestRule.waitForIdle()
+  }
+
+  private fun shootMarked(rightPresses: Int, focused: String, name: String) {
+    repository.respondTrailer(theGeneral.id, ApiResult.Success(TRAILER_URL))
+    showScreen(ApiResult.Success(listOf(theGeneral)))
+    composeTestRule.onRoot().performKeyInput {
+      repeat(rightPresses) { pressKey(Key.DirectionRight) }
+      pressKey(Key.DirectionCenter)
+    }
+    composeTestRule.onNodeWithContentDescription(focused).assertIsFocused()
+
+    composeTestRule.saveScreenshot(name)
   }
 }
 
