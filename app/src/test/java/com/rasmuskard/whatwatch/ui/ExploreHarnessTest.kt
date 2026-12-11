@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,9 +37,11 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
+import com.rasmuskard.whatwatch.ui.component.RoundIconButton
 import com.rasmuskard.whatwatch.ui.component.cutByDesign
 import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.screenshot.saveScreenshot
+import com.rasmuskard.whatwatch.ui.theme.Palette
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.serialization.json.Json
@@ -449,6 +453,67 @@ class ExploreHarnessTest : ExploreHarness() {
   }
 
   @Test
+  fun `renders drawables alone at rest and focused, in English only when nothing differs`() {
+    exploreComponents(
+        "Harness",
+        mapOf("Watchlist" to R.drawable.ic_bookmark_add, "Saved" to R.drawable.ic_bookmark_added),
+        Variant(NAME, "Round buttons.") { icon -> RoundIconButton(icon, "Watchlist", {}) },
+    )
+
+    val cell = maxOf(48 * 2 + 2 * 32, ContactSheet.labelWidth("Watchlist"))
+    val rows =
+        listOf("$FILE/01-watchlist.png", "$FILE/02-saved.png").map { row ->
+          BitmapFactory.decodeFile(File(out, row).path).also {
+            assertEquals(2 * cell + 3 * 32, it.width)
+            assertEquals(48 + 160 + 2 * 32, it.height)
+          }
+        }
+    val (rest, focused) =
+        rows.first().let { row -> listOf(32, 64 + cell).map { row.cell(it, cell) } }
+    assertTrue(Palette.Ice.toArgb() !in rest)
+    assertTrue(Palette.Ice.toArgb() in focused)
+    assertTrue(!rest.contentEquals(rows.last().cell(32, cell)))
+    val sheet = BitmapFactory.decodeFile(File(out, "$FILE.png").path)
+    assertEquals(2 * cell + 3 * 32, sheet.width)
+    assertEquals(2 * (48 + 160) + 3 * 32, sheet.height)
+  }
+
+  @Test
+  fun `renders Estonian cells only for a variant whose shots differ by language`() {
+    exploreComponents(
+        "Harness",
+        mapOf("Only" to Unit),
+        Variant("$NAME text", "") {
+          AppButton(localized("Hi", "Tere"), {}, Modifier.width(120.dp))
+        },
+        Variant("$NAME icon", "") {
+          RoundIconButton(R.drawable.ic_bookmark_add, localized("Hi", "Tere"), {})
+        },
+    )
+
+    val cell = maxOf(120 * 2 + 2 * 32, ContactSheet.labelWidth("Estonian, focused"))
+    val text = BitmapFactory.decodeFile(File(out, "$FILE-text/01-only.png").path)
+    assertEquals(4 * cell + 5 * 32, text.width)
+    assertTrue(!text.cell(32, cell).contentEquals(text.cell(32 + 2 * (cell + 32), cell)))
+    val icon = BitmapFactory.decodeFile(File(out, "$FILE-icon/01-only.png").path)
+    assertEquals(2 * cell + 3 * 32, icon.width)
+    assertEquals(text.height, icon.height)
+  }
+
+  @Test
+  fun `fails a component with nothing that takes focus`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          exploreComponents("Harness", mapOf("Only" to Unit), Variant(NAME, "") { Text("Hi") })
+        }
+
+    assertTrue(
+        error.message,
+        error.message.orEmpty().startsWith("$NAME: nothing in it takes focus"),
+    )
+  }
+
+  @Test
   fun `renders Estonian inside a dialog`() {
     val shown = labelsShown {
       AppDialog(onClose = {}, title = "Dialog") {
@@ -503,6 +568,12 @@ class ExploreHarnessTest : ExploreHarness() {
 private const val NAME = "Explore harness test"
 private const val FILE = "explore-harness-test"
 private val EDGE_WIDTH = 120.dp
+
+/** The pixels of the shot in the cell [width] px wide at [left], under its label. */
+private fun Bitmap.cell(left: Int, width: Int): IntArray =
+    IntArray(width * (height - 48 - 2 * 32)).also {
+      getPixels(it, 0, width, left, 32 + 48, width, height - 48 - 2 * 32)
+    }
 
 private fun sha256(file: File): String =
     MessageDigest.getInstance("SHA-256").digest(file.readBytes()).toHexString()

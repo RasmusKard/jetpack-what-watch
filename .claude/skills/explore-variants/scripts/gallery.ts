@@ -67,26 +67,27 @@ export interface Gallery {
 }
 
 /**
- * Fills `template`'s {{title}}, {{nav}} and {{variants}}, embedding each sheet that `readSheet` returns as a PNG data URL.
- * Throws when a sheet is not a PNG or the sheets differ in width, since the page shows them all at one scale.
+ * Fills `template`'s {{title}}, {{nav}} and {{variants}}, embedding each sheet that `readSheet` returns as a PNG data URL,
+ * each fitted to the page at the scale that fits the widest. Throws when a sheet is not a PNG.
  */
 export function renderGallery(template: string, gallery: Gallery, readSheet: (sheet: string) => Buffer): string {
   const sheets = gallery.variants.map((v) => readSheet(v.sheet));
   const widths = gallery.variants.map((v, i) => pngWidth(v.sheet, sheets[i]));
-  if (new Set(widths).size > 1) {
-    const each = gallery.variants.map((v, i) => `${v.sheet} is ${widths[i]} px`).join(', ');
-    throw new Error(`sheets differ in width (${each}): render each with ContactSheet's default columns`);
-  }
+  const widest = Math.max(...widths);
   const nav = gallery.variants.map((v, i) => `<a href="#v${i}">${escapeText(v.name)}</a>`).join('');
   const variants = gallery.variants
     .map((v, i) => {
       const src = `data:image/png;base64,${sheets[i].toString('base64')}`;
       return `<section id="v${i}"><h2>${escapeText(v.name)}</h2><p>${escapeText(v.about)}</p>` +
-        `<div class="frame"><img src="${src}" alt="${escapeAttribute(v.name)}"></div></section>`;
+        `<div class="frame"><img src="${src}" alt="${escapeAttribute(v.name)}" style="--fit: ${fit(widths[i], widest)}"></div></section>`;
     })
     .join('\n');
   const fills: Record<string, string> = { title: escapeText(gallery.title), nav, variants };
   return template.replace(/\{\{(title|nav|variants)\}\}/g, (_, key: string) => fills[key]);
+}
+
+function fit(width: number, widest: number): string {
+  return `${+((width / widest) * 100).toFixed(4)}%`;
 }
 
 function pngWidth(sheet: string, png: Buffer): number {

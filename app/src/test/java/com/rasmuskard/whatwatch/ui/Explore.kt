@@ -2,7 +2,12 @@ package com.rasmuskard.whatwatch.ui
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Rect
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -10,8 +15,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect as ComposeRect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -29,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.screenshot.PosterScreenshotTest
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
+import com.rasmuskard.whatwatch.ui.theme.Palette
 import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
@@ -73,8 +83,27 @@ abstract class ExploreHarness : PosterScreenshotTest() {
    * and each row file with its SHA-256. After the last variant, throws the [AssertionError] of the
    * one that failed, named after it, or a [MultipleFailureException] of each when several did.
    */
-  internal fun <S> ExplorePage<S>.render(vararg variants: Variant<S>) =
-      composeTestRule.explore(this, variants.toList())
+  internal fun <S> ExplorePage<S>.render(vararg variants: Variant<S>) = composeTestRule.run {
+    explore(this@render, variants.toList()) { variant, pairs ->
+      writeOutputs(this@render, variant, pairs)
+    }
+  }
+
+  /**
+   * Renders every one of [variants] alone, centred on the theme background, in each of [states]: at
+   * rest, then with focus requested on it, in English and in Estonian, each from a fresh
+   * composition. Each shot gets the checks [render] gives it. Writes into `build/outputs/explore/`,
+   * per variant: `<file>.png`, a row per state with a cell per shot, at rest and focused, English
+   * then Estonian, each the part with a 16 dp margin at full size; `<file>/<nn>-<state>.png`, that
+   * row alone; and `<file>.json`, as [render] does. A variant's Estonian cells are left out when
+   * each of its shots looks the same in both languages. All cells on the page share one size.
+   * Throws like [render], and when a variant has nothing that takes focus.
+   */
+  internal fun <S> exploreComponents(
+      title: String,
+      states: Map<String, S>,
+      vararg variants: Variant<S>,
+  ) = composeTestRule.exploreComponents(title, states, variants.toList())
 }
 
 /** Marks the explored part, which the rows crop to and the checks look inside. */
@@ -194,7 +223,11 @@ internal class Frame(
 
 private data class Showing<S>(val variant: Variant<S>, val state: String, val locale: Locale)
 
-private fun <S> ComposeContentTestRule.explore(page: ExplorePage<S>, variants: List<Variant<S>>) {
+private fun <S> ComposeContentTestRule.explore(
+    page: ExplorePage<S>,
+    variants: List<Variant<S>>,
+    write: (Variant<S>, List<Pair<Frame, Frame>>) -> Unit,
+) {
   require(variants.map { it.file }.toSet().size == variants.size) {
     "two variants share a file name: ${variants.map { it.file }}"
   }
@@ -223,7 +256,7 @@ private fun <S> ComposeContentTestRule.explore(page: ExplorePage<S>, variants: L
             assertSameFocus(english, estonian)
             english.zip(estonian)
           }
-      writeOutputs(page, variant, rows)
+      write(variant, rows)
       null
     } catch (error: AssertionError) {
       AssertionError("${variant.name}: ${error.message}", error)
@@ -263,25 +296,122 @@ private fun <S> ComposeContentTestRule.writeOutputs(
   ContactSheet()
       .apply { pairs.flatMap { it.toList() }.forEach { add(it.label, it.pixels) } }
       .writeTo(File(OUT, "${variant.file}.png"))
-  val margin = density.run { 16.dp.roundToPx() }
   val rows = pairs.mapIndexed { index, (en, et) ->
-    val crop = cropRect(listOf(en.part, et.part), margin)
-    val file = "${variant.file}/${"%02d".format(index + 1)}-${en.label.slug()}.png"
-    val png =
-        ContactSheet(cellWidth = crop.width(), cellHeight = crop.height())
-            .apply {
-              add(en.label, en.pixels.crop(crop))
-              add(et.label, et.pixels.crop(crop))
-            }
-            .writeTo(File(OUT, file))
-    RowFile(file, MessageDigest.getInstance("SHA-256").digest(png.readBytes()).toHexString())
+    val crop = cropRect(listOf(en.part, et.part), rowMargin())
+    ContactSheet(cellWidth = crop.width(), cellHeight = crop.height())
+        .apply {
+          add(en.label, en.pixels.crop(crop))
+          add(et.label, et.pixels.crop(crop))
+        }
+        .writeRow(variant, index, en.label)
   }
+  writeSidecar(page.title, variant, rows)
+}
+
+private class ComponentRow(val state: String, val english: List<Bitmap>, val estonian: List<Bitmap>)
+
+private fun <S> ComposeContentTestRule.exploreComponents(
+    title: String,
+    states: Map<String, S>,
+    variants: List<Variant<S>>,
+) {
+  val elsewhere = FocusRequester()
+  val requester = FocusRequester()
+  val page =
+      ExplorePage(
+          title,
+          states,
+          host = { part ->
+            Box(Modifier.fillMaxSize().background(Blank), contentAlignment = Alignment.Center) {
+              Box(Modifier.align(Alignment.TopStart).focusRequester(elsewhere).focusable())
+              Box(Modifier.exploredPart().focusRequester(requester)) { part() }
+            }
+          },
+          walk = {
+            runOnIdle { elsewhere.requestFocus() }
+            shot("Rest")
+            runOnIdle { requester.requestFocus() }
+            val inPart = isExploredPart or hasAnyAncestor(isExploredPart)
+            if (onAllNodes(isFocused() and inPart).fetchSemanticsNodes().isEmpty()) {
+              throw AssertionError("nothing in it takes focus")
+            }
+            shot("Focused")
+          },
+      )
+  val grids = mutableMapOf<Variant<S>, List<ComponentRow>>()
+  explore(page, variants) { variant, pairs ->
+    grids[variant] =
+        pairs.chunked(2).zip(states.keys) { shots, state ->
+          val crops = shots.map { (en, et) ->
+            val crop = cropRect(listOf(en.part, et.part), rowMargin())
+            en.pixels.crop(crop) to et.pixels.crop(crop)
+          }
+          ComponentRow(state, crops.map { it.first }, crops.map { it.second })
+        }
+  }
+  writeGrids(title, grids)
+}
+
+private fun <S> writeGrids(title: String, grids: Map<Variant<S>, List<ComponentRow>>) {
+  val labelled = grids.mapValues { (_, rows) -> rows.map(labelledCells(rows)) }
+  val cells = labelled.values.flatten().flatten()
+  val width = cells.maxOf { (label, shot) -> maxOf(shot.width, ContactSheet.labelWidth(label)) }
+  val height = cells.maxOf { (_, shot) -> shot.height }
+  labelled.forEach { (variant, rows) ->
+    val columns = rows.first().size
+    val sheet = ContactSheet(columns, width, height)
+    val files = rows.mapIndexed { index, row ->
+      val shots = row.map { (label, shot) -> label to shot.centredIn(width, height) }
+      shots.forEach { (label, shot) -> sheet.add(label, shot) }
+      ContactSheet(columns, width, height)
+          .apply { shots.forEach { (label, shot) -> add(label, shot) } }
+          .writeRow(variant, index, row.first().first)
+    }
+    sheet.writeTo(File(OUT, "${variant.file}.png"))
+    writeSidecar(title, variant, files)
+  }
+}
+
+/** Each row's shots under their labels; the Estonian ones only when one of [rows] differs. */
+private fun labelledCells(rows: List<ComponentRow>): (ComponentRow) -> List<Pair<String, Bitmap>> {
+  val estonian = rows.any { row ->
+    row.english.zip(row.estonian).any { (en, et) -> !en.sameAs(et) }
+  }
+  return { row ->
+    listOf(row.state, "Focused", "Estonian", "Estonian, focused")
+        .zip(if (estonian) row.english + row.estonian else row.english)
+  }
+}
+
+private fun ContactSheet.writeRow(variant: Variant<*>, index: Int, label: String): RowFile {
+  val file = "${variant.file}/${"%02d".format(index + 1)}-${label.slug()}.png"
+  val png = writeTo(File(OUT, file))
+  return RowFile(file, MessageDigest.getInstance("SHA-256").digest(png.readBytes()).toHexString())
+}
+
+private fun writeSidecar(title: String, variant: Variant<*>, rows: List<RowFile>) {
   File(OUT, "${variant.file}.json")
       .writeText(
           Json.encodeToString(
-              Sidecar(page.title, "${variant.file}.png", variant.name, variant.about, rows),
+              Sidecar(title, "${variant.file}.png", variant.name, variant.about, rows),
           ),
       )
+}
+
+private fun ComposeContentTestRule.rowMargin(): Int = density.run { 16.dp.roundToPx() }
+
+private fun Bitmap.centredIn(width: Int, height: Int): Bitmap {
+  val cell = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+  Canvas(cell).apply {
+    drawColor(Blank.toArgb())
+    drawBitmap(
+        this@centredIn,
+        ((width - this@centredIn.width) / 2).toFloat(),
+        ((height - this@centredIn.height) / 2).toFloat(),
+        null,
+    )
+  }
+  return cell
 }
 
 @Serializable
@@ -373,6 +503,7 @@ private fun Bitmap.crop(rect: Rect): Bitmap =
     Bitmap.createBitmap(this, rect.left, rect.top, rect.width(), rect.height())
 
 private val OUT = File("build/outputs/explore")
+private val Blank = Palette.Aubergine
 private val ExploredPart = SemanticsPropertyKey<Unit>("ExploredPart")
 private val ExploreTarget = SemanticsPropertyKey<String>("ExploreTarget")
 private val isExploredPart = SemanticsMatcher.keyIsDefined(ExploredPart)
