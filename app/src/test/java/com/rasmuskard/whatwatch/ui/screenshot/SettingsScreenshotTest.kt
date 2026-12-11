@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.demoTitles
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.result.TitleMarks
@@ -19,7 +20,7 @@ class SettingsScreenshotTest : PosterScreenshotTest() {
 
   @Test
   fun language() {
-    showSettings(SavedLists(watchlist = demoTitles, notSuggested = demoTitles.take(1)))
+    showSettings(SavedLists.Loaded(watchlist = demoTitles, notSuggested = demoTitles.take(1)))
     composeTestRule.onNodeWithText("English").assertIsDisplayed()
 
     composeTestRule.saveScreenshot("settings/language")
@@ -27,7 +28,7 @@ class SettingsScreenshotTest : PosterScreenshotTest() {
 
   @Test
   fun watchlist() {
-    showSettings(SavedLists(watchlist = demoTitles))
+    showSettings(SavedLists.Loaded(watchlist = demoTitles))
 
     press(listOf(Key.DirectionDown, Key.DirectionRight))
     composeTestRule.onAllNodes(hasText(demoTitles.first().name)).assertCountEquals(2)
@@ -37,11 +38,31 @@ class SettingsScreenshotTest : PosterScreenshotTest() {
 
   @Test
   fun `watchlist empty`() {
-    showSettings(SavedLists())
+    showSettings(SavedLists.Loaded())
 
     press(listOf(Key.DirectionDown))
 
     composeTestRule.saveScreenshot("settings/watchlist-empty")
+  }
+
+  @Test
+  fun loading() {
+    showSettings(SavedLists.Loading)
+
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("Loading titles…").assertIsDisplayed()
+
+    composeTestRule.saveScreenshot("settings/loading")
+  }
+
+  @Test
+  fun failed() {
+    showSettings(SavedLists.Failed(ApiError.Unreachable))
+
+    press(listOf(Key.DirectionDown))
+    composeTestRule.onNodeWithText("The title server cannot be reached.").assertIsDisplayed()
+
+    composeTestRule.saveScreenshot("settings/failed")
   }
 
   @Test

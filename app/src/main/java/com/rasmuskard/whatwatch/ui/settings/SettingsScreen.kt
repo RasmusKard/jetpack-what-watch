@@ -43,12 +43,16 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.navigation.Route
+import com.rasmuskard.whatwatch.ui.advice
 import com.rasmuskard.whatwatch.ui.component.ButtonLook
 import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.component.DialogTitle
@@ -57,21 +61,31 @@ import com.rasmuskard.whatwatch.ui.component.RestLook
 import com.rasmuskard.whatwatch.ui.component.TitleText
 import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.filters.FocusedInView
+import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-/** The titles on the watchlist and those marked Don't suggest again, each newest first. */
-data class SavedLists(
-    val watchlist: List<Title> = emptyList(),
-    val notSuggested: List<Title> = emptyList(),
-) {
-  fun of(tab: SettingsTab): List<Title> =
-      when (tab) {
-        SettingsTab.Language -> emptyList()
-        SettingsTab.Watchlist -> watchlist
-        SettingsTab.NotSuggested -> notSuggested
-      }
+/** The titles on the watchlist and those marked Don't suggest again, once they have loaded. */
+sealed interface SavedLists {
+  /** The titles [tab] lists, newest first, or none while they are not loaded. */
+  fun of(tab: SettingsTab): List<Title> = emptyList()
+
+  data object Loading : SavedLists
+
+  data class Failed(val error: ApiError) : SavedLists
+
+  data class Loaded(
+      val watchlist: List<Title> = emptyList(),
+      val notSuggested: List<Title> = emptyList(),
+  ) : SavedLists {
+    override fun of(tab: SettingsTab): List<Title> =
+        when (tab) {
+          SettingsTab.Language -> emptyList()
+          SettingsTab.Watchlist -> watchlist
+          SettingsTab.NotSuggested -> notSuggested
+        }
+  }
 }
 
 enum class SettingsTab(
@@ -90,6 +104,16 @@ enum class SettingsTab(
       R.string.settings_not_suggested,
       R.string.settings_not_suggested_empty,
   ),
+}
+
+@Composable
+fun SettingsRoute(
+    onOpenTitle: (Route.SavedTitle) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+  val lists by viewModel.lists.collectAsStateWithLifecycle()
+  SettingsScreen(lists, onOpenTitle, modifier)
 }
 
 @Composable
@@ -232,7 +256,13 @@ internal fun TitleRows(state: SettingsState, onOpen: (Title) -> Unit) {
   val tab = state.shownTab
   val titles = state.lists.of(tab)
   if (titles.isEmpty()) {
-    tab.emptyNote?.let { EmptyNote(stringResource(it)) }
+    val notes =
+        when (val lists = state.lists) {
+          SavedLists.Loading -> listOf(R.string.loading_titles)
+          is SavedLists.Failed -> listOfNotNull(lists.error.problem, lists.error.advice)
+          is SavedLists.Loaded -> listOfNotNull(tab.emptyNote)
+        }
+    notes.forEach { Note(stringResource(it)) }
     return
   }
   Column(
@@ -254,7 +284,7 @@ internal fun TitleRows(state: SettingsState, onOpen: (Title) -> Unit) {
 }
 
 @Composable
-private fun EmptyNote(text: String) {
+private fun Note(text: String) {
   Text(
       text,
       Modifier.padding(horizontal = Spacing.md),

@@ -10,7 +10,8 @@ internal val sampleTitles = demoTitles.map {
   it.copy(trailerUrl = "https://www.youtube.com/watch?v=${it.id.value}")
 }
 
-internal val sampleLists = SavedLists(watchlist = sampleTitles, notSuggested = sampleTitles.take(1))
+internal val sampleLists =
+    SavedLists.Loaded(watchlist = sampleTitles, notSuggested = sampleTitles.take(1))
 
 internal val noTitleActions = TitleActions({ _, _, _ -> }, {}, {})
 

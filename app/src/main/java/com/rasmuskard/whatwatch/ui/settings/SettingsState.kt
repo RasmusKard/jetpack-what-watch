@@ -25,7 +25,7 @@ internal class SettingsState(
   var opened by opened
   var focused by focused
   private val rowFocus =
-      (lists.watchlist + lists.notSuggested).associate { it.id to FocusRequester() }
+      SettingsTab.entries.flatMap(lists::of).associate { it.id to FocusRequester() }
 
   /** Shows [tab], which has no title focused yet. */
   fun showTab(tab: SettingsTab) {
