@@ -34,6 +34,21 @@ interface TitleRepository {
 
   /** Asks for a YouTube link to the trailer of the title [id]. Success with null means none. */
   suspend fun trailerUrl(id: TitleId): ApiResult<String?>
+
+  /** The titles this device marked Don't suggest again, newest first. */
+  suspend fun notSuggestedIds(): ApiResult<List<TitleId>>
+
+  /**
+   * Marks the title [id] Don't suggest again when [notSuggested], or takes the mark off. Asking for
+   * the mark the title already has changes nothing.
+   */
+  suspend fun setNotSuggested(id: TitleId, notSuggested: Boolean): ApiResult<Unit>
+
+  /**
+   * The titles with [ids], in no set order, without any the server no longer has. Titles marked
+   * Don't suggest again are included.
+   */
+  suspend fun titlesById(ids: Collection<TitleId>): ApiResult<List<Title>>
 }
 
 class ApiTitleRepository
@@ -71,6 +86,64 @@ constructor(
 
   override suspend fun trailerUrl(id: TitleId): ApiResult<String?> =
       titleLink("rpc/trailer_url", id)
+
+  override suspend fun notSuggestedIds(): ApiResult<List<TitleId>> = apiResult {
+    val ids = mutableListOf<TitleId>()
+    do {
+      val page = notSuggestedPage(offset = ids.size)
+      ids += page
+    } while (page.size == MAX_ROWS)
+    ids
+  }
+
+  override suspend fun setNotSuggested(id: TitleId, notSuggested: Boolean): ApiResult<Unit> =
+      apiResult {
+        login.callAuthorized({}) { token ->
+          val request =
+              if (notSuggested) {
+                Request.Builder()
+                    .url(baseUrl.watched().build())
+                    .post(json.body(WatchedRow(id)))
+                    .header("Prefer", "resolution=ignore-duplicates")
+              } else {
+                Request.Builder()
+                    .url(baseUrl.watched().addQueryParameter("tconst", "eq.${id.value}").build())
+                    .delete()
+              }
+          request.bearer(token).build()
+        }
+      }
+
+  /**
+   * Sent without the device's token, which would leave out the titles marked Don't suggest again.
+   */
+  override suspend fun titlesById(ids: Collection<TitleId>): ApiResult<List<Title>> = apiResult {
+    ids.chunked(MAX_ROWS).flatMap { chunk ->
+      val url =
+          baseUrl
+              .newBuilder()
+              .addPathSegment("title_full")
+              .addQueryParameter("tconst", chunk.joinToString(",", "in.(", ")") { it.value })
+              .build()
+      json.decodeFromString<List<Title>>(
+          client.call(Request.Builder().url(url).build(), Response::text),
+      )
+    }
+  }
+
+  private suspend fun notSuggestedPage(offset: Int): List<TitleId> {
+    val url =
+        baseUrl
+            .watched()
+            .addQueryParameter("select", "tconst")
+            .addQueryParameter("order", "created_at.desc,tconst")
+            .addQueryParameter("limit", MAX_ROWS.toString())
+            .addQueryParameter("offset", offset.toString())
+            .build()
+    val rows =
+        login.callAuthorized(Response::text) { Request.Builder().url(url).bearer(it).build() }
+    return json.decodeFromString<List<WatchedRow>>(rows).map { it.id }
+  }
 
   private suspend fun titleLink(rpc: String, id: TitleId): ApiResult<String?> = apiResult {
     val url = baseUrl.newBuilder().addPathSegments(rpc).build()
@@ -133,6 +206,8 @@ private class DeviceLogin(
   }
 }
 
+private fun HttpUrl.watched() = newBuilder().addPathSegment("watched")
+
 /** Posts [body] to [url] and returns the response body as text. */
 private suspend fun OkHttpClient.post(url: HttpUrl, body: RequestBody): String =
     call(Request.Builder().url(url).post(body).build(), Response::text)
@@ -149,6 +224,8 @@ private fun Response.text(): String = checkNotNull(body).string()
 
 private fun Response.total(): Int =
     requireNotNull(header("Content-Range")) { "No Content-Range" }.substringAfterLast('/').toInt()
+
+@Serializable private data class WatchedRow(@SerialName("tconst") val id: TitleId)
 
 @Serializable private data class TitleLinkRequest(@SerialName("p_tconst") val id: TitleId)
 
@@ -176,6 +253,9 @@ private inline fun <T> apiResult(block: () -> T): ApiResult<T> =
     }
 
 private const val BATCH_SIZE = 20
+
+/** The most rows the server returns for one request. */
+private const val MAX_ROWS = 200
 private const val MIN_LIMIT = 2
 private const val HTTP_UNAUTHORIZED = 401
 private const val HTTP_TOO_MANY_REQUESTS = 429
