@@ -2,10 +2,12 @@ package com.rasmuskard.whatwatch.data
 
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import java.util.UUID
 import kotlinx.serialization.Serializable
 
-/** The id this device logs in to the title server with: 32 lowercase hex characters. */
+/**
+ * The id this device logs in to the title server with: the device's Android ID for this app's
+ * signing key, 16 lowercase hex characters. It survives reinstalls and changes on a factory reset.
+ */
 @Serializable @JvmInline value class DeviceId(val value: String)
 
 /** A login token the title server gave this device, sent as a bearer token. */
@@ -17,7 +19,6 @@ value class AuthToken(val value: String) {
 
 /** The id and login token that identify this device to the title server. */
 interface DeviceCredentialsStore {
-  /** The device's id, generated on the first call and kept for as long as the app's data lives. */
   fun deviceId(): DeviceId
 
   /** The current login token, or null before the first login or after it was cleared. */
@@ -28,16 +29,10 @@ interface DeviceCredentialsStore {
 }
 
 class SharedPreferencesDeviceCredentialsStore(
+    private val deviceId: DeviceId,
     private val preferences: SharedPreferences,
 ) : DeviceCredentialsStore {
-  override fun deviceId(): DeviceId {
-    preferences.getString(DEVICE_ID_KEY, null)?.let {
-      return DeviceId(it)
-    }
-    val generated = UUID.randomUUID().toString().replace("-", "")
-    preferences.edit { putString(DEVICE_ID_KEY, generated) }
-    return DeviceId(generated)
-  }
+  override fun deviceId(): DeviceId = deviceId
 
   override fun token(): AuthToken? = preferences.getString(TOKEN_KEY, null)?.let(::AuthToken)
 
@@ -46,5 +41,4 @@ class SharedPreferencesDeviceCredentialsStore(
   }
 }
 
-private const val DEVICE_ID_KEY = "device_id"
 private const val TOKEN_KEY = "token"
