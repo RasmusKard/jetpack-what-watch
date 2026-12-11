@@ -1,6 +1,7 @@
 package com.rasmuskard.whatwatch.data
 
 import android.content.Context
+import android.provider.Settings
 import com.rasmuskard.whatwatch.BuildConfig
 import dagger.Module
 import dagger.Provides
@@ -39,10 +40,14 @@ object DataModule {
 
   @Provides
   @Singleton
-  fun deviceCredentialsStore(@ApplicationContext context: Context): DeviceCredentialsStore =
-      SharedPreferencesDeviceCredentialsStore(
-          context.getSharedPreferences("device_credentials", Context.MODE_PRIVATE),
-      )
+  fun deviceCredentialsStore(@ApplicationContext context: Context): DeviceCredentialsStore {
+    context.deleteSharedPreferences("device_credentials")
+    val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+    return SharedPreferencesDeviceCredentialsStore(
+        DeviceId(checkNotNull(androidId)),
+        context.getSharedPreferences("account", Context.MODE_PRIVATE),
+    )
+  }
 
   @Provides
   fun filterPresetStore(
