@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.screenshot.PosterScreenshotTest
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
@@ -107,9 +109,10 @@ internal class Frame(val label: String, val pixels: Bitmap, val part: Rect)
  * Renders [content] in English, then in Estonian, each from a fresh composition. Per language it
  * shoots the start, then presses Right and shoots each newly focused control until focus stops
  * moving, then runs [extra]. Every shot is checked first: no clipped text in the [exploredPart], a
- * whole focus ring on a focused control in it, and its controls in the safe area. Writes
- * `<file>.png` (whole screens), `<file>.part.png` (the part with a 16 dp margin) and `<file>.json`
- * into `build/outputs/explore/`, each sheet a row per state, English left.
+ * whole focus ring on a focused control in it, and its controls in the safe area, the focused one
+ * with its ring and scale. Writes `<file>.png` (whole screens), `<file>.part.png` (the part with a
+ * 16 dp margin) and `<file>.json` into `build/outputs/explore/`, each sheet a row per state,
+ * English left.
  */
 internal fun ComposeContentTestRule.explore(
     variant: Variant,
@@ -188,7 +191,7 @@ private fun ComposeContentTestRule.checkPart() {
   val outside =
       inPart(isFocusable())
           .fetchSemanticsNodes()
-          .filter { it.boundsInRoot.isOutsideSafeArea(density) }
+          .filter { it.drawnBounds(top).isOutsideSafeArea(density) }
           .map { it.name() }
   if (outside.isNotEmpty()) throw AssertionError("controls outside the safe area: $outside")
 }
@@ -212,6 +215,16 @@ private fun ComposeContentTestRule.partNode(): SemanticsNode {
 
 private fun ComposeContentTestRule.partBounds(): Rect =
     partNode().boundsInRoot.run { Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()) }
+
+private fun SemanticsNode.drawnBounds(top: RootForTest?): androidx.compose.ui.geometry.Rect {
+  val bounds = boundsInRoot
+  if (config.getOrNull(SemanticsProperties.Focused) != true || root !== top) return bounds
+  return with(layoutInfo.density) {
+    val x = focusReach(bounds.width.toDp()).toPx()
+    val y = focusReach(bounds.height.toDp()).toPx()
+    bounds.copy(bounds.left - x, bounds.top - y, bounds.right + x, bounds.bottom + y)
+  }
+}
 
 private fun ComposeContentTestRule.topFocusedNode(): SemanticsNode? {
   val top = topRoot()

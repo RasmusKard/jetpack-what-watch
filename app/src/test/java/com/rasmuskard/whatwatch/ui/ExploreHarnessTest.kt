@@ -28,11 +28,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
+import com.rasmuskard.whatwatch.ui.component.focusReach
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -109,6 +111,21 @@ class ExploreHarnessTest : ExploreHarness() {
 
     assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: unnamed\" in English"))
     assertTrue(error.message, "Ice pixels" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `fails a focused control whose ring reaches past the safe area`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          composeTestRule.explore(variant) { Edge(48.dp) }
+        }
+
+    assertTrue(error.message, "outside the safe area: [Edge]" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `passes a focused control whose ring ends at the safe area`() {
+    composeTestRule.explore(variant) { Edge(48.dp + focusReach(EDGE_WIDTH)) }
   }
 
   @Test
@@ -265,6 +282,21 @@ class ExploreHarnessTest : ExploreHarness() {
     )
     return shown
   }
+}
+
+private val EDGE_WIDTH = 120.dp
+
+@Composable
+private fun Edge(left: Dp) {
+  val requester = remember { FocusRequester() }
+  Box(Modifier.fillMaxSize()) {
+    AppButton(
+        "Edge",
+        {},
+        Modifier.offset(left, 200.dp).width(EDGE_WIDTH).exploredPart().focusRequester(requester),
+    )
+  }
+  LaunchedEffect(Unit) { requester.requestFocus() }
 }
 
 @Composable
