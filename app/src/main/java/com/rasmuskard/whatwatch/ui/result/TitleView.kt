@@ -110,7 +110,6 @@ internal fun TitleView(
   )
 }
 
-/** The button that takes focus first, where null is the lead button. */
 private fun firstFocus(shown: List<ResultLink>, opened: ResultLink?, hasLead: Boolean) =
     when {
       opened != null && opened in shown -> ButtonName.Link(opened)
@@ -135,7 +134,6 @@ private fun Caption(@StringRes label: Int?, plexFailed: Boolean, footer: @Compos
   }
 }
 
-/** The link last opened from a title, and whether Plex failed to open. */
 data class LinkStatus(val opened: ResultLink? = null, val plexFailed: Boolean = false)
 
 internal class LinkOpener(
