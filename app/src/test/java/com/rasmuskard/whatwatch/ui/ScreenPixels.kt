@@ -19,11 +19,14 @@ internal fun ComposeTestRule.screenPixels(): Bitmap = pixelsOf(onRoot().fetchSem
 internal fun ComposeTestRule.dialogPixels(): Bitmap =
     pixelsOf(onNode(isDialog()).fetchSemanticsNode())
 
-/** Every window as drawn now, each over the ones opened before it, at 2 px per dp. */
+/**
+ * Every window as drawn now, each over the ones opened before it, on the whole screen at 2 px per
+ * dp.
+ */
 internal fun ComposeTestRule.windowsPixels(): Bitmap {
   val views = onAllNodes(isRoot()).fetchSemanticsNodes().map { (it.root as ViewRootForTest).view }
   return runOnIdle {
-    val screen = views.first()
+    val screen = views.first().rootView
     createBitmap(screen.width, screen.height).applyCanvas {
       views.forEach { view ->
         val at = IntArray(2).also(view::getLocationOnScreen)

@@ -15,6 +15,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -24,10 +25,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.unit.dp
+import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.screenshot.PosterScreenshotTest
 import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.specimen.textLayout
@@ -51,22 +55,39 @@ internal fun Modifier.exploredPart(): Modifier = semantics { this[ExploredPart] 
 /** Text for strings that are not in strings.xml yet, in the locale the explore run is rendering. */
 @Composable
 internal fun localized(en: String, et: String): String =
-    if (LocalConfiguration.current.locales[0].language == ESTONIAN.language) et else en
+    if (stringResource(R.string.language_tag) == ESTONIAN.language) et else en
 
 internal class ExploreSteps
-internal constructor(private val rule: ComposeContentTestRule, private val language: String) {
+internal constructor(
+    private val rule: ComposeContentTestRule,
+    private val locale: Locale,
+    private val file: String,
+) {
   internal val frames = mutableListOf<Frame>()
 
   fun press(key: Key) = rule.pressRemote(key)
 
-  /** Throws [AssertionError] naming [label] and the language when a check on the part fails. */
+  /**
+   * Throws [AssertionError] naming [label], the language and the failing frame's PNG when a check
+   * on the part fails. An open dialog gets window focus first, as on a device.
+   */
   fun shot(label: String) {
+    if (rule.onAllNodes(isDialog()).fetchSemanticsNodes().isNotEmpty()) rule.focusDialogWindow()
+    val pixels = rule.windowsPixels()
     try {
       rule.checkPart()
     } catch (error: AssertionError) {
-      throw AssertionError("\"$label\" in $language: ${error.message}", error)
+      val failed =
+          ContactSheet(columns = 1)
+              .apply { add(label, pixels) }
+              .writeTo(File(OUT, "$file.failed-${locale.language}-${label.slug()}.png"))
+      val language = locale.getDisplayLanguage(Locale.ENGLISH)
+      throw AssertionError(
+          "\"$label\" in $language: ${error.message}; frame: ${failed.path}",
+          error,
+      )
     }
-    frames += Frame(label, rule.screenPixels(), rule.partBounds())
+    frames += Frame(label, pixels, rule.partBounds())
   }
 
   internal fun walkRight() {
@@ -101,7 +122,7 @@ internal fun ComposeContentTestRule.explore(
       listOf(Locale.ENGLISH, ESTONIAN).map { language ->
         locale = language
         waitForIdle()
-        ExploreSteps(this, language.getDisplayLanguage(Locale.ENGLISH)).apply {
+        ExploreSteps(this, language, variant.file).apply {
           walkRight()
           extra()
         }
@@ -112,15 +133,14 @@ internal fun ComposeContentTestRule.explore(
         "${estonian.size} (${estonian.map { it.label }}): the sheets pair them row by row"
   }
   val rows = english.zip(estonian).flatMap { it.toList() }
-  val out = File("build/outputs/explore")
   ContactSheet()
       .apply { rows.forEach { add(it.label, it.pixels) } }
-      .writeTo(File(out, "${variant.file}.png"))
+      .writeTo(File(OUT, "${variant.file}.png"))
   val strip = stripRect(rows.map { it.part }, margin = density.run { 16.dp.roundToPx() })
   ContactSheet(cellWidth = strip.width(), cellHeight = strip.height())
       .apply { rows.forEach { add(it.label, it.pixels.crop(strip)) } }
-      .writeTo(File(out, "${variant.file}.part.png"))
-  File(out, "${variant.file}.json")
+      .writeTo(File(OUT, "${variant.file}.part.png"))
+  File(OUT, "${variant.file}.json")
       .writeText(
           Json.encodeToString(
               Sidecar(
@@ -161,13 +181,15 @@ private fun ComposeContentTestRule.checkPart() {
           .filter { it.textLayout().hasVisualOverflow }
           .map { it.fetchSemanticsNode().name() }
   if (clipped.isNotEmpty()) throw AssertionError("text cut short in the explored part: $clipped")
+  val top = topRoot()
   val focused = inPart(isFocused())
-  if (focused.fetchSemanticsNodes().isNotEmpty()) assertFocusRingWhole(focused[0])
-  val controls = inPart(isFocusable())
+  val shown = focused.fetchSemanticsNodes().indexOfFirst { it.root === top }
+  if (shown >= 0) assertFocusRingWhole(focused[shown])
   val outside =
-      List(controls.fetchSemanticsNodes().size) { controls[it] }
-          .filter { it.isOutsideSafeArea() }
-          .map { it.fetchSemanticsNode().name() }
+      inPart(isFocusable())
+          .fetchSemanticsNodes()
+          .filter { it.boundsInRoot.isOutsideSafeArea(density) }
+          .map { it.name() }
   if (outside.isNotEmpty()) throw AssertionError("controls outside the safe area: $outside")
 }
 
@@ -191,8 +213,15 @@ private fun ComposeContentTestRule.partNode(): SemanticsNode {
 private fun ComposeContentTestRule.partBounds(): Rect =
     partNode().boundsInRoot.run { Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()) }
 
-private fun ComposeContentTestRule.focusedNode(): SemanticsNode? =
-    onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull()
+/** The focused node in the top window: each window keeps its own. */
+private fun ComposeContentTestRule.focusedNode(): SemanticsNode? {
+  val top = topRoot()
+  return onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull { it.root === top }
+}
+
+/** The window opened last, which takes the remote's keys. */
+private fun ComposeContentTestRule.topRoot() =
+    onAllNodes(isRoot()).fetchSemanticsNodes().last().root
 
 private fun ComposeContentTestRule.focusedId(): Int? = focusedNode()?.id
 
@@ -203,6 +232,8 @@ private fun SemanticsNode.name(): String =
             ?: config.getOrNull(SemanticsProperties.Text)?.map { it.text })
         ?.joinToString(" ")
         ?.takeIf { it.isNotBlank() } ?: "unnamed"
+
+private fun String.slug(): String = lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 
 private fun stripRect(parts: List<Rect>, margin: Int): Rect =
     Rect(parts.first()).apply {
@@ -216,6 +247,7 @@ private fun stripRect(parts: List<Rect>, margin: Int): Rect =
 private fun Bitmap.crop(rect: Rect): Bitmap =
     Bitmap.createBitmap(this, rect.left, rect.top, rect.width(), rect.height())
 
+private val OUT = File("build/outputs/explore")
 private val ExploredPart = SemanticsPropertyKey<Unit>("ExploredPart")
 private val isExploredPart = SemanticsMatcher.keyIsDefined(ExploredPart)
 private const val MAX_PRESSES = 20

@@ -1,17 +1,27 @@
 package com.rasmuskard.whatwatch.ui
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.component.AppButton
+import com.rasmuskard.whatwatch.ui.component.AppDialog
 import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -36,7 +48,7 @@ class ExploreHarnessTest : ExploreHarness() {
 
   @After
   fun deleteOutputs() {
-    listOf("png", "part.png", "json").forEach { File(out, "${variant.file}.$it").delete() }
+    out.listFiles { file -> file.name.startsWith("${variant.file}.") }?.forEach { it.delete() }
   }
 
   @Test
@@ -55,6 +67,22 @@ class ExploreHarnessTest : ExploreHarness() {
 
     assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: nothing\" in English"))
     assertTrue(error.message, "Don't suggest again" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `writes the failing frame and names it`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          composeTestRule.explore(variant) {
+            Text("Don't suggest again", Modifier.width(40.dp).exploredPart(), maxLines = 1)
+          }
+        }
+
+    val frame = File(out, "${variant.file}.failed-en-start-nothing.png")
+    assertTrue(error.message, frame.path in error.message.orEmpty())
+    val pixels = BitmapFactory.decodeFile(frame.path)
+    assertEquals(1920 + 2 * 32, pixels.width)
+    assertEquals(48 + 1080 + 2 * 32, pixels.height)
   }
 
   @Test
@@ -90,6 +118,60 @@ class ExploreHarnessTest : ExploreHarness() {
 
     assertTrue(error.message, error.message.orEmpty().startsWith("\"Start: unnamed\" in English"))
     assertTrue(error.message, "Ice pixels" in error.message.orEmpty())
+  }
+
+  @Test
+  fun `passes a row half scrolled out of its clip`() {
+    composeTestRule.explore(variant) {
+      Column(
+          Modifier.fillMaxSize()
+              .padding(horizontal = 48.dp, vertical = 27.dp)
+              .verticalScroll(rememberScrollState())
+              .padding(16.dp)
+              .exploredPart(),
+          verticalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
+        repeat(3) { AppButton("Row $it", {}, Modifier.height(200.dp)) }
+      }
+    }
+  }
+
+  @Test
+  fun `shoots a dialog`() {
+    composeTestRule.explore(variant) {
+      AppDialog(onClose = {}, title = "Dialog") { focus ->
+        Column(Modifier.exploredPart()) {
+          AppButton("Shown", {}, Modifier.focusRequester(focus))
+          Box(Modifier.size(40.dp).background(Color.Red))
+        }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+      }
+    }
+
+    val strip = BitmapFactory.decodeFile(File(out, "${variant.file}.part.png").path)
+    val pixels = IntArray(strip.width * strip.height)
+    strip.getPixels(pixels, 0, strip.width, 0, 0, strip.width, strip.height)
+    assertTrue(android.graphics.Color.RED in pixels)
+  }
+
+  @Test
+  fun `keys and shoots a dialog over a dialog`() {
+    val clicked = mutableListOf<String>()
+    composeTestRule.explore(variant, extra = { press(Key.DirectionCenter) }) {
+      AppDialog(onClose = {}, title = "Under") { focus ->
+        AppButton("Under", { clicked += "Under" }, Modifier.focusRequester(focus))
+        LaunchedEffect(Unit) { focus.requestFocus() }
+      }
+      AppDialog(onClose = {}, title = "Over") { focus ->
+        Row(Modifier.exploredPart()) {
+          AppButton("One", { clicked += "One" }, Modifier.focusRequester(focus))
+          AppButton("Two", { clicked += "Two" })
+        }
+        LaunchedEffect(Unit) { focus.requestFocus() }
+      }
+    }
+
+    assertEquals(listOf("Two", "Two"), clicked)
   }
 
   @Test

@@ -34,11 +34,12 @@ internal fun ComposeTestRule.assertNoFocusRing(element: SemanticsNodeInteraction
 }
 
 /**
- * Gives the open dialog's window input focus and takes it from every other window, as the window
- * manager does on a device. Robolectric leaves window focus where it was when the dialog opened.
+ * Gives the top open dialog's window input focus and takes it from every other window, as the
+ * window manager does on a device. Robolectric leaves window focus where it was when the dialog
+ * opened.
  */
 internal fun ComposeTestRule.focusDialogWindow() {
-  val dialog = onNode(isDialog()).fetchSemanticsNode().root
+  val dialog = onAllNodes(isDialog()).fetchSemanticsNodes().last().root
   onAllNodes(isRoot()).fetchSemanticsNodes().forEach { node ->
     val window = (node.root as ViewRootForTest).view.rootView.parent
     runOnIdle {
