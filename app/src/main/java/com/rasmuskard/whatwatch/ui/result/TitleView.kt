@@ -93,18 +93,18 @@ internal fun TitleView(
             )
           }
         }
-        RoundIconButton(
-            if (marks.watchlisted) R.drawable.ic_bookmark_added else R.drawable.ic_bookmark_add,
-            stringResource(ButtonName.Watchlist.label(marks)),
-            onClick = { actions.onToggleWatchlist(title) },
-            modifier = Modifier.naming(ButtonName.Watchlist),
-        )
-        RoundIconButton(
-            if (marks.notSuggested) R.drawable.ic_eye_off_filled else R.drawable.ic_eye_off,
-            stringResource(ButtonName.DontSuggest.label(marks)),
-            onClick = { actions.onToggleNotSuggested(title) },
-            modifier = Modifier.naming(ButtonName.DontSuggest),
-        )
+        listOf(
+                ButtonName.Watchlist to actions.onToggleWatchlist,
+                ButtonName.DontSuggest to actions.onToggleNotSuggested,
+            )
+            .forEach { (name, toggle) ->
+              RoundIconButton(
+                  name.icon(marks),
+                  stringResource(name.label(marks)),
+                  onClick = { toggle(title) },
+                  modifier = Modifier.naming(name),
+              )
+            }
       },
       history = { Caption(named?.label(marks), links.plexFailed, footer) },
   )
