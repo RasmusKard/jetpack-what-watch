@@ -58,7 +58,19 @@ class ResultButtonsExploreTest : ExploreHarness() {
 - Mark the part with `Modifier.exploredPart()`. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area, the focused one with its ring and focus scale. A failed check is a bug in the variant: fix it and render again. Text cut short on purpose, such as a plot that keeps the lines that fit, carries `Modifier.cutByDesign()` from the main sources. A focusable that covers its whole window is the window's surface, so it gets neither the ring check nor the safe-area check.
 - Variants keep their state in composition and take their text from `stringResource`. Text that is not in `strings.xml` yet comes from `localized(en, et)`.
 
-Render with `npm run -s explore -- <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not; or one line per failure, naming the variant and ending with the path of the PNG of the frame that failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part alone at full size, English left and Estonian right. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
+To see small parts alone, such as icons, tabs or chips, without the screen around them, add a test that calls `exploreComponents(title, states, variants)` with the page's title. It renders each variant alone, centred, in each state, at rest and then focused, and runs the same checks. Its sheet is a grid with a row per state, cropped to the part; the Estonian cells are left out of a variant that looks the same in both languages. Use real drawables and components, never a redrawn copy. The states can be the drawables themselves:
+
+```kotlin
+@Test
+fun icons() =
+    exploreComponents(
+        "Result buttons",
+        mapOf("Add" to R.drawable.ic_bookmark_add, "Added" to R.drawable.ic_bookmark_added),
+        Variant("Round button", "As on the result page.") { icon -> RoundIconButton(icon, "Watchlist", {}) },
+    )
+```
+
+Render with `npm run -s explore -- <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not; or one line per failure, naming the variant and ending with the path of the PNG of the frame that failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part alone at full size, English left and Estonian right; from `exploreComponents`, one state at rest and focused. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
 
 ## 4. Review and hand over
 

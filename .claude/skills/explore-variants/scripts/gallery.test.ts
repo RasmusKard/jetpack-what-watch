@@ -36,11 +36,13 @@ await test('embeds each sheet and links it from the nav, escaping the text', () 
   assert.ok(html.includes('<p>Icons &amp; a caption</p>'));
 });
 
-await test('refuses sheets of different widths, or a file that is not a PNG', () => {
-  assert.throws(
-    () => renderGallery(template, gallery, (sheet) => png(sheet === 'a.png' ? 2016 : 1008, sheet)),
-    /sheets differ in width \(a\.png is 2016 px, b\.png is 1008 px\)/,
-  );
+await test('fits the widest sheet to the page and the rest at its scale', () => {
+  const html = renderGallery(template, gallery, (sheet) => png(sheet === 'a.png' ? 2016 : 672, sheet));
+
+  assert.deepEqual([...html.matchAll(/style="--fit: ([^"]*)"/g)].map((m) => m[1]), ['100%', '33.3333%']);
+});
+
+await test('refuses a file that is not a PNG', () => {
   assert.throws(() => renderGallery(template, gallery, () => Buffer.from('not a png')), /a\.png is not a PNG/);
 });
 

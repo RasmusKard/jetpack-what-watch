@@ -52,12 +52,7 @@ internal class ContactSheet(
       val y = row * (LABEL + cellHeight + GAP) + GAP / 2f
       canvas.drawRect(0f, y - RULER / 2f, sheet.width.toFloat(), y + RULER / 2f, ruler)
     }
-    val text =
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-          color = Palette.Linen.toArgb()
-          textSize = TEXT_SIZE
-          typeface = Typeface.DEFAULT_BOLD
-        }
+    val text = labelPaint()
     shots.forEachIndexed { index, (label, shot) ->
       val left = GAP + (index % columns) * (cellWidth + GAP)
       val top = GAP + (index / columns) * (LABEL + cellHeight + GAP)
@@ -73,8 +68,18 @@ internal class ContactSheet(
     const val SHOT_WIDTH = 1920
     const val SHOT_HEIGHT = 1080
 
-    private const val GAP = 32
-    private const val LABEL = 48
+    /** How wide [label] draws over a shot, in px. */
+    fun labelWidth(label: String): Int = kotlin.math.ceil(labelPaint().measureText(label)).toInt()
+
+    private fun labelPaint() =
+        Paint(Paint.ANTI_ALIAS_FLAG).apply {
+          color = Palette.Linen.toArgb()
+          textSize = TEXT_SIZE
+          typeface = Typeface.DEFAULT_BOLD
+        }
+
+    const val GAP = 32
+    const val LABEL = 48
     private const val RULER = 4
     private const val TEXT_SIZE = 32f
   }
