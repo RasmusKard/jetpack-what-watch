@@ -26,6 +26,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.ui.component.largestLevel
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val PosterWidth = 250.dp
@@ -87,13 +88,8 @@ private fun ButtonRow(buttons: @Composable () -> Unit) {
 /** Caps the widest of [widths] at one level, as high as lets them all fit in [room]. */
 internal fun fitted(widths: List<Int>, room: Int): List<Int> {
   if (widths.sum() <= room) return widths
-  var low = 0
-  var high = widths.max()
-  while (low < high) {
-    val cap = (low + high + 1) / 2
-    if (widths.sumOf { minOf(it, cap) } <= room) low = cap else high = cap - 1
-  }
-  return widths.map { minOf(it, low) }
+  val cap = largestLevel(widths.max()) { cap -> widths.sumOf { minOf(it, cap) } <= room }
+  return widths.map { minOf(it, cap) }
 }
 
 /** "Titles you rolled" with an arrow toward each side of the history that holds a page. */
