@@ -12,31 +12,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.SemanticsPropertyKey
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.screenshot.PosterScreenshotTest
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import java.io.File
 import java.util.Locale
@@ -177,33 +167,8 @@ private fun InLocale(locale: Locale, content: @Composable () -> Unit) {
 
 private fun ComposeContentTestRule.checkPart() {
   partNode()
-  val texts =
-      inPart(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), unmerged = true)
-  val clipped =
-      List(texts.fetchSemanticsNodes().size) { texts[it] }
-          .filter { it.textLayout().hasVisualOverflow }
-          .map { it.fetchSemanticsNode().name() }
-  if (clipped.isNotEmpty()) throw AssertionError("text cut short in the explored part: $clipped")
-  val top = topRoot()
-  val focused = inPart(isFocused())
-  val shown = focused.fetchSemanticsNodes().indexOfFirst { it.root === top }
-  if (shown >= 0) assertFocusRingWhole(focused[shown])
-  val outside =
-      inPart(isFocusable())
-          .fetchSemanticsNodes()
-          .filter { it.drawnBounds(top).isOutsideSafeArea(density) }
-          .map { it.name() }
-  if (outside.isNotEmpty()) throw AssertionError("controls outside the safe area: $outside")
+  assertShotChecks(isExploredPart or hasAnyAncestor(isExploredPart), "the explored part")
 }
-
-private fun ComposeContentTestRule.inPart(
-    matcher: SemanticsMatcher,
-    unmerged: Boolean = false,
-): SemanticsNodeInteractionCollection =
-    onAllNodes(
-        matcher and (isExploredPart or hasAnyAncestor(isExploredPart)),
-        unmerged,
-    )
 
 private fun ComposeContentTestRule.partNode(): SemanticsNode {
   val marked = onAllNodes(isExploredPart, useUnmergedTree = true).fetchSemanticsNodes()
@@ -216,33 +181,12 @@ private fun ComposeContentTestRule.partNode(): SemanticsNode {
 private fun ComposeContentTestRule.partBounds(): Rect =
     partNode().boundsInRoot.run { Rect(left.toInt(), top.toInt(), right.toInt(), bottom.toInt()) }
 
-private fun SemanticsNode.drawnBounds(top: RootForTest?): androidx.compose.ui.geometry.Rect {
-  val bounds = boundsInRoot
-  if (config.getOrNull(SemanticsProperties.Focused) != true || root !== top) return bounds
-  return with(layoutInfo.density) {
-    val x = focusReach(bounds.width.toDp()).toPx()
-    val y = focusReach(bounds.height.toDp()).toPx()
-    bounds.copy(bounds.left - x, bounds.top - y, bounds.right + x, bounds.bottom + y)
-  }
-}
-
-private fun ComposeContentTestRule.topFocusedNode(): SemanticsNode? {
-  val top = topRoot()
-  return onAllNodes(isFocused()).fetchSemanticsNodes().singleOrNull { it.root === top }
-}
-
-private fun ComposeContentTestRule.topRoot() =
-    onAllNodes(isRoot()).fetchSemanticsNodes().last().root
+private fun ComposeContentTestRule.topFocusedNode(): SemanticsNode? =
+    onAllNodes(isFocused() and inTopWindow()).fetchSemanticsNodes().singleOrNull()
 
 private fun ComposeContentTestRule.topFocusedId(): Int? = topFocusedNode()?.id
 
 private fun ComposeContentTestRule.topFocusedName(): String = topFocusedNode()?.name() ?: "nothing"
-
-private fun SemanticsNode.name(): String =
-    (config.getOrNull(SemanticsProperties.ContentDescription)
-            ?: config.getOrNull(SemanticsProperties.Text)?.map { it.text })
-        ?.joinToString(" ")
-        ?.takeIf { it.isNotBlank() } ?: "unnamed"
 
 private fun String.slug(): String = lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
 

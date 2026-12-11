@@ -1,0 +1,70 @@
+package com.rasmuskard.whatwatch.ui
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.isFocusable
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import com.rasmuskard.whatwatch.ui.component.focusReach
+import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
+import com.rasmuskard.whatwatch.ui.specimen.textLayout
+
+/**
+ * Throws [AssertionError] when the nodes matching [scope], called [where] in the message, would
+ * shoot badly: text cut short or ended with an ellipsis, a focused control in the top window
+ * without its whole focus ring, or a control outside the safe area, the focused one with its ring
+ * and focus scale.
+ */
+internal fun ComposeTestRule.assertShotChecks(scope: SemanticsMatcher, where: String) {
+  val texts =
+      onAllNodes(
+          SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult) and scope,
+          useUnmergedTree = true,
+      )
+  val cut =
+      List(texts.fetchSemanticsNodes().size) { texts[it] }
+          .filter { it.textLayout().hasVisualOverflow }
+          .map { it.fetchSemanticsNode().name() }
+  if (cut.isNotEmpty()) throw AssertionError("text cut short in $where: $cut")
+  val top = topRoot()
+  val focused = onAllNodes(isFocused() and scope)
+  val shown = focused.fetchSemanticsNodes().indexOfFirst { it.root === top }
+  if (shown >= 0) assertFocusRingWhole(focused[shown])
+  val outside =
+      onAllNodes(isFocusable() and scope)
+          .fetchSemanticsNodes()
+          .filter { it.drawnBounds(top).isOutsideSafeArea(density) }
+          .map { it.name() }
+  if (outside.isNotEmpty()) throw AssertionError("controls outside the safe area: $outside")
+}
+
+/** The nodes in the window opened last, which takes the remote's keys. */
+internal fun ComposeTestRule.inTopWindow(): SemanticsMatcher {
+  val top = topRoot()
+  return SemanticsMatcher("in the top window") { it.root === top }
+}
+
+internal fun ComposeTestRule.topRoot(): RootForTest? =
+    onAllNodes(isRoot()).fetchSemanticsNodes().last().root
+
+internal fun SemanticsNode.name(): String =
+    (config.getOrNull(SemanticsProperties.ContentDescription)
+            ?: config.getOrNull(SemanticsProperties.Text)?.map { it.text })
+        ?.joinToString(" ")
+        ?.takeIf { it.isNotBlank() } ?: "unnamed"
+
+private fun SemanticsNode.drawnBounds(top: RootForTest?): Rect {
+  val bounds = boundsInRoot
+  if (config.getOrNull(SemanticsProperties.Focused) != true || root !== top) return bounds
+  return with(layoutInfo.density) {
+    val x = focusReach(bounds.width.toDp()).toPx()
+    val y = focusReach(bounds.height.toDp()).toPx()
+    bounds.copy(bounds.left - x, bounds.top - y, bounds.right + x, bounds.bottom + y)
+  }
+}

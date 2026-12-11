@@ -40,8 +40,3 @@ internal fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
       ?.invoke(results)
   return results.single()
 }
-
-internal fun SemanticsNodeInteraction.isCutByItsBox(): Boolean {
-  val layout = textLayout()
-  return layout.size.height < layout.multiParagraph.height
-}

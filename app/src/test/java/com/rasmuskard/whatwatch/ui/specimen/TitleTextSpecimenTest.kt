@@ -112,7 +112,7 @@ class TitleTextSpecimenTest {
           composeTestRule.onAllNodes(hasClickAction())[0].getUnclippedBoundsInRoot().top
       readTexts().filterIndexed { index, _ ->
         val node = texts[index]
-        node.isOutsideSafeArea() || node.isCutByItsBox()
+        node.isOutsideSafeArea() || node.textLayout().hasVisualOverflow
       } +
           listOfNotNull(
               sample.lines.last().takeIf {

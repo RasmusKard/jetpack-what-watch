@@ -63,9 +63,7 @@ class PresetNameSpecimenTest {
             .map { it.text }
             .filter { name ->
               val node = composeTestRule.onNodeWithText(name, useUnmergedTree = true)
-              node.isOutsideSafeArea() ||
-                  node.isCutByItsBox() ||
-                  node.textLayout().hasVisualOverflow
+              node.isOutsideSafeArea() || node.textLayout().hasVisualOverflow
             }
 
     assertEquals(emptyList<String>(), problems)
