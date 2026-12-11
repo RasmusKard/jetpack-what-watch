@@ -3,7 +3,9 @@ package com.rasmuskard.whatwatch.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.theme.Palette
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -46,6 +48,21 @@ class ContactSheetTest {
     assertEquals(2 * 300 + 3 * 32, png.width)
     assertEquals(48 + 100 + 2 * 32, png.height)
     assertEquals(Color.GREEN, png.getPixel(32 + 300 + 32 + 150, 32 + 48 + 50))
+  }
+
+  @Test
+  fun `rules the gaps between columns and between rows, not the outer margin`() {
+    val sheet = ContactSheet(columns = 2)
+    repeat(4) { sheet.add("Shot $it", solid(Color.RED)) }
+
+    val png = BitmapFactory.decodeFile(sheet.writeTo(File(folder.root, "ruled.png")).path)
+
+    val betweenColumns = 32 + 1920 + 16
+    val betweenRows = 32 + 48 + 1080 + 16
+    assertEquals(Palette.Dusk.toArgb(), png.getPixel(betweenColumns, 32 + 48 + 540))
+    assertEquals(Palette.Dusk.toArgb(), png.getPixel(32 + 960, betweenRows))
+    assertEquals(Palette.Aubergine.toArgb(), png.getPixel(16, 32 + 48 + 540))
+    assertEquals(Palette.Aubergine.toArgb(), png.getPixel(32 + 960, 16))
   }
 
   @Test
