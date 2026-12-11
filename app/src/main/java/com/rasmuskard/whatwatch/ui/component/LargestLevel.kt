@@ -5,7 +5,7 @@ internal fun largestLevel(high: Int, fits: (level: Int) -> Boolean): Int {
   var low = 0
   var top = high
   while (low < top) {
-    val level = (low + top + 1) / 2
+    val level = top - (top - low) / 2
     if (fits(level)) low = level else top = level - 1
   }
   return low
