@@ -10,6 +10,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.Title
+
+/** The marks the viewer has put on the title on show. */
+internal data class TitleMarks(val watchlisted: Boolean, val notSuggested: Boolean)
+
+internal fun ResultUiState.marksOf(title: Title) =
+    TitleMarks(watchlisted = title.id in watchlist, notSuggested = title.id in notSuggested)
 
 /** Which round button has focus, so [ButtonCaption] can name it. */
 internal sealed interface ButtonName {
@@ -21,12 +28,13 @@ internal sealed interface ButtonName {
 }
 
 @StringRes
-internal fun ButtonName.label(watchlisted: Boolean): Int =
+internal fun ButtonName.label(marks: TitleMarks): Int =
     when (this) {
       is ButtonName.Link -> link.label
       ButtonName.Watchlist ->
-          if (watchlisted) R.string.result_on_watchlist else R.string.result_add_to_watchlist
-      ButtonName.DontSuggest -> R.string.result_dont_suggest
+          if (marks.watchlisted) R.string.result_on_watchlist else R.string.result_add_to_watchlist
+      ButtonName.DontSuggest ->
+          if (marks.notSuggested) R.string.result_not_suggested else R.string.result_dont_suggest
     }
 
 /** One line naming the focused round button, kept the same height while it names none. */

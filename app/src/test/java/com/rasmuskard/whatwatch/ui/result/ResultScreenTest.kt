@@ -218,6 +218,20 @@ class ResultScreenTest {
   }
 
   @Test
+  fun `marks the title Don't suggest again in 4 presses and takes the mark off in 1 more`() {
+    showPlexTitle()
+
+    repeat(3) { press(Key.DirectionRight) }
+    press(Key.DirectionCenter)
+
+    composeTestRule.onNodeWithContentDescription("No longer suggested").assertIsFocused()
+    composeTestRule.onNodeWithText("No longer suggested").assertIsDisplayed()
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithContentDescription("Don't suggest again").assertIsFocused()
+    composeTestRule.onNodeWithText("Don't suggest again").assertIsDisplayed()
+  }
+
+  @Test
   fun `names no button under the row while Roll again has focus`() {
     showPlexTitle()
     press(Key.DirectionRight)

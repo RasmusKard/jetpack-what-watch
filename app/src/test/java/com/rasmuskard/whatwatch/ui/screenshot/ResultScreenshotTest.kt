@@ -61,6 +61,19 @@ class ResultScreenshotTest {
   }
 
   @Test
+  fun `title no longer suggested`() {
+    repository.respondTrailer(theGeneral.id, ApiResult.Success(TRAILER_URL))
+    showScreen(ApiResult.Success(listOf(theGeneral)))
+    composeTestRule.onRoot().performKeyInput {
+      repeat(4) { pressKey(Key.DirectionRight) }
+      pressKey(Key.DirectionCenter)
+    }
+    composeTestRule.onNodeWithContentDescription("No longer suggested").assertIsFocused()
+
+    composeTestRule.saveScreenshot("result/title-not-suggested")
+  }
+
+  @Test
   fun `poster fails`() {
     showScreen(
         ApiResult.Success(listOf(theGeneral.copy(posterUrl = FakeImageLoaderRule.FAILING_URL))),

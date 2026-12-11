@@ -36,7 +36,7 @@ fun TitleTextSpecimen(modifier: Modifier = Modifier) {
               onOpenLink = { _, _, _ -> },
               onChangeFilters = {},
               onToggleWatchlist = {},
-              onDontSuggest = {},
+              onToggleNotSuggested = {},
           ),
       modifier = modifier,
   )
