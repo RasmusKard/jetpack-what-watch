@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { escapeAttribute, escapeText } from 'entities';
@@ -9,8 +9,8 @@ const usage = `Build one HTML page from an exploration's contact sheets, for a r
 Usage: node gallery.ts SHEETS_DIR TITLE
 
 SHEETS_DIR holds one JSON sidecar per variant, written beside its sheet by the test:
-  { "sheet": "result-buttons-a.png", "strip": "result-buttons-a.part.png",
-    "name": "A. Icon dots", "about": "What it tries." }
+  { "sheet": "result-buttons-a.png", "name": "A. Icon dots", "about": "What it tries.",
+    "rows": [{ "file": "result-buttons-a/01-start-roll.png", "hash": "<sha-256 of that file>" }] }
 Writes SHEETS_DIR/index.html with every sheet embedded, so the one file can be sent on its own.
 Prints the page's path.`;
 
@@ -28,27 +28,30 @@ if (import.meta.main) {
   }
 }
 
-/** Writes `index.html` into `dir` from its sidecars and returns the page's path and each variant's strip path. */
-export function buildGallery(dir: string, title: string): { page: string; strips: string[] } {
+/** Writes `index.html` into `dir` from its sidecars and returns the page's path and the variants it shows. */
+export function buildGallery(dir: string, title: string): { page: string; variants: Variant[] } {
   const template = readFileSync(fileURLToPath(new URL('../gallery.html', import.meta.url)), 'utf8');
   const variants = readdirSync(dir)
     .filter((file) => file.endsWith('.json'))
     .sort()
     .map((file) => parseSidecar(JSON.parse(readFileSync(join(dir, file), 'utf8')), file));
   if (variants.length === 0) throw new Error(`${dir} has no variant sidecars (*.json)`);
-  for (const v of variants) {
-    if (!existsSync(join(dir, v.strip))) throw new Error(`${v.name}: strip ${v.strip} is missing from ${dir}`);
-  }
   const page = join(dir, 'index.html');
   writeFileSync(page, renderGallery(template, { title, variants }, (sheet) => readFileSync(join(dir, sheet))));
-  return { page, strips: variants.map((v) => join(dir, v.strip)) };
+  return { page, variants };
 }
 
 export interface Variant {
   sheet: string;
-  strip: string;
   name: string;
   about: string;
+  /** One file per state, the English and Estonian shot side by side, relative to the sheets folder. */
+  rows: Row[];
+}
+
+export interface Row {
+  file: string;
+  hash: string;
 }
 
 export interface Gallery {
@@ -88,11 +91,12 @@ function pngWidth(sheet: string, png: Buffer): number {
 /** Checks one variant sidecar's shape; throws naming the sidecar `file` and the first field that is wrong. */
 export function parseSidecar(json: unknown, file: string): Variant {
   const v = json as Partial<Variant>;
-  for (const key of ['sheet', 'strip', 'name', 'about'] as const) {
+  for (const key of ['sheet', 'name', 'about'] as const) {
     if (typeof v?.[key] !== 'string') throw new Error(`${file}: "${key}" must be a string`);
   }
-  for (const key of ['sheet', 'strip'] as const) {
-    if (basename(v[key]!) !== v[key]) throw new Error(`${file}: "${key}" must be a file name in the sheets folder`);
-  }
+  if (basename(v.sheet!) !== v.sheet) throw new Error(`${file}: "sheet" must be a file name in the sheets folder`);
+  const rowsValid =
+    Array.isArray(v.rows) && v.rows.every((row: Partial<Row>) => typeof row?.file === 'string' && typeof row.hash === 'string');
+  if (!rowsValid) throw new Error(`${file}: "rows" must be a list of { "file", "hash" } strings`);
   return v as Variant;
 }

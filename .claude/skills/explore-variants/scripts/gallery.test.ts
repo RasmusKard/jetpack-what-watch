@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +12,8 @@ const template = '<title>{{title}}</title><nav>{{nav}}</nav>{{variants}}';
 const gallery = {
   title: 'Buttons <A&B>',
   variants: [
-    { sheet: 'a.png', strip: 'a.part.png', name: 'A "dots"', about: 'Icons & a caption' },
-    { sheet: 'b.png', strip: 'b.part.png', name: 'B tiles', about: 'Tiles' },
+    { sheet: 'a.png', name: 'A "dots"', about: 'Icons & a caption', rows: [{ file: 'a/01-start.png', hash: '1' }] },
+    { sheet: 'b.png', name: 'B tiles', about: 'Tiles', rows: [] },
   ],
 };
 
@@ -44,43 +44,39 @@ await test('refuses sheets of different widths, or a file that is not a PNG', ()
   assert.throws(() => renderGallery(template, gallery, () => Buffer.from('not a png')), /a\.png is not a PNG/);
 });
 
-await test('rejects a sidecar with a missing field or a file outside the folder', () => {
-  const sidecar = { sheet: 'a.png', strip: 'a.part.png', name: 'A', about: '' };
+await test('rejects a sidecar with a missing field, a sheet outside the folder or a row without its hash', () => {
+  const sidecar = { sheet: 'a.png', name: 'A', about: '', rows: [{ file: 'a/01-start.png', hash: 'ab' }] };
   assert.deepEqual(parseSidecar(sidecar, 'a.json'), sidecar);
   assert.throws(() => parseSidecar({ ...sidecar, sheet: '../a.png' }, 'a.json'), /a\.json: "sheet" must be a file name/);
-  assert.throws(() => parseSidecar({ ...sidecar, strip: 'x/a.png' }, 'a.json'), /"strip" must be a file name/);
   assert.throws(() => parseSidecar({ ...sidecar, about: undefined }, 'a.json'), /a\.json: "about" must be a string/);
+  assert.throws(() => parseSidecar({ ...sidecar, rows: undefined }, 'a.json'), /a\.json: "rows" must be a list/);
+  assert.throws(() => parseSidecar({ ...sidecar, rows: [{ file: 'a/01.png' }] }, 'a.json'), /"rows" must be a list/);
 });
 
 function sheetsDir(): string {
   const dir = mkdtempSync(join(tmpdir(), 'gallery-'));
   for (const [i, v] of gallery.variants.entries()) {
     writeFileSync(join(dir, v.sheet), png(2016, 'AB'[i]));
-    writeFileSync(join(dir, v.strip), png(500, 'strip'));
     writeFileSync(join(dir, `${v.sheet.replace('.png', '')}.json`), JSON.stringify(v));
   }
   return dir;
 }
 
-await test('writes index.html beside the sheets and returns the strips', () => {
+await test('writes index.html beside the sheets and returns the variants', () => {
   const dir = sheetsDir();
 
-  const { page, strips } = buildGallery(dir, 'Buttons');
+  const { page, variants } = buildGallery(dir, 'Buttons');
 
   assert.equal(page, join(dir, 'index.html'));
-  assert.deepEqual(strips, [join(dir, 'a.part.png'), join(dir, 'b.part.png')]);
+  assert.deepEqual(variants, gallery.variants);
   const html = readFileSync(page, 'utf8');
   assert.ok(html.startsWith('<!DOCTYPE html>'));
   assert.ok(html.includes(`base64,${png(2016, 'B').toString('base64')}`));
-  assert.ok(!html.includes(png(500, 'strip').toString('base64')));
   assert.ok(!html.includes('{{'));
 });
 
-await test('refuses a folder with no sidecars or a sidecar whose strip is missing', () => {
+await test('refuses a folder with no sidecars', () => {
   assert.throws(() => buildGallery(mkdtempSync(join(tmpdir(), 'gallery-')), 'x'), /no variant sidecars/);
-  const dir = sheetsDir();
-  rmSync(join(dir, 'b.part.png'));
-  assert.throws(() => buildGallery(dir, 'x'), /B tiles: strip b\.part\.png is missing/);
 });
 
 await test('the CLI prints the page path, and its usage when the title is missing', () => {

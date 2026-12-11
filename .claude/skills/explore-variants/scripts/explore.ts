@@ -1,20 +1,22 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeXML } from 'entities';
-import { buildGallery } from './gallery.ts';
+import { buildGallery, type Variant } from './gallery.ts';
 
 const usage = `Render every variant of an exploration and build its review page.
 
 Usage: node explore.ts TEST_CLASS TITLE   (from the repo root; also: npm run explore -- TEST_CLASS TITLE)
 
 Runs TEST_CLASS (a simple class name such as ResultButtonsExploreTest) on Robolectric, then builds the page.
-Prints the page path, then each variant's strip path, one per line.
+Prints the page path, then the path of each row (one state, English beside Estonian) whose bytes changed since the
+last run that passed, one per line, then how many rows did not change.
 On failure prints one line per failing test, or the compile errors, and exits 1.`;
 
 const OUTPUT = 'app/build/outputs/explore';
 const RESULTS = 'app/build/test-results/testDebugUnitTest';
+const SHOWN = 'app/build/explore-shown.json';
 const TAIL_LINES = 20;
 
 if (import.meta.main) {
@@ -47,8 +49,24 @@ function main(testClass: string, title: string): void {
     process.exit(1);
   }
 
-  const { page, strips } = buildGallery(OUTPUT, title);
-  console.log([page, ...strips].join('\n'));
+  const { page, variants } = buildGallery(OUTPUT, title);
+  const shown = existsSync(SHOWN) ? (JSON.parse(readFileSync(SHOWN, 'utf8')) as Record<string, string>) : {};
+  console.log([page, ...rowReport(variants, shown, OUTPUT)].join('\n'));
+  writeFileSync(SHOWN, JSON.stringify(rowHashes(variants)));
+}
+
+/**
+ * The path of each row whose hash differs from its hash in `shown` or that `shown` lacks, then a line counting the rest.
+ */
+export function rowReport(variants: Variant[], shown: Record<string, string>, dir: string): string[] {
+  const rows = variants.flatMap((v) => v.rows);
+  const changed = rows.filter((row) => shown[row.file] !== row.hash).map((row) => join(dir, row.file));
+  const unchanged = rows.length - changed.length;
+  return [...changed, `${unchanged} ${unchanged === 1 ? 'row' : 'rows'} unchanged`];
+}
+
+export function rowHashes(variants: Variant[]): Record<string, string> {
+  return Object.fromEntries(variants.flatMap((v) => v.rows).map((row) => [row.file, row.hash]));
 }
 
 function resultFiles(testClass: string): string[] {

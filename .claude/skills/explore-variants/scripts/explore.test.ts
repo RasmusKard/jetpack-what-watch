@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { failedTests, failureReport } from './explore.ts';
+import { failedTests, failureReport, rowHashes, rowReport } from './explore.ts';
+import { parseSidecar } from './gallery.ts';
 
 const report = `<?xml version="1.0" encoding="UTF-8"?>
 <testsuite name="com.x.ExploreTest" tests="4" skipped="0" failures="2" errors="0">
@@ -51,4 +52,40 @@ await test('reports the last 20 lines of gradle output when it has no e: lines',
   assert.equal(lines.length, 20);
   assert.equal(lines[0], 'line 11');
   assert.equal(lines.at(-1), 'line 30');
+});
+
+const sidecars = [
+  {
+    sheet: 'a.png',
+    name: 'A',
+    about: '',
+    rows: [
+      { file: 'a/01-start-roll.png', hash: 'a1' },
+      { file: 'a/02-share-focused.png', hash: 'a2' },
+    ],
+  },
+  { sheet: 'b.png', name: 'B', about: '', rows: [{ file: 'b/01-start-roll.png', hash: 'b1' }] },
+].map((json, i) => parseSidecar(json, `${i}.json`));
+
+await test('lists every row on the first run', () => {
+  assert.deepEqual(rowReport(sidecars, {}, 'out'), [
+    'out/a/01-start-roll.png',
+    'out/a/02-share-focused.png',
+    'out/b/01-start-roll.png',
+    '0 rows unchanged',
+  ]);
+});
+
+await test('lists only rows whose bytes changed or that are new, then counts the rest', () => {
+  const shown = { 'a/01-start-roll.png': 'a1', 'a/02-share-focused.png': 'old' };
+
+  assert.deepEqual(rowReport(sidecars, shown, 'out'), [
+    'out/a/02-share-focused.png',
+    'out/b/01-start-roll.png',
+    '1 row unchanged',
+  ]);
+});
+
+await test('lists no rows when nothing changed', () => {
+  assert.deepEqual(rowReport(sidecars, rowHashes(sidecars), 'out'), ['3 rows unchanged']);
 });
