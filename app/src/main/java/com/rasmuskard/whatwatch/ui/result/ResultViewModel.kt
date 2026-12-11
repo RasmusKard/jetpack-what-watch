@@ -48,6 +48,8 @@ data class ResultUiState(
     val upcomingPosterUrl: String?,
     /** Titles added to the watchlist, kept in memory only, for now. */
     val watchlist: Set<TitleId> = emptySet(),
+    /** Titles marked Don't suggest again, kept in memory only, for now. */
+    val notSuggested: Set<TitleId> = emptySet(),
 ) {
   val lastIndex: Int
     get() = if (last == null) shown.lastIndex else shown.size
@@ -96,6 +98,13 @@ constructor(
   /** Puts [id] on the watchlist, or takes it off when it is on. */
   fun toggleWatchlist(id: TitleId) = state.update {
     it.copy(watchlist = if (id in it.watchlist) it.watchlist - id else it.watchlist + id)
+  }
+
+  /** Marks [id] Don't suggest again, or takes the mark off when it has it. */
+  fun toggleNotSuggested(id: TitleId) = state.update {
+    it.copy(
+        notSuggested = if (id in it.notSuggested) it.notSuggested - id else it.notSuggested + id,
+    )
   }
 
   /** Moves [by] pages through the history, back when negative, staying within it. */

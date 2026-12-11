@@ -151,6 +151,7 @@
     <string name="result_add_to_watchlist">Add to watchlist</string>
     <string name="result_on_watchlist">On your watchlist</string>
     <string name="result_dont_suggest">Don\'t suggest again</string>
+    <string name="result_not_suggested">No longer suggested</string>
     <string name="result_no_plex_app">No app on this TV can open Plex links.</string>
     <string name="result_no_match">No title matches these filters.</string>
     <string name="result_try_again">Try again</string>

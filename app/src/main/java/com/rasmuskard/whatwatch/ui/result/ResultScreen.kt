@@ -77,7 +77,7 @@ data class ResultActions(
     val onOpenLink: (ResultLink, url: String, Title) -> Unit,
     val onChangeFilters: () -> Unit,
     val onToggleWatchlist: (Title) -> Unit,
-    val onDontSuggest: (Title) -> Unit,
+    val onToggleNotSuggested: (Title) -> Unit,
 )
 
 enum class ResultLink(
@@ -131,7 +131,7 @@ fun ResultRoute(
               },
               onChangeFilters = onChangeFilters,
               onToggleWatchlist = { viewModel.toggleWatchlist(it.id) },
-              onDontSuggest = {},
+              onToggleNotSuggested = { viewModel.toggleNotSuggested(it.id) },
           ),
       modifier = modifier,
   )
@@ -189,7 +189,7 @@ private fun Page(
 ) {
   when (val page = state.page) {
     is ResultPage.Showing ->
-        ShownTitle(page, openedLink, page.title.id in state.watchlist, actions) {
+        ShownTitle(page, openedLink, state.marksOf(page.title), actions) {
           if (plexFailed) {
             Text(
                 stringResource(R.string.result_no_plex_app),
@@ -208,7 +208,7 @@ private fun Page(
 private fun ShownTitle(
     page: ResultPage.Showing,
     openedLink: ResultLink?,
-    watchlisted: Boolean,
+    marks: TitleMarks,
     actions: ResultActions,
     history: @Composable () -> Unit,
 ) {
@@ -250,21 +250,21 @@ private fun ShownTitle(
           }
         }
         RoundIconButton(
-            if (watchlisted) R.drawable.ic_bookmark_added else R.drawable.ic_bookmark_add,
-            stringResource(ButtonName.Watchlist.label(watchlisted)),
+            if (marks.watchlisted) R.drawable.ic_bookmark_added else R.drawable.ic_bookmark_add,
+            stringResource(ButtonName.Watchlist.label(marks)),
             onClick = { actions.onToggleWatchlist(title) },
             modifier = Modifier.naming(ButtonName.Watchlist),
         )
         RoundIconButton(
-            R.drawable.ic_eye_off,
-            stringResource(R.string.result_dont_suggest),
-            onClick = { actions.onDontSuggest(title) },
+            if (marks.notSuggested) R.drawable.ic_eye_off_filled else R.drawable.ic_eye_off,
+            stringResource(ButtonName.DontSuggest.label(marks)),
+            onClick = { actions.onToggleNotSuggested(title) },
             modifier = Modifier.naming(ButtonName.DontSuggest),
         )
       },
       history = {
         Column {
-          ButtonCaption(named?.label(watchlisted))
+          ButtonCaption(named?.label(marks))
           Spacer(Modifier.height(Spacing.xs))
           history()
         }
@@ -406,7 +406,7 @@ internal fun ResultScreenPreview() {
                 onOpenLink = { _, _, _ -> },
                 onChangeFilters = {},
                 onToggleWatchlist = {},
-                onDontSuggest = {},
+                onToggleNotSuggested = {},
             ),
     )
   }
