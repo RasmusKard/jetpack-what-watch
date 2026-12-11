@@ -84,13 +84,13 @@ class ResultScreenTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1))))
     showScreen()
 
-    composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertDoesNotExist()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
 
     repository.respondPlex(TitleId("tt1"), ApiResult.Success(null))
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertDoesNotExist()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
   }
 
@@ -105,8 +105,8 @@ class ResultScreenTest {
     press(Key.DirectionCenter)
 
     composeTestRule.onNodeWithText("Title 1").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Watch trailer").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertIsDisplayed()
   }
 
   @Test
@@ -167,7 +167,7 @@ class ResultScreenTest {
     repository.respondPlex(TitleId("tt1"), ApiResult.Success(plexUrl))
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertIsDisplayed()
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
   }
 
@@ -193,18 +193,54 @@ class ResultScreenTest {
   }
 
   @Test
+  fun `adds the title to the watchlist in 3 presses and takes it off in 1 more`() {
+    showPlexTitle()
+
+    press(Key.DirectionRight)
+    press(Key.DirectionRight)
+    press(Key.DirectionCenter)
+
+    composeTestRule.onNodeWithContentDescription("On your watchlist").assertIsFocused()
+    composeTestRule.onNodeWithText("On your watchlist").assertIsDisplayed()
+    press(Key.DirectionCenter)
+    composeTestRule.onNodeWithContentDescription("Add to watchlist").assertIsFocused()
+    composeTestRule.onNodeWithText("Add to watchlist").assertIsDisplayed()
+  }
+
+  @Test
+  fun `reaches Don't suggest again in 3 presses and names it under the buttons`() {
+    showPlexTitle()
+
+    repeat(3) { press(Key.DirectionRight) }
+
+    composeTestRule.onNodeWithContentDescription("Don't suggest again").assertIsFocused()
+    composeTestRule.onNodeWithText("Don't suggest again").assertIsDisplayed()
+  }
+
+  @Test
+  fun `names no button under the row while Roll again has focus`() {
+    showPlexTitle()
+    press(Key.DirectionRight)
+    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+
+    press(Key.DirectionLeft)
+
+    composeTestRule.onNodeWithText("Open in Plex").assertDoesNotExist()
+  }
+
+  @Test
   fun `shows Watch trailer between Roll again and Open in Plex once a trailer is found`() {
     showPlexTitle()
-    composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertDoesNotExist()
 
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerUrl))
     composeTestRule.waitForIdle()
 
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
     press(Key.DirectionRight)
-    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsFocused()
     press(Key.DirectionRight)
-    composeTestRule.onNodeWithText("Open in Plex").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertIsFocused()
   }
 
   @Test
@@ -214,8 +250,8 @@ class ResultScreenTest {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(null))
     composeTestRule.waitForIdle()
 
-    composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
-    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertIsDisplayed()
   }
 
   @Test
@@ -253,11 +289,11 @@ class ResultScreenTest {
     }
     press(Key.DirectionRight)
     press(Key.DirectionCenter)
-    composeTestRule.onNodeWithText("Watch trailer").assertDoesNotExist()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertDoesNotExist()
 
     watching = false
 
-    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsFocused()
   }
 
   @Test
@@ -337,8 +373,8 @@ class ResultScreenTest {
     press(Key.DirectionUp)
 
     composeTestRule.onNodeWithText("Title 0").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Watch trailer").assertIsDisplayed()
-    composeTestRule.onNodeWithText("Open in Plex").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Open in Plex").assertIsDisplayed()
   }
 
   @Test
@@ -403,9 +439,9 @@ class ResultScreenTest {
     composeTestRule.onNodeWithText("Roll again").assertIsFocused()
     press(Key.DirectionRight)
     press(Key.DirectionUp)
-    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsFocused()
     press(Key.DirectionDown)
-    composeTestRule.onNodeWithText("Watch trailer").assertIsFocused()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsFocused()
   }
 
   @Test
@@ -522,11 +558,11 @@ class ResultScreenTest {
 
     val buttons = composeTestRule.onAllNodes(hasClickAction())
     val misfits =
-        (0..2).map { buttons[it] }.filter { it.isOutsideSafeArea() } +
+        (0..4).map { buttons[it] }.filter { it.isOutsideSafeArea() } +
             composeTestRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter {
               it.size.width == 0
             }
-    assertEquals(3, buttons.fetchSemanticsNodes().size)
+    assertEquals(5, buttons.fetchSemanticsNodes().size)
     assertEquals(emptyList<Any>(), misfits)
   }
 
@@ -537,11 +573,13 @@ class ResultScreenTest {
         listOf("${title.name}: plot over the buttons").filter {
           plot.getUnclippedBoundsInRoot().bottom > buttonsTop
         }
-    return listOf(title.name, title.plot, "Roll again", "Watch trailer", "Open in Plex").filter {
+    return listOf(title.name, title.plot, "Roll again").filter {
       val text = composeTestRule.onNodeWithText(it, useUnmergedTree = true)
       text.isOutsideSafeArea() || text.isCutByItsBox()
     } +
-        arrows.filter { composeTestRule.onNodeWithContentDescription(it).isOutsideSafeArea() } +
+        (listOf("Watch trailer", "Open in Plex", "Add to watchlist", "Don't suggest again") +
+                arrows)
+            .filter { composeTestRule.onNodeWithContentDescription(it).isOutsideSafeArea() } +
         plotOverButtons
   }
 

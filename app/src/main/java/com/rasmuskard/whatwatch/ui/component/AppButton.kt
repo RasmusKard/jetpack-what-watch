@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui.component
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -28,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
 import androidx.tv.material3.ButtonDefaults
 import androidx.tv.material3.Icon
+import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.ui.theme.AppTextStyles
@@ -40,6 +43,8 @@ private const val DISABLED_CONTENT_ALPHA = 0.5f
 private val MainIconSize = 40.dp
 private val IconSize = 22.dp
 private val IconOnlySize = 40.dp
+private val RoundSize = 48.dp
+private val RoundIconSize = 24.dp
 private val LargePadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.sm)
 private val ContentPadding =
     PaddingValues(
@@ -90,6 +95,34 @@ fun IconOnlyButton(
 ) {
   FocusButton(onClick, ButtonKind.Outline.look(PaddingValues()), modifier.size(IconOnlySize)) {
     Icon(painterResource(icon), contentDescription, Modifier.size(IconSize))
+  }
+}
+
+/**
+ * An outline button 48 dp round, as tall as [LargeButton], that shows only [icon], named by
+ * [contentDescription]. The icon takes the button's content colour unless [tint] is given.
+ */
+@Composable
+fun RoundIconButton(
+    @DrawableRes icon: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color? = null,
+) {
+  FocusButton(
+      onClick,
+      ButtonKind.Outline.look(PaddingValues(), CircleShape),
+      modifier.size(RoundSize),
+  ) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+      Icon(
+          painterResource(icon),
+          contentDescription,
+          Modifier.size(RoundIconSize),
+          tint = tint ?: LocalContentColor.current,
+      )
+    }
   }
 }
 

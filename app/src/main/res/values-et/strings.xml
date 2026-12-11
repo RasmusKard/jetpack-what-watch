@@ -131,6 +131,9 @@
     <string name="trailer_back">Tagasi pealkirja juurde</string>
     <string name="trailer_watch_again">Vaata uuesti</string>
     <string name="result_open_in_plex">Ava Plexis</string>
+    <string name="result_add_to_watchlist">Lisa vaatamisnimekirja</string>
+    <string name="result_on_watchlist">Vaatamisnimekirjas</string>
+    <string name="result_dont_suggest">Ära soovita enam</string>
     <string name="result_no_plex_app">Selles teleris pole rakendust, mis avaks Plexi linke.</string>
     <string name="result_no_match">Neile filtritele ei vasta ükski film ega sari.</string>
     <string name="result_try_again">Proovi uuesti</string>

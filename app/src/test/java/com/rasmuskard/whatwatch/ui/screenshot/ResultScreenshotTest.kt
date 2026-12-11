@@ -1,10 +1,16 @@
 package com.rasmuskard.whatwatch.ui.screenshot
 
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
 import com.rasmuskard.whatwatch.data.ApiError
@@ -36,9 +42,22 @@ class ResultScreenshotTest {
   fun `title with trailer and Plex`() {
     repository.respondTrailer(theGeneral.id, ApiResult.Success(TRAILER_URL))
     showScreen(ApiResult.Success(listOf(theGeneral)))
-    composeTestRule.onNodeWithText("Watch trailer").assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription("Watch trailer").assertIsDisplayed()
 
     composeTestRule.saveScreenshot("result/title")
+  }
+
+  @Test
+  fun `title on the watchlist`() {
+    repository.respondTrailer(theGeneral.id, ApiResult.Success(TRAILER_URL))
+    showScreen(ApiResult.Success(listOf(theGeneral)))
+    composeTestRule.onRoot().performKeyInput {
+      repeat(3) { pressKey(Key.DirectionRight) }
+      pressKey(Key.DirectionCenter)
+    }
+    composeTestRule.onNodeWithContentDescription("On your watchlist").assertIsFocused()
+
+    composeTestRule.saveScreenshot("result/title-watchlisted")
   }
 
   @Test
