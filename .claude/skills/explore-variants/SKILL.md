@@ -19,16 +19,24 @@ Show the plan and go on unless the user asked to review it first.
 
 ## 2. Build, test-only
 
-- Work on a branch named `explore-<part>`, such as `explore-result-buttons`. The exploration is never merged.
+- Work on a branch named `explore-<part>` from `main`, such as `explore-result-buttons`, and commit the exploration there as you go. The branch is its home and is never merged, so `npm run screenshots` and branch switches need no stash. It renders with the harness its branch has: merge `main` in to pick up harness changes.
 - Write each variant as a composable in `app/src/test/java/com/rasmuskard/whatwatch/ui/explore/<Part>Variants.kt`, built from the real components (`AppButton`, `Reel`, …) where they fit. Test sources never ship.
 - Render each variant in context: inside the real screen when the part lives in one. When the screen has no slot for the part, add the smallest seam to it, a slot parameter whose default is today's content, and name that seam in the report: it is the only change outside the test sources.
-- Sample content comes from the test fixtures, such as `fakeTitle` in `data/`; images load through `FakeImageLoaderRule`.
+- Sample content comes from the test fixtures with every field filled: `demoTitles` (in `DemoVideoTest.kt`, with posters), or `fakeTitle` from `data/` with the fields it leaves empty (runtime, plot, poster) set through `copy`. An empty field hides what it does to the layout: a runtime cut short shipped once because the explored titles had no runtime. The harness loads posters through `FakeImageLoaderRule`.
 
 ## 3. Render
 
-Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one `ExplorePage` and one test that renders every variant on it. The harness (`ExploreHarness`, `ExplorePage`, `Variant`, `ExploreSteps`, `exploredPart`, `exploreTarget`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`; its doc comments give the details. In the example, `ResultBackdrop`, `IconDots`, `TextRow`, `demoState` and `watchlisted` stand for the exploration's own code: the screen around the part, two variants, and two fixtures.
+Write `<Part>ExploreTest.kt` beside the variants: a class extending `ExploreHarness`, with one `ExplorePage` and one test that renders every variant on it. The harness (`ExploreHarness`, `ExplorePage`, `Variant`, `ExploreSteps`, `exploredPart`, `exploreTarget`, `localized`) is in `ui/Explore.kt` in the unit test sources, package `com.rasmuskard.whatwatch.ui`, so the exploration in `ui.explore` imports each name it uses from there; its doc comments give the details. In the example, `ResultBackdrop`, `IconDots`, `TextRow`, `demoState` and `watchlisted` stand for the exploration's own code: the screen around the part, two variants, and two fixtures.
 
 ```kotlin
+package com.rasmuskard.whatwatch.ui.explore
+
+import androidx.compose.ui.input.key.Key
+import com.rasmuskard.whatwatch.ui.ExploreHarness
+import com.rasmuskard.whatwatch.ui.ExplorePage
+import com.rasmuskard.whatwatch.ui.Variant
+import org.junit.Test
+
 class ResultButtonsExploreTest : ExploreHarness() {
   private val page =
       ExplorePage(
@@ -55,12 +63,14 @@ class ResultButtonsExploreTest : ExploreHarness() {
 - `render` renders each variant once per state and per language, English then Estonian, each in a fresh composition inside `host`, and runs `walk` each time, given that state. `walk` defaults to `walkRight()`: shoot the start, press Right and shoot each control as it takes focus. `walkDown()` does the same down a column. A walk that needs a control the start does not reach uses `focusOn("<id>")`, which presses D-pad keys until the control marked `Modifier.exploreTarget("<id>")` has focus, wherever each language starts. A walk that only fits some states reads the state it is given.
 - Both languages must take the same shots with the same control focused in each, or the run fails naming the shots that differ. With more than one state, each shot's label starts with its state.
 - A variant's outputs are named after it: `A. Icon dots` writes `a-icon-dots.png`, `a-icon-dots/` and `a-icon-dots.json`.
-- Mark the part with `Modifier.exploredPart()`. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area, the focused one with its ring and focus scale. A failed check is a bug in the variant: fix it and render again. Text cut short on purpose, such as a plot that keeps the lines that fit, carries `Modifier.cutByDesign()` from the main sources. A focusable that covers its whole window is the window's surface, so it gets neither the ring check nor the safe-area check.
+- Mark the part with `Modifier.exploredPart()`, on one node. Every shot is checked before it is kept: no text in the part is cut short, a focused control in it shows its whole focus ring, and its controls sit in the safe area, the focused one with its ring and focus scale. A failed check is a bug in the variant: fix it and render again. Text cut short on purpose, such as a plot that keeps the lines that fit, carries `Modifier.cutByDesign()` from the main sources. A focusable that covers its whole window is the window's surface, so it gets neither the ring check nor the safe-area check.
 - Variants keep their state in composition and take their text from `stringResource`. Text that is not in `strings.xml` yet comes from `localized(en, et)`.
 
-To see small parts alone, such as icons, tabs or chips, without the screen around them, add a test that calls `exploreComponents(title, states, variants)` with the page's title. It renders each variant alone, centred, in each state, at rest and then focused, and runs the same checks. Its sheet is a grid with a row per state, cropped to the part; the Estonian cells are left out of a variant that looks the same in both languages. Use real drawables and components, never a redrawn copy. The states can be the drawables themselves:
+To see small parts alone, such as icons, tabs or chips, without the screen around them, add a test that calls `exploreComponents(title, states, variants)` with the page's title: one run builds one page. It renders each variant alone, centred, in each state, at rest and then focused, and runs the same checks. It marks the part itself, so these variants carry no `exploredPart`. Its sheet is a grid with a row per state, cropped to the part; the Estonian cells are left out of a variant that looks the same in both languages. Use real drawables and components, never a redrawn copy. The states can be the drawables themselves:
 
 ```kotlin
+// in ResultButtonsExploreTest, which also imports com.rasmuskard.whatwatch.R and
+// com.rasmuskard.whatwatch.ui.component.RoundIconButton
 @Test
 fun icons() =
     exploreComponents(
@@ -70,13 +80,13 @@ fun icons() =
     )
 ```
 
-Render with `npm run -s explore -- <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not; or one line per failure, naming the variant and ending with the path of the PNG of the frame that failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part alone at full size, English left and Estonian right; from `exploreComponents`, one state at rest and focused. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
+Render with `npm run -s explore -- <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not. When the run fails, it prints one line per failure instead: the test, the variant and what went wrong, ending with the path of the PNG of the frame when a shot failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part and a 16 dp margin at full size, English left and Estonian right; from `exploreComponents`, one state at rest and focused, then in Estonian when the variant differs there. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
 
 ## 4. Review and hand over
 
 - Review each variant by the `tv-design-rules` review steps RV3, RV4 and RV6: states, colour pairs with their ratios from that skill's `scripts/contrast.ts`, and findings per dimension.
 - Hand over the `index.html` path, one line per variant on what it tries, the review, and a recommendation with its reason.
-- Do not commit the exploration, and do not change shipped code, until the user picks. Then, on a new branch from `main`: implement the chosen variant in the real component, with its press-budget and screen tests and a screenshot test, and delete the exploration. `saveScreenshot` runs the same checks on the whole top window, so the port keeps them.
+- Do not change shipped code until the user picks. Then port on a new branch from `main`, which has none of the exploration, so the port deletes nothing: implement the chosen variant in the real component, with its press-budget and screen tests and a screenshot test, taking its code from the `explore-<part>` branch. `saveScreenshot` runs the same checks on the whole top window, so the port keeps them. The exploration stays on its branch.
 
 ## Limits
 
