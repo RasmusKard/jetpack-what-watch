@@ -10,13 +10,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
+import com.rasmuskard.whatwatch.data.SavedTitles
 import com.rasmuskard.whatwatch.data.Title
 
 /** The marks the viewer has put on the title on show. */
 internal data class TitleMarks(val watchlisted: Boolean, val notSuggested: Boolean)
 
-internal fun ResultUiState.marksOf(title: Title) =
-    TitleMarks(watchlisted = title.id in watchlist, notSuggested = title.id in notSuggested)
+internal fun SavedTitles.marksOf(title: Title) =
+    TitleMarks(
+        watchlisted = watchlist.any { it.id == title.id },
+        notSuggested = notSuggested.any { it.id == title.id },
+    )
 
 /** Which round button has focus, so [ButtonCaption] can name it. */
 internal sealed interface ButtonName {

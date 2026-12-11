@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.SavedTitles
+import com.rasmuskard.whatwatch.data.SavedTitlesStore
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleRepository
@@ -15,8 +17,10 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -38,18 +42,15 @@ sealed interface ResultPage {
 
 /**
  * The rolls that found a title, oldest first, then [last], the latest roll when it found none, the
- * [index] of the page on screen, and [upcomingPosterUrl], the poster of the title the next roll
- * shows when that title is known.
+ * [index] of the page on screen, [upcomingPosterUrl], the poster of the title the next roll shows
+ * when that title is known, and the [saved] titles that mark the one on screen.
  */
 data class ResultUiState(
     val shown: List<ResultPage.Showing>,
     val last: ResultPage.Status?,
     val index: Int,
     val upcomingPosterUrl: String?,
-    /** Titles added to the watchlist, kept in memory only, for now. */
-    val watchlist: Set<TitleId> = emptySet(),
-    /** Titles marked Don't suggest again, kept in memory only, for now. */
-    val notSuggested: Set<TitleId> = emptySet(),
+    val saved: SavedTitles = SavedTitles(),
 ) {
   val lastIndex: Int
     get() = if (last == null) shown.lastIndex else shown.size
@@ -70,12 +71,15 @@ class ResultViewModel
 constructor(
     @Assisted private val filters: Filters,
     private val repository: TitleRepository,
+    private val savedTitles: SavedTitlesStore,
 ) : ViewModel() {
   private val state =
       MutableStateFlow(
           ResultUiState(emptyList(), ResultPage.Loading, index = 0, upcomingPosterUrl = null),
       )
-  val uiState: StateFlow<ResultUiState> = state.asStateFlow()
+  val uiState: StateFlow<ResultUiState> =
+      combine(state, savedTitles.titles) { result, saved -> result.copy(saved = saved) }
+          .stateIn(viewModelScope, SharingStarted.Eagerly, state.value)
 
   private var unshown = emptyList<ResultPage.Showing>()
   private var refill: Job? = null
@@ -95,17 +99,9 @@ constructor(
     roll()
   }
 
-  /** Puts [id] on the watchlist, or takes it off when it is on. */
-  fun toggleWatchlist(id: TitleId) = state.update {
-    it.copy(watchlist = if (id in it.watchlist) it.watchlist - id else it.watchlist + id)
-  }
+  fun toggleWatchlist(title: Title) = savedTitles.toggleWatchlist(title)
 
-  /** Marks [id] Don't suggest again, or takes the mark off when it has it. */
-  fun toggleNotSuggested(id: TitleId) = state.update {
-    it.copy(
-        notSuggested = if (id in it.notSuggested) it.notSuggested - id else it.notSuggested + id,
-    )
-  }
+  fun toggleNotSuggested(title: Title) = savedTitles.toggleNotSuggested(title)
 
   /** Moves [by] pages through the history, back when negative, staying within it. */
   fun step(by: Int) = state.update {

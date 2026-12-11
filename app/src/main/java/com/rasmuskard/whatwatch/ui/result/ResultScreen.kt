@@ -103,8 +103,8 @@ fun ResultRoute(
               title =
                   TitleActions(
                       onOpenLink = links.open,
-                      onToggleWatchlist = { viewModel.toggleWatchlist(it.id) },
-                      onToggleNotSuggested = { viewModel.toggleNotSuggested(it.id) },
+                      onToggleWatchlist = viewModel::toggleWatchlist,
+                      onToggleNotSuggested = viewModel::toggleNotSuggested,
                   ),
           ),
       modifier = modifier,
@@ -163,7 +163,7 @@ private fun Page(
     is ResultPage.Showing ->
         TitleView(
             page,
-            state.marksOf(page.title),
+            state.saved.marksOf(page.title),
             links,
             actions.title,
             lead = {

@@ -17,6 +17,7 @@ import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.Filters
+import com.rasmuskard.whatwatch.data.SavedTitlesStore
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.demoTitles
 import com.rasmuskard.whatwatch.posterImage
@@ -102,7 +103,7 @@ class ResultScreenshotTest {
 
   private fun showScreen(batch: ApiResult<List<Title>>) {
     repository.respond(batch)
-    val viewModel = ResultViewModel(Filters.Default, repository)
+    val viewModel = ResultViewModel(Filters.Default, repository, SavedTitlesStore())
     composeTestRule.setContent {
       AppTheme {
         ResultRoute(
