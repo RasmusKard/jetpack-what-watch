@@ -8,7 +8,6 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
-import androidx.core.view.drawToBitmap
 import com.rasmuskard.whatwatch.ui.theme.Palette
 import kotlin.math.abs
 import org.junit.Assert.assertTrue
@@ -50,8 +49,7 @@ internal fun ComposeTestRule.focusDialogWindow() {
 
 private fun ComposeTestRule.iceBands(element: SemanticsNodeInteraction): Map<String, Int> {
   val node = element.fetchSemanticsNode()
-  val view = (node.root as ViewRootForTest).view
-  val pixels = runOnIdle { view.drawToBitmap() }
+  val pixels = pixelsOf(node)
   val bounds = node.boundsInRoot
   val x = bounds.center.x.toInt()
   val y = bounds.center.y.toInt()

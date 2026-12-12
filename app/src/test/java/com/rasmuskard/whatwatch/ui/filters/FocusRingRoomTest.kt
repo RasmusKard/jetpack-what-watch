@@ -1,9 +1,9 @@
 package com.rasmuskard.whatwatch.ui.filters
 
-import androidx.compose.ui.graphics.asAndroidBitmap
+import android.graphics.Bitmap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -15,6 +15,8 @@ import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
 import com.rasmuskard.whatwatch.ui.assertNoFocusRing
 import com.rasmuskard.whatwatch.ui.focusDialogWindow
+import com.rasmuskard.whatwatch.ui.pixelsOf
+import kotlin.math.roundToInt
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,12 +89,24 @@ class FocusRingRoomTest : FiltersScreenHarness() {
     showScreen()
     val rating = composeTestRule.onNodeWithContentDescription("Rating, 7.0 or more")
     composeTestRule.onNodeWithContentDescription("Year", substring = true).requestFocus()
-    val atRest = rating.captureToImage().asAndroidBitmap()
+    val atRest = drawnPixels(rating)
     rating.requestFocus()
 
     press(listOf(Key.DirectionCenter))
     composeTestRule.focusDialogWindow()
 
-    assertTrue(rating.captureToImage().asAndroidBitmap().sameAs(atRest))
+    assertTrue(drawnPixels(rating).sameAs(atRest))
+  }
+
+  private fun drawnPixels(element: SemanticsNodeInteraction): Bitmap {
+    val node = element.fetchSemanticsNode()
+    val bounds = node.boundsInRoot
+    return Bitmap.createBitmap(
+        composeTestRule.pixelsOf(node),
+        bounds.left.roundToInt(),
+        bounds.top.roundToInt(),
+        bounds.width.roundToInt(),
+        bounds.height.roundToInt(),
+    )
   }
 }
