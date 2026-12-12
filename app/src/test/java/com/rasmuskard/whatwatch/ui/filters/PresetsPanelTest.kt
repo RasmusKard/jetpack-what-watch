@@ -26,7 +26,7 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
-import com.rasmuskard.whatwatch.ui.component.focusReach
+import com.rasmuskard.whatwatch.ui.assertInsideSafeArea
 import com.rasmuskard.whatwatch.ui.holdRemote
 import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.textLayout
@@ -318,17 +318,9 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   private fun assertRingInsideSafeArea(text: String) {
-    val bounds =
-        composeTestRule
-            .onNodeWithText(text, substring = true)
-            .assertIsFocused()
-            .getUnclippedBoundsInRoot()
-    val reach = focusReach(bounds.right - bounds.left)
-    assertTrue(
-        "$text spans ${bounds.left}..${bounds.right} with a ${reach} ring",
-        bounds.left - reach >= 48.dp && bounds.right + reach <= 912.dp,
-    )
-    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText(text, substring = true))
+    val item = composeTestRule.onNodeWithText(text, substring = true).assertIsFocused()
+    composeTestRule.assertInsideSafeArea(item)
+    composeTestRule.assertFocusRingWhole(item)
   }
 
   private fun deleteFocusedPreset() {
