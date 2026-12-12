@@ -203,7 +203,7 @@ private fun SubtitlesPanel(state: TrailerUiState, actions: TrailerActions, panel
         actions.onSubtitles(it)
         panel.close()
       },
-      panel = panel,
+      onClose = panel::close,
   )
 }
 

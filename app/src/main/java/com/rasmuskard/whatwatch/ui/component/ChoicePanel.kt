@@ -36,20 +36,12 @@ private val PanelPadding =
     )
 private val ChoicePadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md)
 
-/**
- * The rows of a [ChoicePanel]: [all] in order under [label], each named by [name], with [chosen]
- * marked.
- */
-internal class Choices<T>(
-    val all: List<T>,
-    val chosen: T,
-    val label: String? = null,
-    val name: @Composable (T) -> String,
-)
+/** The rows of a [ChoicePanel]: [all] in order, each named by [name], with [chosen] marked. */
+internal class Choices<T>(val all: List<T>, val chosen: T, val name: @Composable (T) -> String)
 
 /**
  * A panel along the screen's end edge, titled [title] after [icon], that lists [choices] as radio
- * rows. Focus starts on the chosen row. Back closes [panel].
+ * rows. Focus starts on the chosen row. Back calls [onClose].
  */
 @Composable
 internal fun <T> ChoicePanel(
@@ -57,7 +49,7 @@ internal fun <T> ChoicePanel(
     @DrawableRes icon: Int,
     choices: Choices<T>,
     onChoose: (T) -> Unit,
-    panel: DialogLauncher,
+    onClose: () -> Unit,
 ) {
   val options =
       DialogOptions(
@@ -65,7 +57,7 @@ internal fun <T> ChoicePanel(
           columnModifier = Modifier.width(ChoiceWidth),
           placement = DialogPlacement.EndPanel,
       )
-  AppDialog(panel::close, { DialogTitle(title, icon) }, options = options) { chosenRow ->
+  AppDialog(onClose, { DialogTitle(title, icon) }, options = options) { chosenRow ->
     ChoiceRows(choices, onChoose, chosenRowModifier = Modifier.focusRequester(chosenRow))
   }
 }
@@ -81,13 +73,6 @@ internal fun <T> ChoiceRows(
       modifier.selectableGroup(),
       verticalArrangement = Arrangement.spacedBy(Spacing.sm),
   ) {
-    choices.label?.let {
-      Text(
-          it,
-          style = MaterialTheme.typography.labelMedium,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
-    }
     choices.all.forEach { choice ->
       val current = choice == choices.chosen
       Choice(
