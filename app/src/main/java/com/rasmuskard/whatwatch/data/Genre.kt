@@ -4,13 +4,9 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.rasmuskard.whatwatch.R
 import kotlinx.serialization.KSerializer
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.descriptors.PrimitiveKind
-import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
@@ -19,7 +15,6 @@ import kotlinx.serialization.encoding.Encoder
  * The API's genres, in the order the genre picker lists them. [apiName] is the name the API sends
  * and filters on, [label] is the name the app shows, and [icon] is the icon it shows beside it.
  */
-@Serializable(with = GenreSerializer::class)
 enum class Genre(val apiName: String, @StringRes val label: Int, @DrawableRes val icon: Int) {
   Action("Action", R.string.genre_action, R.drawable.ic_genre_action),
   Adventure("Adventure", R.string.genre_adventure, R.drawable.ic_genre_adventure),
@@ -54,19 +49,6 @@ enum class Genre(val apiName: String, @StringRes val label: Int, @DrawableRes va
 
     /** The genre the API calls [name], or null for a name this build does not know. */
     fun fromApiName(name: String): Genre? = byApiName[name]
-  }
-}
-
-/** Writes a genre as its [Genre.apiName], and fails on a name this build does not know. */
-internal object GenreSerializer : KSerializer<Genre> {
-  override val descriptor: SerialDescriptor =
-      PrimitiveSerialDescriptor("com.rasmuskard.whatwatch.data.Genre", PrimitiveKind.STRING)
-
-  override fun serialize(encoder: Encoder, value: Genre) = encoder.encodeString(value.apiName)
-
-  override fun deserialize(decoder: Decoder): Genre {
-    val name = decoder.decodeString()
-    return Genre.fromApiName(name) ?: throw SerializationException("Unknown genre: $name")
   }
 }
 
