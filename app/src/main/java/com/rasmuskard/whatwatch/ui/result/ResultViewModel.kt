@@ -24,8 +24,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 sealed interface ResultPage {
-  /** [plexUrl] and [trailerUrl] are null while no such link for [title] is known. */
-  data class Showing(val title: Title, val plexUrl: String?, val trailerUrl: String?) : ResultPage
+  data class Showing(val title: Title) : ResultPage
 
   sealed interface Status : ResultPage
 
@@ -114,7 +113,7 @@ constructor(
         if (excluded.size >= MAX_EXCLUDED_TITLES) return@launch finishRoll(ResultPage.SessionFull)
         when (val result = repository.randomTitles(filters, excluded)) {
           is ApiResult.Failure -> return@launch finishRoll(ResultPage.Failed(result.error))
-          is ApiResult.Success -> queue(result.value.map(::page))
+          is ApiResult.Success -> queue(result.value.map(ResultPage::Showing))
         }
       }
       val page = unshown.firstOrNull() ?: return@launch finishRoll(ResultPage.NoMatch)
@@ -135,33 +134,36 @@ constructor(
     val excluded = state.value.shownIds()
     if (excluded.size >= MAX_EXCLUDED_TITLES) return
     refill = viewModelScope.launch {
-      repository.randomTitles(filters, excluded).getOrNull()?.let { queue(it.map(::page)) }
+      repository.randomTitles(filters, excluded).getOrNull()?.let {
+        queue(it.map(ResultPage::Showing))
+      }
     }
   }
 
   private fun queue(pages: List<ResultPage.Showing>) {
     unshown = pages
     state.update { it.copy(upcomingPosterUrl = pages.firstOrNull()?.title?.posterUrl) }
-    pages.firstOrNull()?.let(::lookUpLinks)
+    pages.firstOrNull()?.title?.let(::lookUpLinks)
   }
 
-  private fun lookUpLinks(page: ResultPage.Showing) {
-    val id = page.title.id
-    if (page.plexUrl == null) {
-      viewModelScope.launch { lookUp(id, repository::plexUrl) { copy(plexUrl = it) } }
+  private fun lookUpLinks(title: Title) {
+    if (title.plexUrl == null) {
+      viewModelScope.launch { lookUp(title.id, repository::plexUrl) { copy(plexUrl = it) } }
     }
-    if (page.trailerUrl == null) {
-      viewModelScope.launch { lookUp(id, repository::trailerUrl) { copy(trailerUrl = it) } }
+    if (title.trailerUrl == null) {
+      viewModelScope.launch { lookUp(title.id, repository::trailerUrl) { copy(trailerUrl = it) } }
     }
   }
 
   private suspend fun lookUp(
       id: TitleId,
       find: suspend (TitleId) -> ApiResult<String?>,
-      apply: ResultPage.Showing.(url: String) -> ResultPage.Showing,
+      apply: Title.(url: String) -> Title,
   ) {
     val found = find(id).getOrNull() ?: return
-    fun List<ResultPage.Showing>.withLink() = map { if (it.title.id == id) it.apply(found) else it }
+    fun List<ResultPage.Showing>.withLink() = map {
+      if (it.title.id == id) ResultPage.Showing(it.title.apply(found)) else it
+    }
     unshown = unshown.withLink()
     state.update { it.copy(shown = it.shown.withLink()) }
   }
@@ -173,7 +175,5 @@ constructor(
 }
 
 private fun ResultUiState.shownIds() = shown.mapTo(HashSet()) { it.title.id }
-
-private fun page(title: Title) = ResultPage.Showing(title, title.plexUrl, title.trailerUrl)
 
 private const val MAX_EXCLUDED_TITLES = 1000

@@ -33,7 +33,7 @@ class ResultViewModelTest {
     repository.respond(ApiResult.Success(listOf(fakeTitle(1, plexUrl = plexA), fakeTitle(2))))
 
     assertEquals(
-        ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerUrl = null),
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA)),
         viewModel.uiState.value.page,
     )
     assertEquals(listOf(BatchRequest(filters, emptySet())), repository.batchRequests)
@@ -124,7 +124,7 @@ class ResultViewModelTest {
     val viewModel = ResultViewModel(filters, repository, testMarks(repository))
 
     assertEquals(
-        ResultPage.Showing(fakeTitle(1), plexUrl = null, trailerUrl = null),
+        ResultPage.Showing(fakeTitle(1)),
         viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1"), TitleId("tt2")), repository.plexRequests)
@@ -132,7 +132,7 @@ class ResultViewModelTest {
     repository.respondPlex(TitleId("tt1"), ApiResult.Success(plexA))
 
     assertEquals(
-        ResultPage.Showing(fakeTitle(1), plexA, trailerUrl = null),
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA)),
         viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1"), TitleId("tt2")), repository.plexRequests)
@@ -147,7 +147,10 @@ class ResultViewModelTest {
 
     viewModel.rollAgain()
 
-    assertEquals(ResultPage.Showing(fakeTitle(2), plexA, trailerA), viewModel.uiState.value.page)
+    assertEquals(
+        ResultPage.Showing(fakeTitle(2, plexUrl = plexA, trailerUrl = trailerA)),
+        viewModel.uiState.value.page,
+    )
     assertEquals(listOf(TitleId("tt1"), TitleId("tt2"), TitleId("tt3")), repository.plexRequests)
   }
 
@@ -166,7 +169,7 @@ class ResultViewModelTest {
       if (index > 0) viewModel.rollAgain()
       repository.respondPlex(TitleId("tt$index"), answer)
       assertEquals(
-          ResultPage.Showing(fakeTitle(index), plexUrl = null, trailerUrl = null),
+          ResultPage.Showing(fakeTitle(index)),
           viewModel.uiState.value.page,
       )
     }
@@ -182,12 +185,12 @@ class ResultViewModelTest {
     repository.respondPlex(TitleId("tt1"), ApiResult.Success(late))
 
     assertEquals(
-        ResultPage.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
+        ResultPage.Showing(fakeTitle(2, plexUrl = plexA)),
         viewModel.uiState.value.page,
     )
     viewModel.step(-1)
     assertEquals(
-        ResultPage.Showing(fakeTitle(1), late, trailerUrl = null),
+        ResultPage.Showing(fakeTitle(1, plexUrl = late)),
         viewModel.uiState.value.page,
     )
   }
@@ -199,7 +202,7 @@ class ResultViewModelTest {
 
     val viewModel = ResultViewModel(filters, repository, testMarks(repository))
 
-    assertEquals(ResultPage.Showing(title, plexUrl = null, trailerA), viewModel.uiState.value.page)
+    assertEquals(ResultPage.Showing(title), viewModel.uiState.value.page)
     assertEquals(emptyList<TitleId>(), repository.trailerRequests)
   }
 
@@ -212,7 +215,7 @@ class ResultViewModelTest {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
 
     assertEquals(
-        ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA, trailerUrl = trailerA)),
         viewModel.uiState.value.page,
     )
   }
@@ -227,7 +230,7 @@ class ResultViewModelTest {
       if (index > 0) viewModel.rollAgain()
       repository.respondTrailer(TitleId("tt$index"), answer)
       assertEquals(
-          ResultPage.Showing(fakeTitle(index, plexUrl = plexA), plexA, trailerUrl = null),
+          ResultPage.Showing(fakeTitle(index, plexUrl = plexA)),
           viewModel.uiState.value.page,
       )
     }
@@ -240,12 +243,18 @@ class ResultViewModelTest {
 
     repository.respondPlex(TitleId("tt1"), ApiResult.Success(plexA))
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
-    assertEquals(ResultPage.Showing(fakeTitle(1), plexA, trailerA), viewModel.uiState.value.page)
+    assertEquals(
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA, trailerUrl = trailerA)),
+        viewModel.uiState.value.page,
+    )
 
     viewModel.rollAgain()
     repository.respondTrailer(TitleId("tt2"), ApiResult.Success(trailerA))
     repository.respondPlex(TitleId("tt2"), ApiResult.Success(plexA))
-    assertEquals(ResultPage.Showing(fakeTitle(2), plexA, trailerA), viewModel.uiState.value.page)
+    assertEquals(
+        ResultPage.Showing(fakeTitle(2, plexUrl = plexA, trailerUrl = trailerA)),
+        viewModel.uiState.value.page,
+    )
   }
 
   @Test
@@ -259,13 +268,13 @@ class ResultViewModelTest {
     repository.respondTrailer(TitleId("tt1"), ApiResult.Success(trailerA))
 
     assertEquals(
-        ResultPage.Showing(fakeTitle(2, plexUrl = plexA), plexA, trailerUrl = null),
+        ResultPage.Showing(fakeTitle(2, plexUrl = plexA)),
         viewModel.uiState.value.page,
     )
     assertEquals(listOf(TitleId("tt1"), TitleId("tt2")), repository.trailerRequests)
     viewModel.step(-1)
     assertEquals(
-        ResultPage.Showing(fakeTitle(1, plexUrl = plexA), plexA, trailerA),
+        ResultPage.Showing(fakeTitle(1, plexUrl = plexA, trailerUrl = trailerA)),
         viewModel.uiState.value.page,
     )
   }

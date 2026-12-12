@@ -1,5 +1,6 @@
 package com.rasmuskard.whatwatch.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -10,7 +11,6 @@ import androidx.core.os.LocaleListCompat
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.ChoiceRows
 import com.rasmuskard.whatwatch.ui.component.Choices
-import com.rasmuskard.whatwatch.ui.filters.AppLanguage
 
 /** Choosing another language recreates the activity. */
 @Composable
@@ -33,3 +33,8 @@ internal fun LanguageChoices() {
 }
 
 private val LanguageWidth = 400.dp
+
+private enum class AppLanguage(val tag: String, @StringRes val ownName: Int) {
+  English("en", R.string.language_english),
+  Estonian("et", R.string.language_estonian),
+}

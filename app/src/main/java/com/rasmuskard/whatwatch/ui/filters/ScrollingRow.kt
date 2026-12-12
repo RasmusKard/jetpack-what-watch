@@ -1,7 +1,6 @@
 package com.rasmuskard.whatwatch.ui.filters
 
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +22,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
+import com.rasmuskard.whatwatch.ui.component.FocusedInView
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
 private val ScreenEdgeBleed = ContentInset + Spacing.safeAreaHorizontal
@@ -75,18 +75,6 @@ internal fun ScrollingRow(
 
 private fun FocusDirection.isSideways() =
     this == FocusDirection.Left || this == FocusDirection.Right
-
-internal class FocusedInView(private val room: Float) : BringIntoViewSpec {
-  override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-    val start = offset - room
-    val end = offset + size + room
-    return when {
-      start < 0 || end - start > containerSize -> start
-      end > containerSize -> end - containerSize
-      else -> 0f
-    }
-  }
-}
 
 private fun Modifier.bleed(horizontal: Dp, vertical: Dp) = layout { measurable, constraints ->
   val x = horizontal.roundToPx()

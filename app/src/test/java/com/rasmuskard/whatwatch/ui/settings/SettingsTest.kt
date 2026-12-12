@@ -305,7 +305,10 @@ class SettingsTest : FiltersScreenHarness() {
                     )
                   }
                   entry<Route.Settings> {
-                    SettingsRoute(onOpenTitle = { backStack.add(it) }, viewModel = settings)
+                    SettingsRoute(
+                        onOpenTitle = { backStack.add(Route.SavedTitle(it)) },
+                        viewModel = settings,
+                    )
                   }
                   entry<Route.SavedTitle> {
                     SavedTitleRoute(it.title, onWatchTrailer = {}, viewModel = savedTitle)

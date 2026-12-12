@@ -52,25 +52,21 @@ constructor(
       MutableStateFlow(FiltersUiState(filters = restored, presets = presetStore.presets()))
   val uiState: StateFlow<FiltersUiState> = state.asStateFlow()
   private var unsaved: Filters? = null
+  private val filterChanges = state.map { it.filters }.distinctUntilChanged()
 
   init {
     viewModelScope.launch {
       updater.state.collect { update -> state.update { it.copy(update = update) } }
     }
     viewModelScope.launch {
-      state
-          .map { it.filters }
-          .distinctUntilChanged()
-          .collectLatest { filters ->
-            delay(FILTERS_DEBOUNCE_MILLIS)
-            val count = titles.matchCount(filters).getOrNull()
-            state.update { if (it.filters == filters) it.copy(matchCount = count) else it }
-          }
+      filterChanges.collectLatest { filters ->
+        delay(FILTERS_DEBOUNCE_MILLIS)
+        val count = titles.matchCount(filters).getOrNull()
+        state.update { if (it.filters == filters) it.copy(matchCount = count) else it }
+      }
     }
     viewModelScope.launch {
-      state
-          .map { it.filters }
-          .distinctUntilChanged()
+      filterChanges
           .dropWhile { it == restored }
           .collectLatest { filters ->
             unsaved = filters

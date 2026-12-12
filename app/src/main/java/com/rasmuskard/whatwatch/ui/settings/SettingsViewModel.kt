@@ -7,10 +7,10 @@ import com.rasmuskard.whatwatch.data.MarksRepository
 import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.TitleRepository
+import com.rasmuskard.whatwatch.ui.WhileUiSubscribed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -37,7 +37,7 @@ constructor(
                   )
             }
           }
-          .stateIn(viewModelScope, SharingStarted.Eagerly, SavedLists.Loading)
+          .stateIn(viewModelScope, WhileUiSubscribed, SavedLists.Loading)
 
   init {
     viewModelScope.launch { details.value = loadDetails() }

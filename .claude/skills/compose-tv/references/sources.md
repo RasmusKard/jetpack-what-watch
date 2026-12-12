@@ -64,6 +64,9 @@ Google's skills are at https://github.com/android/skills, commit 7f7b217, Apache
 | S1 | https://developer.android.com/topic/architecture/ui-layer | Expose the UI state in an observable data holder like StateFlow. |
 | S1 | repo:e9f50b0:app/src/main/java/com/example/tv/ui/home/HomeViewModel.kt | sealed interface HomeUiState { |
 | S1 | repo:e9f50b0:app/src/main/java/com/example/tv/ui/home/HomeViewModel.kt | .stateIn(viewModelScope, WhileUiSubscribed, HomeUiState.Loading) |
+| S1 | https://developer.android.com/topic/architecture/ui-layer/state-production | For more complex state management or when integrating with other architectural components, use the MutableStateFlow API. |
+| S1 | https://developer.android.com/topic/architecture/ui-layer/state-production | For sources of state change that produce multiple values over time in streams, aggregating the outputs of all the sources into a cohesive whole is a straightforward approach to state production. |
+| S1 | https://developer.android.com/topic/architecture/ui-layer/state-production | When possible, initialize the state production pipeline lazily to conserve system resources. |
 | S2 | https://developer.android.com/develop/ui/compose/state-hoisting | You should inject the ViewModel instance in your screen-level composables |
 | S2 | https://developer.android.com/develop/ui/compose/state-hoisting | You shouldn't pass ViewModel instances down to other composables. |
 | S2 | https://developer.android.com/topic/architecture/ui-layer | it's best to handle lifecycle concerns with the appropriate coroutine scope and the collectAsStateWithLifecycle API |

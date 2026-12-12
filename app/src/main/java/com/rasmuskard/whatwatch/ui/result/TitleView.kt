@@ -46,7 +46,7 @@ data class TitleActions(
 )
 
 /**
- * The poster and details of [page] above its buttons: [lead], then a button per link, then the
+ * The poster and details of [title] above its buttons: [lead], then a button per link, then the
  * watchlist and Don't suggest again toggles. Focus starts on the button of the link [links] last
  * opened when it shows one, otherwise on [lead], or on the first button when there is no [lead].
  * Under the buttons a caption names the focused one, above [footer], which a note that Plex did not
@@ -54,22 +54,21 @@ data class TitleActions(
  */
 @Composable
 internal fun TitleView(
-    page: ResultPage.Showing,
+    title: Title,
     marks: TitleMarks,
     links: LinkStatus,
     actions: TitleActions,
     lead: (@Composable (Modifier) -> Unit)? = null,
     footer: @Composable () -> Unit = {},
 ) {
-  val title = page.title
   var named by remember { mutableStateOf<ButtonName?>(null) }
   TitlePage(
       title,
       buttons = {
         val shownLinks =
             listOfNotNull(
-                page.trailerUrl?.let { ResultLink.Trailer to it },
-                page.plexUrl?.let { ResultLink.Plex to it },
+                title.trailerUrl?.let { ResultLink.Trailer to it },
+                title.plexUrl?.let { ResultLink.Plex to it },
             )
         val focused = firstFocus(shownLinks.map { it.first }, links.opened, hasLead = lead != null)
         val focusRequester = remember { FocusRequester() }
@@ -95,16 +94,16 @@ internal fun TitleView(
                 ButtonName.DontSuggest to actions.onToggleNotSuggested,
             )
             .forEach { (name, toggle) ->
-              val look = name.look(marks)
+              val face = name.face(marks)
               RoundIconButton(
-                  look.icon,
-                  stringResource(look.label),
+                  face.icon,
+                  stringResource(face.label),
                   onClick = { toggle(title) },
                   modifier = Modifier.naming(name),
               )
             }
       },
-      history = { Caption(named?.look(marks)?.label, links.plexFailed, footer) },
+      history = { Caption(named?.face(marks)?.label, links.plexFailed, footer) },
   )
 }
 

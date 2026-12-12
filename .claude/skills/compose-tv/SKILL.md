@@ -22,7 +22,7 @@ Read this file in full. `references/examples.md` has a compiled example for the 
 
 ## State and structure
 
-- **S1.** Each view model exposes one `StateFlow` of a sealed UI state type, built with `stateIn(viewModelScope, WhileUiSubscribed, <loading state>)`. The sealed type has one case per state the screen shows.
+- **S1.** Each view model exposes one `StateFlow` of a sealed or data UI state type. State that user actions or one-off calls change lives in a private `MutableStateFlow`, exposed with `asStateFlow()`. State built from other flows comes from `combine` and `stateIn(viewModelScope, WhileUiSubscribed, <loading state>)`. A sealed type has one case per state the screen shows.
 - **S2.** `<Name>Screen.kt` holds `<Name>Route` and `<Name>Screen`. `<Name>Route` takes the callbacks, `modifier` and `viewModel: <Name>ViewModel = hiltViewModel()`, collects the state with `collectAsStateWithLifecycle()` and calls `<Name>Screen`. `<Name>Screen` takes the state, the callbacks and `modifier`. Only the Route sees the view model. The file may also hold private composables and an `internal` `@Preview`.
 - **S4.** User-visible text comes from `res/values/strings.xml` through `stringResource`.
 

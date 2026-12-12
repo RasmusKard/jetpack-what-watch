@@ -4,6 +4,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -51,6 +52,18 @@ internal fun focusReach(extent: Dp): Dp =
 
 /** [focusReach] across a one-line control, such as a button, chip or filter value, up to 64 dp. */
 internal val ControlFocusReach = focusReach(64.dp)
+
+internal class FocusedInView(private val room: Float) : BringIntoViewSpec {
+  override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+    val start = offset - room
+    val end = offset + size + room
+    return when {
+      start < 0 || end - start > containerSize -> start
+      end > containerSize -> end - containerSize
+      else -> 0f
+    }
+  }
+}
 
 internal data class RestLook(val container: Color, val content: Color, val outline: Color)
 

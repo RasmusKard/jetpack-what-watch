@@ -51,16 +51,15 @@ import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.Title
-import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.advice
 import com.rasmuskard.whatwatch.ui.component.ButtonLook
 import com.rasmuskard.whatwatch.ui.component.ControlFocusReach
 import com.rasmuskard.whatwatch.ui.component.DialogTitle
 import com.rasmuskard.whatwatch.ui.component.FocusButton
+import com.rasmuskard.whatwatch.ui.component.FocusedInView
 import com.rasmuskard.whatwatch.ui.component.RestLook
 import com.rasmuskard.whatwatch.ui.component.TitleText
 import com.rasmuskard.whatwatch.ui.component.focusReach
-import com.rasmuskard.whatwatch.ui.filters.FocusedInView
 import com.rasmuskard.whatwatch.ui.problem
 import com.rasmuskard.whatwatch.ui.theme.ButtonShape
 import com.rasmuskard.whatwatch.ui.theme.ScreenFrame
@@ -106,7 +105,7 @@ enum class SettingsTab(
 
 @Composable
 fun SettingsRoute(
-    onOpenTitle: (Route.SavedTitle) -> Unit,
+    onOpenTitle: (Title) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -117,7 +116,7 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     lists: SavedLists,
-    onOpenTitle: (Route.SavedTitle) -> Unit,
+    onOpenTitle: (Title) -> Unit,
     modifier: Modifier = Modifier,
 ) {
   val state = rememberSettingsState(lists)
@@ -127,7 +126,7 @@ fun SettingsScreen(
       else ->
           TitleRows(state) {
             state.opened = it.id.value
-            onOpenTitle(Route.SavedTitle(it))
+            onOpenTitle(it)
           }
     }
   }
