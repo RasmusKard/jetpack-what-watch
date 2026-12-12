@@ -54,9 +54,9 @@ import com.rasmuskard.whatwatch.data.fakeRelease
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
 import com.rasmuskard.whatwatch.ui.focusDialogWindow
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.screenPixels
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.update.AvailableUpdate

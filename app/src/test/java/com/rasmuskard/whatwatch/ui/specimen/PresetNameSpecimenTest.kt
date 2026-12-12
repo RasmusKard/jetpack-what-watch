@@ -20,6 +20,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.ProvideTextStyle
 import com.rasmuskard.whatwatch.ui.component.PresetName
+import com.rasmuskard.whatwatch.ui.isCutShort
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
+import com.rasmuskard.whatwatch.ui.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

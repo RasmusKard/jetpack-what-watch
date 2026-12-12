@@ -13,8 +13,6 @@ import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.rasmuskard.whatwatch.ui.component.focusReach
-import com.rasmuskard.whatwatch.ui.specimen.isCutShort
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 
 /**
  * Throws [AssertionError] when the nodes matching [scope], called [where] in the message, would
@@ -53,7 +51,7 @@ internal fun ComposeTestRule.inTopWindow(): SemanticsMatcher {
   return SemanticsMatcher("in the top window") { it.root === top }
 }
 
-internal fun ComposeTestRule.topRoot(): RootForTest? =
+private fun ComposeTestRule.topRoot(): RootForTest? =
     onAllNodes(isRoot()).fetchSemanticsNodes().last().root
 
 internal fun SemanticsNode.name(): String =

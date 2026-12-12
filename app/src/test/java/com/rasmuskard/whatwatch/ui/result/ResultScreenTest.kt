@@ -34,9 +34,9 @@ import com.rasmuskard.whatwatch.data.Title
 import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.data.testMarks
+import com.rasmuskard.whatwatch.ui.isCutShort
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.pressRemote
-import com.rasmuskard.whatwatch.ui.specimen.isCutShort
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.trailer.Trailer
 import org.junit.Assert.assertEquals

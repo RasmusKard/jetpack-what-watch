@@ -29,7 +29,7 @@ import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
 import com.rasmuskard.whatwatch.ui.component.focusReach
 import com.rasmuskard.whatwatch.ui.holdRemote
 import com.rasmuskard.whatwatch.ui.screenPixels
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
