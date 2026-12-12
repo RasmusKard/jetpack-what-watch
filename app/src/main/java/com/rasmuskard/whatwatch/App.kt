@@ -52,7 +52,7 @@ fun App(modifier: Modifier = Modifier) {
                     )
                   }
                   entry<Route.Settings> {
-                    SettingsRoute(onOpenTitle = { backStack.add(it) })
+                    SettingsRoute(onOpenTitle = { backStack.add(Route.SavedTitle(it)) })
                   }
                   entry<Route.SavedTitle> {
                     SavedTitleRoute(
