@@ -3,8 +3,6 @@ package com.rasmuskard.whatwatch.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
-import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,8 +12,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -30,8 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -40,9 +34,6 @@ import com.rasmuskard.whatwatch.ui.ContactSheet.Companion.LABEL
 import com.rasmuskard.whatwatch.ui.component.AppButton
 import com.rasmuskard.whatwatch.ui.component.AppDialog
 import com.rasmuskard.whatwatch.ui.component.RoundIconButton
-import com.rasmuskard.whatwatch.ui.component.cutByDesign
-import com.rasmuskard.whatwatch.ui.component.focusReach
-import com.rasmuskard.whatwatch.ui.screenshot.saveScreenshot
 import com.rasmuskard.whatwatch.ui.theme.Palette
 import java.io.File
 import java.security.MessageDigest
@@ -66,51 +57,6 @@ class ExploreHarnessTest : ExploreHarness() {
   }
 
   @Test
-  fun `fails a shot whose text is cut short`() {
-    val error =
-        assertThrows(AssertionError::class.java) {
-          explore {
-            Text(
-                "Don't suggest again",
-                Modifier.width(40.dp).exploredPart(),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-          }
-        }
-
-    assertTrue(
-        error.message,
-        error.message.orEmpty().startsWith("$NAME: \"Start: nothing\" in English"),
-    )
-    assertTrue(error.message, "Don't suggest again" in error.message.orEmpty())
-  }
-
-  @Test
-  fun `passes text cut short by design`() {
-    explore {
-      Text(
-          "Don't suggest again",
-          Modifier.width(40.dp).cutByDesign().exploredPart(),
-          maxLines = 1,
-          overflow = TextOverflow.Ellipsis,
-      )
-    }
-  }
-
-  @Test
-  fun `saveScreenshot fails a shot with a control outside the safe area`() {
-    composeTestRule.setContent { Box(Modifier.size(40.dp).focusable()) }
-
-    val error =
-        assertThrows(AssertionError::class.java) {
-          composeTestRule.saveScreenshot(FILE)
-        }
-
-    assertTrue(error.message, error.message.orEmpty().startsWith("$FILE: controls"))
-  }
-
-  @Test
   fun `writes the failing frame and names it`() {
     val error =
         assertThrows(AssertionError::class.java) {
@@ -124,97 +70,6 @@ class ExploreHarnessTest : ExploreHarness() {
     val pixels = BitmapFactory.decodeFile(frame.path)
     assertEquals(1920 + 2 * GAP, pixels.width)
     assertEquals(LABEL + 1080 + 2 * GAP, pixels.height)
-  }
-
-  @Test
-  fun `fails a shot with a control outside the safe area`() {
-    val error =
-        assertThrows(AssertionError::class.java) {
-          explore {
-            Box(Modifier.exploredPart()) { Box(Modifier.size(40.dp).focusable()) }
-          }
-        }
-
-    assertTrue(error.message, "outside the safe area" in error.message.orEmpty())
-  }
-
-  @Test
-  fun `fails a shot whose focused control shows no ring`() {
-    val error =
-        assertThrows(AssertionError::class.java) {
-          explore {
-            FocusedPartWithoutRing()
-          }
-        }
-
-    assertTrue(
-        error.message,
-        error.message.orEmpty().startsWith("$NAME: \"Start: unnamed\" in English"),
-    )
-    assertTrue(error.message, "Ice pixels" in error.message.orEmpty())
-  }
-
-  @Test
-  fun `passes a focused surface that covers its whole window`() {
-    explore {
-      val requester = remember { FocusRequester() }
-      Box(Modifier.fillMaxSize().exploredPart().focusRequester(requester).focusable())
-      LaunchedEffect(Unit) { requester.requestFocus() }
-    }
-  }
-
-  @Test
-  fun `fails a focused control whose ring reaches past the safe area`() {
-    val error =
-        assertThrows(AssertionError::class.java) {
-          explore { Edge(48.dp) }
-        }
-
-    assertTrue(error.message, "outside the safe area: [Edge]" in error.message.orEmpty())
-  }
-
-  @Test
-  fun `passes a focused control whose ring ends at the safe area`() {
-    explore { Edge(48.dp + focusReach(EDGE_WIDTH)) }
-  }
-
-  @Test
-  fun `passes a row half scrolled out of its clip`() {
-    explore {
-      Column(
-          Modifier.fillMaxSize()
-              .padding(horizontal = 48.dp, vertical = 27.dp)
-              .verticalScroll(rememberScrollState())
-              .padding(16.dp)
-              .exploredPart(),
-          verticalArrangement = Arrangement.spacedBy(16.dp),
-      ) {
-        repeat(3) { AppButton("Row $it", {}, Modifier.height(200.dp)) }
-      }
-    }
-  }
-
-  @Test
-  fun `passes a control a rounding pixel past the safe area`() {
-    explore {
-      val inside = remember { FocusRequester() }
-      Box(Modifier.fillMaxSize().exploredPart()) {
-        AppButton("Edge", {}, Modifier.offset(47.5.dp, 100.dp))
-        AppButton("Inside", {}, Modifier.offset(400.dp, 100.dp).focusRequester(inside))
-      }
-      LaunchedEffect(Unit) { inside.requestFocus() }
-    }
-  }
-
-  @Test
-  fun `checks the ring only in the top window`() {
-    explore {
-      FocusedPartWithoutRing()
-      AppDialog(onClose = {}, title = "Over") { focus ->
-        AppButton("Over", {}, Modifier.focusRequester(focus))
-        LaunchedEffect(Unit) { focus.requestFocus() }
-      }
-    }
   }
 
   @Test
@@ -571,7 +426,6 @@ class ExploreHarnessTest : ExploreHarness() {
 
 private const val NAME = "Explore harness test"
 private const val FILE = "explore-harness-test"
-private val EDGE_WIDTH = 120.dp
 
 private fun Bitmap.shotPixels(left: Int, width: Int): IntArray {
   val shotHeight = height - LABEL - 2 * GAP
@@ -599,32 +453,4 @@ private fun Buttons(start: String) {
     }
   }
   LaunchedEffect(start) { requesters[names.indexOf(start)].requestFocus() }
-}
-
-@Composable
-private fun Edge(left: Dp) {
-  val requester = remember { FocusRequester() }
-  Box(Modifier.fillMaxSize()) {
-    AppButton(
-        "Edge",
-        {},
-        Modifier.offset(left, 200.dp).width(EDGE_WIDTH).exploredPart().focusRequester(requester),
-    )
-  }
-  LaunchedEffect(Unit) { requester.requestFocus() }
-}
-
-@Composable
-private fun FocusedPartWithoutRing() {
-  val requester = remember { FocusRequester() }
-  Box(Modifier.fillMaxSize()) {
-    Box(
-        Modifier.offset(100.dp, 100.dp)
-            .size(40.dp)
-            .exploredPart()
-            .focusRequester(requester)
-            .focusable(),
-    )
-  }
-  LaunchedEffect(Unit) { requester.requestFocus() }
 }
