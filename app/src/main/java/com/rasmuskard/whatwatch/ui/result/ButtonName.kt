@@ -29,22 +29,22 @@ internal sealed interface ButtonName {
   data object DontSuggest : ButtonName
 }
 
-internal data class ButtonLook(@StringRes val label: Int, @DrawableRes val icon: Int)
+internal data class ButtonFace(@StringRes val label: Int, @DrawableRes val icon: Int)
 
-internal fun ButtonName.look(marks: TitleMarks): ButtonLook =
+internal fun ButtonName.face(marks: TitleMarks): ButtonFace =
     when (this) {
-      is ButtonName.Link -> ButtonLook(link.label, link.icon)
+      is ButtonName.Link -> ButtonFace(link.label, link.icon)
       ButtonName.Watchlist ->
           if (marks.watchlisted) {
-            ButtonLook(R.string.result_on_watchlist, R.drawable.ic_bookmark_added)
+            ButtonFace(R.string.result_on_watchlist, R.drawable.ic_bookmark_added)
           } else {
-            ButtonLook(R.string.result_add_to_watchlist, R.drawable.ic_bookmark_add)
+            ButtonFace(R.string.result_add_to_watchlist, R.drawable.ic_bookmark_add)
           }
       ButtonName.DontSuggest ->
           if (marks.notSuggested) {
-            ButtonLook(R.string.result_not_suggested, R.drawable.ic_eye_off_filled)
+            ButtonFace(R.string.result_not_suggested, R.drawable.ic_eye_off_filled)
           } else {
-            ButtonLook(R.string.result_dont_suggest, R.drawable.ic_eye_off)
+            ButtonFace(R.string.result_dont_suggest, R.drawable.ic_eye_off)
           }
     }
 
