@@ -27,7 +27,7 @@ After a UI change, re-record the demo at the top of the [README](README.md) with
 
 ## Run the checks
 
-CI runs the same. The scripts need Node.js, at the version in [`.node-version`](.node-version).
+CI runs the same.
 
 ```bash
 ./gradlew spotlessCheck detekt lint test assembleRelease

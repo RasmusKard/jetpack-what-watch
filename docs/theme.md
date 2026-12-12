@@ -28,7 +28,7 @@ The tests in `AppThemeTest` check each rule and name the styles that break one.
 | `labelMedium` | Text inside a chip or a filter value. |
 | `labelSmall` | A badge or a count, such as "+3" on a genre summary. The smallest text in the app. |
 
-Four more styles in `AppTextStyles` cover what has no slot above:
+Three more styles in `AppTextStyles` cover what has no slot above:
 
 | Style | Use it for |
 |---|---|
