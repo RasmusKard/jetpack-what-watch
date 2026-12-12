@@ -27,11 +27,10 @@ import org.robolectric.annotation.GraphicsMode
 class FocusRingRoomTest : FiltersScreenHarness() {
   @Test
   fun `shows the whole ring on the first and last saved preset`() {
-    listOf(Genre.Drama, Genre.Horror).forEach {
-      viewModel.update(Filters.Default.withGenre(it, GenreChoice.Included))
-      viewModel.savePreset()
-    }
-    viewModel.update(Filters.Default)
+    savePresets(
+        Filters.Default.withGenre(Genre.Drama, GenreChoice.Included),
+        Filters.Default.withGenre(Genre.Horror, GenreChoice.Included),
+    )
     showScreen()
 
     press(listOf(Key.DirectionDown))

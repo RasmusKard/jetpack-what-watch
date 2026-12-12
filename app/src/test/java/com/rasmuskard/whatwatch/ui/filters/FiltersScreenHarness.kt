@@ -5,6 +5,8 @@ import android.os.Looper
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTestConfig
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -35,16 +37,27 @@ abstract class FiltersScreenHarness {
   protected val viewModel = FiltersViewModel(store, titles, lastFilters, testAppUpdater())
   protected val rolled = mutableListOf<Filters>()
 
-  protected fun showScreen() {
+  protected fun showScreen(fontScale: Float = 1f) {
     composeTestRule.setContent {
-      AppTheme {
-        FiltersRoute(
-            onRoll = { rolled += it },
-            onOpenSettings = {},
-            viewModel = viewModel,
-        )
+      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
+        AppTheme {
+          FiltersRoute(
+              onRoll = { rolled += it },
+              onOpenSettings = {},
+              viewModel = viewModel,
+          )
+        }
       }
     }
+  }
+
+  /** Saves each of [presets] as a preset, then sets the filters back to [Filters.Default]. */
+  protected fun savePresets(vararg presets: Filters) {
+    presets.forEach {
+      viewModel.update(it)
+      viewModel.savePreset()
+    }
+    viewModel.update(Filters.Default)
   }
 
   protected fun press(keys: List<Key>) = keys.forEach { composeTestRule.pressRemote(it) }
