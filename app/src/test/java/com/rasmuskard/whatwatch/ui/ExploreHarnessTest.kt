@@ -3,6 +3,7 @@ package com.rasmuskard.whatwatch.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,18 @@ class ExploreHarnessTest : ExploreHarness() {
   @After
   fun deleteOutputs() {
     out.listFiles { file -> file.name.startsWith(FILE) }?.forEach { it.deleteRecursively() }
+  }
+
+  @Test
+  fun `fails a shot with a control outside the safe area`() {
+    val error =
+        assertThrows(AssertionError::class.java) {
+          explore {
+            Box(Modifier.exploredPart()) { Box(Modifier.size(40.dp).focusable()) }
+          }
+        }
+
+    assertTrue(error.message, "outside the safe area" in error.message.orEmpty())
   }
 
   @Test
