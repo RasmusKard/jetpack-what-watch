@@ -10,7 +10,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rasmuskard.whatwatch.data.Mark
 import com.rasmuskard.whatwatch.data.Title
-import com.rasmuskard.whatwatch.ui.result.ResultPage
 import com.rasmuskard.whatwatch.ui.result.TitleActions
 import com.rasmuskard.whatwatch.ui.result.TitleMarks
 import com.rasmuskard.whatwatch.ui.result.TitleView
@@ -49,7 +48,7 @@ internal fun SavedTitleScreen(
       modifier.onPreviewKeyEvent { it.key == Key.DirectionUp || it.key == Key.DirectionDown },
   ) {
     TitleView(
-        ResultPage.Showing(title, title.plexUrl, title.trailerUrl),
+        title,
         marks,
         links.status,
         TitleActions(

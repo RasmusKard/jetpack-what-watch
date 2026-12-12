@@ -89,7 +89,7 @@ fun ResultRoute(
   val links =
       rememberLinkOpener(
           state.index,
-          (state.page as? ResultPage.Showing)?.trailerUrl,
+          (state.page as? ResultPage.Showing)?.title?.trailerUrl,
           onWatchTrailer,
       )
   ResultScreen(
@@ -163,7 +163,7 @@ private fun Page(
   when (val page = state.page) {
     is ResultPage.Showing ->
         TitleView(
-            page,
+            page.title,
             state.marks.titleMarks(page.title.id),
             links,
             actions.title,
@@ -296,9 +296,8 @@ internal fun ResultScreenPreview() {
                                 "befriends a fellow prisoner over two decades.",
                         posterUrl = null,
                         plexUrl = null,
+                        trailerUrl = "https://www.youtube.com/watch?v=example",
                     ),
-                    plexUrl = null,
-                    trailerUrl = "https://www.youtube.com/watch?v=example",
                 ),
             ),
             last = null,

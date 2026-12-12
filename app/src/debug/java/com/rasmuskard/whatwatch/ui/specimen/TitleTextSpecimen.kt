@@ -23,7 +23,7 @@ private const val SAMPLE_URL = "https://example.com"
 @Composable
 fun TitleTextSpecimen(modifier: Modifier = Modifier) {
   val pages = remember {
-    TitleSample.entries.map { ResultPage.Showing(it.title, SAMPLE_URL, SAMPLE_URL) }
+    TitleSample.entries.map { ResultPage.Showing(it.title) }
   }
   var index by remember { mutableIntStateOf(0) }
   ResultScreen(
@@ -68,7 +68,8 @@ private enum class TitleSample(val title: Title) {
                   "from drowning. With the help of \"flashbacks\" from an obscure South " +
                   "American feature, Tom learns what really became of his father.",
           posterUrl = null,
-          plexUrl = null,
+          plexUrl = SAMPLE_URL,
+          trailerUrl = SAMPLE_URL,
       ),
   ),
   Usual(
@@ -85,7 +86,8 @@ private enum class TitleSample(val title: Title) {
               "A banker sentenced to life for a murder he says he did not commit befriends a " +
                   "fellow prisoner over two decades.",
           posterUrl = null,
-          plexUrl = null,
+          plexUrl = SAMPLE_URL,
+          trailerUrl = SAMPLE_URL,
       ),
   ),
   Long(
@@ -103,7 +105,8 @@ private enum class TitleSample(val title: Title) {
                   "the President, his advisers and a British officer try to call the bombers " +
                   "back before the world ends.",
           posterUrl = null,
-          plexUrl = null,
+          plexUrl = SAMPLE_URL,
+          trailerUrl = SAMPLE_URL,
       ),
   ),
   MissingFields(
@@ -118,7 +121,8 @@ private enum class TitleSample(val title: Title) {
           genres = emptyList(),
           plot = null,
           posterUrl = null,
-          plexUrl = null,
+          plexUrl = SAMPLE_URL,
+          trailerUrl = SAMPLE_URL,
       ),
   ),
 }
