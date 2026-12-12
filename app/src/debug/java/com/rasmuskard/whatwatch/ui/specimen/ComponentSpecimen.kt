@@ -50,11 +50,11 @@ private fun ButtonSamples() {
   val focusRequester = remember { FocusRequester() }
   LaunchedEffect(Unit) { focusRequester.requestFocus() }
   var lastPressed by remember { mutableStateOf<String?>(null) }
-  val roll = stringResource(R.string.specimen_roll)
+  val roll = stringResource(R.string.filters_roll)
   val reset = stringResource(R.string.specimen_reset)
-  val openInPlex = stringResource(R.string.specimen_open_in_plex)
-  val rollAgain = stringResource(R.string.specimen_roll_again)
-  val delete = stringResource(R.string.specimen_delete_preset)
+  val openInPlex = stringResource(R.string.result_open_in_plex)
+  val rollAgain = stringResource(R.string.result_roll_again)
+  val delete = stringResource(R.string.preset_delete)
   Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       MainActionButton(

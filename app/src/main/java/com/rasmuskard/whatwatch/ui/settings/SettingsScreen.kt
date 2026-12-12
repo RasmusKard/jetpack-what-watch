@@ -167,7 +167,7 @@ internal fun SettingsLayout(
       animateDpAsState(if (railFocused) RailWidth else IconRailWidth, label = "rail-width")
   ScreenFrame(modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-      DialogTitle(stringResource(R.string.settings), R.drawable.ic_settings)
+      DialogTitle(stringResource(R.string.settings), icon = R.drawable.ic_settings)
       Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(Spacing.xl)) {
         rail(
             Modifier.width(railWidth).onFocusChanged { railFocused = it.hasFocus },

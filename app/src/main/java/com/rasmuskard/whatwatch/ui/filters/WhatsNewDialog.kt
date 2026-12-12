@@ -225,5 +225,11 @@ private fun InstallButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-  AppButton(stringResource(text), R.drawable.ic_download, onClick, modifier, ButtonKind.Main)
+  AppButton(
+      stringResource(text),
+      onClick,
+      modifier,
+      kind = ButtonKind.Main,
+      icon = R.drawable.ic_download,
+  )
 }

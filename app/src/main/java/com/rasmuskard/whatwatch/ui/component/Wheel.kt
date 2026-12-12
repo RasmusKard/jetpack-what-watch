@@ -71,10 +71,9 @@ internal fun WheelWindow(
 ) {
   AppDialog(
       onClose = onClose,
-      title = title,
+      header = { DialogTitle(title, icon = icon.drawable, tint = icon.hue) },
       options =
           DialogOptions(
-              titleIcon = icon,
               contentSpacing = Spacing.sm,
               padding =
                   PaddingValues(

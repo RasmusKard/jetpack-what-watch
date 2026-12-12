@@ -2,11 +2,7 @@
     <string name="specimen_size_sp" translatable="false">%1$s sp</string>
     <string name="specimen_token_dp" translatable="false">%1$s %2$s dp</string>
     <string name="specimen_button" translatable="false">Button</string>
-    <string name="specimen_roll" translatable="false">Roll</string>
     <string name="specimen_reset" translatable="false">Reset</string>
-    <string name="specimen_open_in_plex" translatable="false">Open in Plex</string>
-    <string name="specimen_roll_again" translatable="false">Roll again</string>
-    <string name="specimen_delete_preset" translatable="false">Delete preset</string>
     <string name="specimen_last_pressed" translatable="false">Last pressed: %1$s</string>
     <string name="specimen_genre_chip" translatable="false">Genre chip</string>
     <string name="specimen_poster_loaded" translatable="false">Loaded</string>
@@ -15,6 +11,4 @@
     <string name="specimen_poster_description" translatable="false">Sample poster, %1$s</string>
     <string name="specimen_button_above" translatable="false">Button above</string>
     <string name="specimen_button_below" translatable="false">Button below</string>
-    <string name="specimen_rating" translatable="false">Rating</string>
-    <string name="specimen_year" translatable="false">Year</string>
 </resources>

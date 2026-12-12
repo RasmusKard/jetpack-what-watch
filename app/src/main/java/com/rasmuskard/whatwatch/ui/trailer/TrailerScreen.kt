@@ -31,7 +31,9 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
@@ -40,11 +42,11 @@ import androidx.core.view.doOnLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withStarted
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Text
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.rasmuskard.whatwatch.R
-import com.rasmuskard.whatwatch.ui.StatusMessage
 import com.rasmuskard.whatwatch.ui.component.ChoicePanel
 import com.rasmuskard.whatwatch.ui.component.Choices
 import com.rasmuskard.whatwatch.ui.component.DialogLauncher
@@ -83,7 +85,12 @@ fun TrailerRoute(
   val handOff = { if (context.openUrl(trailer.url)) onDone() else noYoutubeApp = true }
   when {
     noYoutubeApp ->
-        ScreenFrame(modifier) { StatusMessage(stringResource(R.string.result_no_youtube_app)) }
+        ScreenFrame(modifier) {
+          Text(
+              stringResource(R.string.result_no_youtube_app),
+              Modifier.align(Alignment.Center).semantics { liveRegion = LiveRegionMode.Polite },
+          )
+        }
     videoId == null || warmPlayer.isUnplayable(videoId) -> LaunchedEffect(Unit) { handOff() }
     else -> TrailerPlayer(trailer, videoId, warmPlayer, onError = handOff, onDone, modifier)
   }
@@ -196,7 +203,7 @@ private fun SubtitlesPanel(state: TrailerUiState, actions: TrailerActions, panel
         actions.onSubtitles(it)
         panel.close()
       },
-      panel = panel,
+      onClose = panel::close,
   )
 }
 

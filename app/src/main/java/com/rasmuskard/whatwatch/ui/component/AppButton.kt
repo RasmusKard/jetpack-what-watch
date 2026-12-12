@@ -59,8 +59,9 @@ enum class ButtonKind {
 }
 
 /**
- * A disabled button cannot take focus, so the remote skips it. [text] keeps to one line and ends in
- * an ellipsis when the button is given less than its width.
+ * A button that shows [text], after [icon] when there is one. A disabled button cannot take focus,
+ * so the remote skips it. [text] keeps to one line and ends in an ellipsis when the button is given
+ * less than its width.
  */
 @Composable
 fun AppButton(
@@ -69,20 +70,9 @@ fun AppButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     kind: ButtonKind = ButtonKind.Outline,
+    @DrawableRes icon: Int? = null,
 ) {
-  FocusButton(onClick.takeIf { enabled }, kind.look(), modifier, content = label(text, icon = null))
-}
-
-/** An [AppButton] with [icon] before [text]. */
-@Composable
-fun AppButton(
-    text: String,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    kind: ButtonKind = ButtonKind.Outline,
-) {
-  FocusButton(onClick, kind.look(), modifier, content = label(text, icon))
+  FocusButton(onClick.takeIf { enabled }, kind.look(), modifier, content = label(text, icon))
 }
 
 /** An outline [AppButton] 40 dp square that shows only [icon], named by [contentDescription]. */

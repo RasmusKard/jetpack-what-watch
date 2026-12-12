@@ -47,8 +47,6 @@ class DialogOptions(
     val contentSpacing: Dp = Spacing.md,
     val padding: PaddingValues = PaddingValues(Spacing.lg),
     val columnModifier: Modifier = Modifier,
-    /** Draws the filter's icon, in its colour, before the title. */
-    val titleIcon: FilterIcon? = null,
     val placement: DialogPlacement = DialogPlacement.SafeArea,
 )
 
@@ -89,21 +87,14 @@ fun AppDialog(
     options: DialogOptions = DialogOptions(),
     content: @Composable ColumnScope.(initialFocus: FocusRequester) -> Unit,
 ) {
-  AppDialog(onClose, { DialogTitle(title, options.titleIcon) }, modifier, options, content)
+  AppDialog(onClose, { DialogTitle(title) }, modifier, options, content)
 }
 
-/** A dialog's [title], after [icon] in the filter's colour when there is one. */
-@Composable
-internal fun DialogTitle(title: String, icon: FilterIcon?, modifier: Modifier = Modifier) {
-  DialogTitle(title, icon?.drawable, modifier, icon?.hue ?: LocalContentColor.current)
-}
-
-/** A dialog's [title], after [icon] in [tint] when there is one. */
 @Composable
 internal fun DialogTitle(
     title: String,
-    @DrawableRes icon: Int?,
     modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
     tint: Color = LocalContentColor.current,
 ) {
   Row(
