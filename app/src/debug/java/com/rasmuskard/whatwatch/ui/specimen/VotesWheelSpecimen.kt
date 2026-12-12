@@ -16,10 +16,9 @@ import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.VotesWheel
 import com.rasmuskard.whatwatch.ui.component.WheelWindow
 import com.rasmuskard.whatwatch.ui.component.rememberDialogLauncher
+import com.rasmuskard.whatwatch.ui.filters.VotesSteps
 
 private const val INITIAL_VOTES = 5_000
-private const val MAX_VOTES = 200_000
-private const val VOTES_STEP = 5_000
 
 @Composable
 fun VotesWheelSpecimen(modifier: Modifier = Modifier) {
@@ -39,7 +38,7 @@ fun VotesWheelSpecimen(modifier: Modifier = Modifier) {
       VotesWheel(
           votes,
           onVotesChange = { votes = it },
-          0..MAX_VOTES step VOTES_STEP,
+          VotesSteps,
           onClose = dialog::close,
           Modifier.focusRequester(focus),
       )

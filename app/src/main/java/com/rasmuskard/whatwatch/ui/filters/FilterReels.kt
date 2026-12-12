@@ -49,8 +49,8 @@ private const val MAX_VOTES = 200_000
 private const val VOTES_STEP = 5_000
 private const val WIDEST_WHOLE_VOTES = 5
 
-private val VotesSteps = 0..MAX_VOTES step VOTES_STEP
-private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
+internal val VotesSteps = 0..MAX_VOTES step VOTES_STEP
+internal val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
 
 private val HalfWidth = 76.dp
 

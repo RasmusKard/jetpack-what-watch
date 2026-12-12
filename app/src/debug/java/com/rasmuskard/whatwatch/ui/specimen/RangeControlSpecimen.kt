@@ -17,10 +17,9 @@ import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
 import com.rasmuskard.whatwatch.ui.component.RangeFilter
-import com.rasmuskard.whatwatch.ui.component.ratingText
+import com.rasmuskard.whatwatch.ui.filters.RatingAxis
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 
-private val RatingAxis = RangeAxis(values = 0..100, valueText = ::ratingText)
 private val YearAxis =
     RangeAxis(
         values = 1894..2026,
@@ -38,13 +37,13 @@ fun RangeControlSpecimen(modifier: Modifier = Modifier) {
   SpecimenFrame(modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
       RangeControl(
-          RangeFilter(stringResource(R.string.specimen_rating), FilterIcon.Rating, RatingAxis),
+          RangeFilter(stringResource(R.string.filters_rating), FilterIcon.Rating, RatingAxis),
           range = rating,
           onRangeChange = { rating = it },
           modifier = Modifier.focusRequester(ratingFocus),
       )
       RangeControl(
-          RangeFilter(stringResource(R.string.specimen_year), FilterIcon.Year, YearAxis),
+          RangeFilter(stringResource(R.string.filters_year), FilterIcon.Year, YearAxis),
           range = years,
           onRangeChange = { years = it },
       )
