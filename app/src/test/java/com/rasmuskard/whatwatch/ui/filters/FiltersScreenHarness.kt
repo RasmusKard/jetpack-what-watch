@@ -11,10 +11,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import com.rasmuskard.whatwatch.data.ApiResult
+import com.rasmuskard.whatwatch.data.DataModule
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
+import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
+import com.rasmuskard.whatwatch.data.clearedPreferences
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.update.testAppUpdater
@@ -26,7 +28,8 @@ abstract class FiltersScreenHarness {
   @get:Rule
   val composeTestRule = createComposeRule(ComposeUiTestConfig(inputMode = InputMode.Keyboard))
 
-  protected val store = InMemoryFilterPresetStore()
+  protected val store =
+      FilterPresetStore(clearedPreferences("filter_presets_vm"), DataModule.json())
   protected val lastFilters = InMemoryLastFiltersStore()
   protected val titles = FakeTitleRepository()
   protected val viewModel = FiltersViewModel(store, titles, lastFilters, testAppUpdater())

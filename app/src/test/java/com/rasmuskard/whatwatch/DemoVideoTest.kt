@@ -14,18 +14,17 @@ import com.rasmuskard.whatwatch.data.Bounds
 import com.rasmuskard.whatwatch.data.DataModule
 import com.rasmuskard.whatwatch.data.FakeReleaseRepository
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
-import com.rasmuskard.whatwatch.data.FilterPreset
 import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
-import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.LastFiltersStore
 import com.rasmuskard.whatwatch.data.MarksRepository
 import com.rasmuskard.whatwatch.data.ReleaseRepository
 import com.rasmuskard.whatwatch.data.TitleKinds
 import com.rasmuskard.whatwatch.data.TitleRepository
+import com.rasmuskard.whatwatch.data.clearedPreferences
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.ui.pressRemote
@@ -69,7 +68,10 @@ class DemoVideoTest {
 
   @BindValue
   @JvmField
-  val presets: FilterPresetStore = InMemoryFilterPresetStore(listOf(FilterPreset(1, savedFilters)))
+  val presets: FilterPresetStore =
+      FilterPresetStore(clearedPreferences("filter_presets_demo"), DataModule.json()).apply {
+        add(savedFilters)
+      }
 
   @BindValue @JvmField val lastFilters: LastFiltersStore = InMemoryLastFiltersStore()
 
