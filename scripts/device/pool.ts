@@ -23,7 +23,6 @@ export type Slot = { index: number; port: number; serial: string };
 export type Lease = { token: string; holder: string; expires: number };
 export type Claim = { slot: Slot; lease: Lease };
 type ChildExit = [code: number | null, signal: NodeJS.Signals | null];
-type EarlyExit = { exit: number };
 
 export const SLOTS: Slot[] = Array.from({ length: SIZE }, (_, index) => {
   const port = BASE_PORT + 2 * index;
@@ -49,8 +48,18 @@ export async function main(
   for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.on(name, () => interruption.abort(128 + constants.signals[name]));
   }
-  const args = parse(argv);
-  if ('exit' in args) return args.exit;
+  let args;
+  try {
+    args = parse(argv);
+  } catch (error) {
+    if (error instanceof HelpRequested) {
+      console.log(HELP);
+      return 0;
+    }
+    if (!(error instanceof UsageError)) throw error;
+    console.error(`pool.ts: ${error.message}\nRun pool.ts --help for usage.`);
+    return 2;
+  }
   try {
     return await execute(await open(), args);
   } catch (error) {
@@ -65,7 +74,7 @@ async function execute(pool: Pool, args: Command): Promise<number> {
   switch (args.name) {
     case 'acquire': {
       const { slot, lease } = await pool.acquire(args.ttl, args.wait, args.holder);
-      console.log(jsonLine({ serial: slot.serial, token: lease.token, expires: lease.expires }));
+      console.log(JSON.stringify({ serial: slot.serial, token: lease.token, expires: lease.expires }));
       return 0;
     }
     case 'renew': {
@@ -74,7 +83,7 @@ async function execute(pool: Pool, args: Command): Promise<number> {
         console.error('Lease lost: no live lease has that token');
         return LEASE_LOST;
       }
-      console.log(jsonLine({ expires: lease.expires }));
+      console.log(JSON.stringify({ expires: lease.expires }));
       return 0;
     }
     case 'release':
@@ -92,11 +101,6 @@ async function execute(pool: Pool, args: Command): Promise<number> {
   }
 }
 
-const jsonLine = (fields: Record<string, string | number>) =>
-  `{${Object.entries(fields)
-    .map(([key, value]) => `${JSON.stringify(key)}: ${JSON.stringify(value)}`)
-    .join(', ')}}`;
-
 type Command =
   | { name: 'acquire'; ttl: number; wait: number; holder: string }
   | { name: 'renew'; token: string; ttl: number }
@@ -105,12 +109,7 @@ type Command =
   | { name: 'status' }
   | { name: 'stop' };
 
-type Name = Command['name'];
-type Option = 'ttl' | 'wait' | 'holder';
-
-const USAGE = 'usage: pool.ts [-h] command ...';
-
-const HELP = `${USAGE}
+const HELP = `usage: pool.ts <command> [options]
 
 Lend tv-api36 emulators to one holder at a time.
 
@@ -121,146 +120,92 @@ running after release, so the next holder starts at once. Leases are kept in
 the git common directory, so every worktree of this repository shares them.
 
 Exit status: 0 on success, 3 when a lease is lost (it expired and may belong to
-someone else now), 1 on any other failure. run exits with its command's status.
+someone else now), 2 on bad arguments, 1 on any other failure. run exits with
+its command's status.
 
-positional arguments:
-  command
-    acquire   lease an emulator and print {"serial", "token", "expires"} as
-              one JSON line
-    renew     extend a lease from now
-    release   hand a lease back; the emulator keeps running
-    run       lease an emulator, run a command with ANDROID_SERIAL set to it
-              while renewing the lease every ttl/3 seconds, then release it
-    status    show each emulator, whether adb lists it, and who holds it
-    stop      stop every running emulator that nobody holds
+commands:
+  acquire [--ttl TTL] [--wait WAIT] [--holder HOLDER]
+      lease an emulator and print {"serial", "token", "expires"} as one JSON line
+  renew [--ttl TTL] TOKEN
+      extend a lease to ttl seconds from now and print {"expires"} as one JSON line
+  release TOKEN
+      hand a lease back; the emulator keeps running
+  run [--ttl TTL] [--wait WAIT] [--holder HOLDER] -- COMMAND...
+      lease an emulator, run COMMAND with ANDROID_SERIAL set to it while
+      renewing the lease every ttl/3 seconds, then release it
+  status
+      show each emulator, whether adb lists it, and who holds it
+  stop
+      stop every running emulator that nobody holds
 
 options:
-  -h, --help  show this help message and exit`;
-
-const LEASE_OPTIONS = `options:
-  -h, --help       show this help message and exit
   --ttl TTL        seconds the lease lasts unless renewed (default: 600)
   --wait WAIT      seconds to wait for a free emulator (default: 600)
   --holder HOLDER  who holds the lease, shown by status (default: the current
-                   folder)`;
+                   folder)
+  -h, --help       show this help and exit`;
 
-const TOKEN = `positional arguments:
-  token
-`;
+type LeaseValues = { ttl?: string; wait?: string; holder?: string };
 
-const COMMANDS: Record<Name, { usage: string; help: string; options: Option[]; positional?: 'token' | 'command' }> = {
-  acquire: {
-    usage: 'usage: pool.ts acquire [-h] [--ttl TTL] [--wait WAIT] [--holder HOLDER]',
-    help: LEASE_OPTIONS,
-    options: ['ttl', 'wait', 'holder'],
-  },
-  renew: {
-    usage: 'usage: pool.ts renew [-h] [--ttl TTL] token',
-    help: `${TOKEN}
-options:
-  -h, --help  show this help message and exit
-  --ttl TTL   seconds the lease lasts from now (default: 600)`,
-    options: ['ttl'],
-    positional: 'token',
-  },
-  release: {
-    usage: 'usage: pool.ts release [-h] token',
-    help: `${TOKEN}
-options:
-  -h, --help  show this help message and exit`,
-    options: [],
-    positional: 'token',
-  },
-  run: {
-    usage: 'usage: pool.ts run [options] -- command ...',
-    help: `positional arguments:
-  command          the command and its arguments
+class UsageError extends Error {}
+class HelpRequested extends Error {}
 
-${LEASE_OPTIONS}`,
-    options: ['ttl', 'wait', 'holder'],
-    positional: 'command',
-  },
-  status: {
-    usage: 'usage: pool.ts status [-h]',
-    help: `options:
-  -h, --help  show this help message and exit`,
-    options: [],
-  },
-  stop: {
-    usage: 'usage: pool.ts stop [-h]',
-    help: `options:
-  -h, --help  show this help message and exit`,
-    options: [],
-  },
-};
+const TTL = { ttl: { type: 'string' } } as const;
+const LEASE = { ...TTL, wait: { type: 'string' }, holder: { type: 'string' } } as const;
 
-function parse(argv: string[]): Command | EarlyExit {
-  const [name, ...rest] = argv;
-  if (name === '-h' || name === '--help') {
-    console.log(HELP);
-    return { exit: 0 };
-  }
-  if (name === undefined) return usageError(USAGE, 'pool.ts', 'the following arguments are required: command');
-  if (!Object.hasOwn(COMMANDS, name)) {
-    const choices = Object.keys(COMMANDS).map((choice) => `'${choice}'`).join(', ');
-    return usageError(USAGE, 'pool.ts', `argument command: invalid choice: '${name}' (choose from ${choices})`);
-  }
-  return parseCommand(name as Name, rest);
-}
-
-function parseCommand(name: Name, args: string[]): Command | EarlyExit {
-  const spec = COMMANDS[name];
-  const fail = (message: string) => usageError(spec.usage, `pool.ts ${name}`, message);
-  let values, positionals;
-  try {
-    ({ values, positionals } = parseArgs({
-      args,
-      allowPositionals: true,
-      options: {
-        help: { type: 'boolean', short: 'h' },
-        ttl: { type: 'string' },
-        wait: { type: 'string' },
-        holder: { type: 'string' },
-      },
-    }));
-  } catch (error) {
-    return fail((error as Error).message);
-  }
-  if (values.help) {
-    console.log(`${spec.usage}\n\n${spec.help}`);
-    return { exit: 0 };
-  }
-  const unknown = (['ttl', 'wait', 'holder'] as const).find((option) => values[option] !== undefined && !spec.options.includes(option));
-  if (unknown !== undefined) return fail(`unrecognized arguments: --${unknown}`);
-  const extra = positionals.slice(spec.positional === undefined ? 0 : spec.positional === 'token' ? 1 : Infinity);
-  if (extra.length > 0) return fail(`unrecognized arguments: ${extra.join(' ')}`);
-  if (spec.positional !== undefined && positionals.length === 0) return fail(`the following arguments are required: ${spec.positional}`);
-  const ttl = seconds(values.ttl);
-  if (!(ttl > 0)) return fail(`argument --ttl: ${values.ttl} is not a number of seconds above 0`);
-  const wait = seconds(values.wait);
-  if (!(wait >= 0)) return fail(`argument --wait: ${values.wait} is not a number of seconds of 0 or more`);
-  return command(name, { ttl, wait, holder: values.holder ?? process.cwd() }, positionals);
-}
-
-function command(name: Name, lease: { ttl: number; wait: number; holder: string }, positionals: string[]): Command {
+function parse([name, ...args]: string[]): Command {
   switch (name) {
     case 'acquire':
-      return { name, ...lease };
-    case 'renew':
-      return { name, token: positionals[0], ttl: lease.ttl };
+      return { name, ...lease(read(args, LEASE).values) };
+    case 'renew': {
+      const { values, positionals } = read(args, TTL, 'TOKEN');
+      return { name, token: positionals[0], ttl: ttl(values.ttl) };
+    }
     case 'release':
-      return { name, token: positionals[0] };
-    case 'run':
-      return { name, command: positionals, ...lease };
+      return { name, token: read(args, {}, 'TOKEN').positionals[0] };
+    case 'run': {
+      const { values, positionals } = read(args, LEASE, 'COMMAND');
+      return { name, command: positionals, ...lease(values) };
+    }
     case 'status':
     case 'stop':
+      read(args, {});
       return { name };
+    case '-h':
+    case '--help':
+      throw new HelpRequested();
+    case undefined:
+      throw new UsageError('a command is required');
+    default:
+      throw new UsageError(`unknown command '${name}'`);
   }
 }
 
-function usageError(usage: string, prog: string, message: string): EarlyExit {
-  console.error(`${usage}\n${prog}: error: ${message}`);
-  return { exit: 2 };
+function read(args: string[], options: Partial<typeof LEASE>, positional?: 'TOKEN' | 'COMMAND') {
+  let parsed;
+  try {
+    const help = { type: 'boolean', short: 'h' } as const;
+    parsed = parseArgs({ args, strict: true, allowPositionals: positional !== undefined, options: { ...options, help } });
+  } catch (error) {
+    throw new UsageError((error as Error).message);
+  }
+  const { values, positionals } = parsed;
+  if (values.help) throw new HelpRequested();
+  if (positional !== undefined && positionals.length === 0) throw new UsageError(`missing ${positional}`);
+  if (positional === 'TOKEN' && positionals.length > 1) throw new UsageError(`unexpected argument '${positionals[1]}'`);
+  return { values: values as LeaseValues, positionals };
+}
+
+function lease(values: LeaseValues) {
+  const wait = seconds(values.wait);
+  if (!(wait >= 0)) throw new UsageError(`--wait ${values.wait} is not a number of seconds of 0 or more`);
+  return { ttl: ttl(values.ttl), wait, holder: values.holder ?? process.cwd() };
+}
+
+function ttl(text: string | undefined): number {
+  const value = seconds(text);
+  if (!(value > 0)) throw new UsageError(`--ttl ${text} is not a number of seconds above 0`);
+  return value;
 }
 
 function seconds(text: string | undefined): number {
