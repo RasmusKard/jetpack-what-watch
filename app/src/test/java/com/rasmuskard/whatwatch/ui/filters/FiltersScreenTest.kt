@@ -54,9 +54,9 @@ import com.rasmuskard.whatwatch.data.fakeRelease
 import com.rasmuskard.whatwatch.navigation.Route
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
 import com.rasmuskard.whatwatch.ui.focusDialogWindow
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.screenPixels
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.update.AvailableUpdate
@@ -659,14 +659,6 @@ class FiltersScreenTest : FiltersScreenHarness() {
   private fun boundsOf(text: String) =
       composeTestRule.onNodeWithText(text, substring = true).getUnclippedBoundsInRoot()
 
-  private fun savePresets(vararg presets: Filters) {
-    presets.forEach {
-      viewModel.update(it)
-      viewModel.savePreset()
-    }
-    viewModel.update(Filters.Default)
-  }
-
   @Test
   fun `keeps a Genres value with many genres included and excluded inside its reel at text scale 1_0`() {
     assertGenreValueFits(fontScale = 1.0f)
@@ -679,11 +671,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
   @Test
   fun `cuts no text short at text scale 1_2`() {
-    composeTestRule.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
-        AppTheme { FiltersRoute(onRoll = {}, onOpenSettings = {}, viewModel = viewModel) }
-      }
-    }
+    showScreen(fontScale = 1.2f)
     answerCount(ApiResult.Success(1_234))
 
     val texts =
@@ -769,11 +757,7 @@ class FiltersScreenTest : FiltersScreenHarness() {
 
   @Test
   fun `includes and excludes a genre at text scale 1_2 in 7 presses, and Back leaves Genres whole on screen`() {
-    composeTestRule.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(1.2f)) {
-        AppTheme { FiltersRoute(onRoll = {}, onOpenSettings = {}, viewModel = viewModel) }
-      }
-    }
+    showScreen(fontScale = 1.2f)
 
     press(listOf(Key.DirectionLeft, Key.DirectionCenter))
     press(listOf(Key.DirectionCenter, Key.DirectionRight, Key.DirectionCenter, Key.DirectionCenter))

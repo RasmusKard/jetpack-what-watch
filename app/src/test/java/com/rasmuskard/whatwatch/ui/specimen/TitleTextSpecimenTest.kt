@@ -16,6 +16,9 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.TextUnit
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rasmuskard.whatwatch.ui.isCutShort
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
+import com.rasmuskard.whatwatch.ui.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.AppTypography
 import org.junit.Assert.assertEquals

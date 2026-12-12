@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.unit.DpRect
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 
 internal fun SemanticsNodeInteractionsProvider.wheel(spoken: String) =
     onNode(hasContentDescription(spoken))

@@ -36,7 +36,8 @@ internal fun ComposeTestRule.windowsPixels(): Bitmap {
   }
 }
 
-private fun ComposeTestRule.pixelsOf(node: SemanticsNode): Bitmap {
+/** The window that holds [node] as drawn now, at 2 px per dp. */
+internal fun ComposeTestRule.pixelsOf(node: SemanticsNode): Bitmap {
   val root = node.root as ViewRootForTest
   // On SDK 37 Robolectric's PixelCopy, and so captureToImage, can read a frame the HWUI render
   // thread has not finished drawing. Drawing the view is synchronous.

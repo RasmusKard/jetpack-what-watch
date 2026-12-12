@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import com.rasmuskard.whatwatch.ui.theme.Palette

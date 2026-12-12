@@ -34,6 +34,7 @@ import com.rasmuskard.whatwatch.ui.component.FilterIcon
 import com.rasmuskard.whatwatch.ui.component.RangeAxis
 import com.rasmuskard.whatwatch.ui.component.RangeControl
 import com.rasmuskard.whatwatch.ui.component.RangeFilter
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals

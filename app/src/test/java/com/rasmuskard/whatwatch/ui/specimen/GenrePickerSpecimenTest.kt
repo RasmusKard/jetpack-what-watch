@@ -42,6 +42,7 @@ import com.rasmuskard.whatwatch.ui.component.ChipGroup
 import com.rasmuskard.whatwatch.ui.component.GenreChip
 import com.rasmuskard.whatwatch.ui.component.GenrePicker
 import com.rasmuskard.whatwatch.ui.dialogPixels
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
 import com.rasmuskard.whatwatch.ui.pressRemote
 import com.rasmuskard.whatwatch.ui.shownName
 import com.rasmuskard.whatwatch.ui.theme.AppTheme

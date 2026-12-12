@@ -2,17 +2,18 @@ package com.rasmuskard.whatwatch.ui.specimen
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.core.view.drawToBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.ui.component.FilterIcon
+import com.rasmuskard.whatwatch.ui.isCutShort
+import com.rasmuskard.whatwatch.ui.isOutsideSafeArea
+import com.rasmuskard.whatwatch.ui.pixelsOf
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import kotlin.math.abs
@@ -68,8 +69,7 @@ class IconSpecimenTest {
   private fun isDrawnInTextColour(name: String): Boolean {
     val icon =
         composeTestRule.onNodeWithTag("icon:$name", useUnmergedTree = true).fetchSemanticsNode()
-    // Drawing the view is synchronous; captureToImage can read a frame that is not finished yet.
-    val frame = composeTestRule.runOnIdle { (icon.root as ViewRootForTest).view.drawToBitmap() }
+    val frame = composeTestRule.pixelsOf(icon)
     val bounds = icon.boundsInRoot
     val pixels =
         (bounds.top.roundToInt() until bounds.bottom.roundToInt()).flatMap { y ->

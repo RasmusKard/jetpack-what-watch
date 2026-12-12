@@ -1,4 +1,4 @@
-package com.rasmuskard.whatwatch.ui.specimen
+package com.rasmuskard.whatwatch.ui
 
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions

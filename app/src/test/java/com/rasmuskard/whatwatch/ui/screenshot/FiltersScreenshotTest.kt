@@ -105,12 +105,4 @@ class FiltersScreenshotTest : FiltersScreenHarness() {
 
     composeTestRule.saveScreenshot("filters/preset-menu")
   }
-
-  private fun savePresets(vararg presets: Filters) {
-    presets.forEach {
-      viewModel.update(it)
-      viewModel.savePreset()
-    }
-    viewModel.update(Filters.Default)
-  }
 }

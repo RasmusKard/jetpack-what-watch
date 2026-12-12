@@ -4,8 +4,6 @@ import android.view.KeyEvent as NativeKeyEvent
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -26,12 +24,11 @@ import com.rasmuskard.whatwatch.data.Filters
 import com.rasmuskard.whatwatch.data.Genre
 import com.rasmuskard.whatwatch.data.GenreChoice
 import com.rasmuskard.whatwatch.ui.assertFocusRingWhole
-import com.rasmuskard.whatwatch.ui.component.focusReach
+import com.rasmuskard.whatwatch.ui.assertInsideSafeArea
 import com.rasmuskard.whatwatch.ui.holdRemote
 import com.rasmuskard.whatwatch.ui.screenPixels
-import com.rasmuskard.whatwatch.ui.specimen.textLayout
+import com.rasmuskard.whatwatch.ui.textLayout
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
-import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -294,11 +291,7 @@ class PresetsPanelTest : FiltersScreenHarness() {
 
   private fun assertPanelTextFits(fontScale: Float) {
     savePresets(drama)
-    composeTestRule.setContent {
-      DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
-        AppTheme { FiltersRoute(onRoll = {}, onOpenSettings = {}, viewModel = viewModel) }
-      }
-    }
+    showScreen(fontScale)
 
     val nameWidth =
         composeTestRule
@@ -318,29 +311,13 @@ class PresetsPanelTest : FiltersScreenHarness() {
   }
 
   private fun assertRingInsideSafeArea(text: String) {
-    val bounds =
-        composeTestRule
-            .onNodeWithText(text, substring = true)
-            .assertIsFocused()
-            .getUnclippedBoundsInRoot()
-    val reach = focusReach(bounds.right - bounds.left)
-    assertTrue(
-        "$text spans ${bounds.left}..${bounds.right} with a ${reach} ring",
-        bounds.left - reach >= 48.dp && bounds.right + reach <= 912.dp,
-    )
-    composeTestRule.assertFocusRingWhole(composeTestRule.onNodeWithText(text, substring = true))
+    val item = composeTestRule.onNodeWithText(text, substring = true).assertIsFocused()
+    composeTestRule.assertInsideSafeArea(item)
+    composeTestRule.assertFocusRingWhole(item)
   }
 
   private fun deleteFocusedPreset() {
     composeTestRule.holdRemote(Key.DirectionCenter)
     press(listOf(Key.DirectionCenter))
-  }
-
-  private fun savePresets(vararg presets: Filters) {
-    presets.forEach {
-      viewModel.update(it)
-      viewModel.savePreset()
-    }
-    viewModel.update(Filters.Default)
   }
 }

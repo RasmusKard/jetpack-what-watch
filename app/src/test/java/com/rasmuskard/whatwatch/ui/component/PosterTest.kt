@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.InputMode
-import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTestConfig
@@ -20,9 +19,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.size
-import androidx.core.view.drawToBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rasmuskard.whatwatch.FakeImageLoaderRule
+import com.rasmuskard.whatwatch.ui.pixelsOf
 import com.rasmuskard.whatwatch.ui.theme.AppColorScheme
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import kotlin.math.roundToInt
@@ -60,11 +59,7 @@ class PosterTest {
         POSTERS.keys.associateWith {
           val poster = composeTestRule.onNodeWithContentDescription(it).fetchSemanticsNode()
           val centre = poster.boundsInRoot.center
-          // On SDK 37 Robolectric's PixelCopy, and so captureToImage, can read a frame the HWUI
-          // render thread has not finished drawing. Drawing the view is synchronous.
-          val pixels = composeTestRule.runOnIdle {
-            (poster.root as ViewRootForTest).view.drawToBitmap()
-          }
+          val pixels = composeTestRule.pixelsOf(poster)
           Color(pixels.getPixel(centre.x.roundToInt(), centre.y.roundToInt()))
         }
 

@@ -111,7 +111,6 @@ class SpecimenScreenshotTest {
     composeTestRule.saveScreenshot("specimen/title-text-$state")
   }
 
-  /**  */
   private fun shoot(name: String, keys: List<Key> = emptyList(), specimen: @Composable () -> Unit) {
     composeTestRule.setContent { AppTheme { specimen() } }
     composeTestRule.waitForIdle()

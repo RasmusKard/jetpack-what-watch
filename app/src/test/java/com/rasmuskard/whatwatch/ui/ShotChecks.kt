@@ -8,13 +8,12 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.isFocusable
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import com.rasmuskard.whatwatch.ui.component.focusReach
-import com.rasmuskard.whatwatch.ui.specimen.isCutShort
-import com.rasmuskard.whatwatch.ui.specimen.isOutsideSafeArea
 
 /**
  * Throws [AssertionError] when the nodes matching [scope], called [where] in the message, would
@@ -47,13 +46,25 @@ internal fun ComposeTestRule.assertShotChecks(scope: SemanticsMatcher, where: St
   if (outside.isNotEmpty()) throw AssertionError("controls outside the safe area: $outside")
 }
 
+/**
+ * Asserts [element] lies inside the TV safe area, a focused one in the top window with its focus
+ * ring and focus scale.
+ */
+internal fun ComposeTestRule.assertInsideSafeArea(element: SemanticsNodeInteraction) {
+  val node = element.fetchSemanticsNode()
+  val bounds = node.drawnBounds(topRoot())
+  if (bounds.isOutsideSafeArea(density)) {
+    throw AssertionError("${node.name()} is drawn at $bounds px, past the safe area")
+  }
+}
+
 /** The nodes in the window opened last. */
 internal fun ComposeTestRule.inTopWindow(): SemanticsMatcher {
   val top = topRoot()
   return SemanticsMatcher("in the top window") { it.root === top }
 }
 
-internal fun ComposeTestRule.topRoot(): RootForTest? =
+private fun ComposeTestRule.topRoot(): RootForTest? =
     onAllNodes(isRoot()).fetchSemanticsNodes().last().root
 
 internal fun SemanticsNode.name(): String =

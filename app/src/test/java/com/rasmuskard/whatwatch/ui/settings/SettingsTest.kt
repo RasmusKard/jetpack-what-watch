@@ -16,13 +16,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
@@ -36,7 +34,7 @@ import com.rasmuskard.whatwatch.data.TitleId
 import com.rasmuskard.whatwatch.data.fakeTitle
 import com.rasmuskard.whatwatch.data.testMarks
 import com.rasmuskard.whatwatch.navigation.Route
-import com.rasmuskard.whatwatch.ui.component.focusReach
+import com.rasmuskard.whatwatch.ui.assertInsideSafeArea
 import com.rasmuskard.whatwatch.ui.filters.FiltersRoute
 import com.rasmuskard.whatwatch.ui.filters.FiltersScreenHarness
 import com.rasmuskard.whatwatch.ui.savedtitle.SavedTitleRoute
@@ -45,7 +43,6 @@ import com.rasmuskard.whatwatch.ui.screenPixels
 import com.rasmuskard.whatwatch.ui.theme.AppTheme
 import java.time.Duration
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -179,8 +176,7 @@ class SettingsTest : FiltersScreenHarness() {
     showApp(watchlist = threeTitles)
     press(OPEN_SETTINGS)
 
-    val tab = composeTestRule.onNode(isFocused()).getUnclippedBoundsInRoot()
-    assertTrue(tab.left - focusReach(tab.right - tab.left) >= 48.dp)
+    composeTestRule.assertInsideSafeArea(composeTestRule.onNode(isFocused()))
   }
 
   @Test
