@@ -107,9 +107,9 @@ private fun UpdateButton(
   } else {
     AppButton(
         stringResource(R.string.filters_update, update.release.latest.version.toString()),
-        R.drawable.ic_download,
         onClick,
         modifier,
+        icon = R.drawable.ic_download,
     )
   }
 }

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -15,13 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
@@ -33,7 +29,6 @@ private const val NAMED_GENRES_MAX = 5
 private const val GENRE_ICONS_MAX = 8
 private const val GENRE_ICONS_PER_LINE = 4
 private const val GENRE_COLUMNS = 5
-private val ClearIconSize = 22.dp
 
 /**
  * The genre filter: a [Reel] that lists the included genres, each with its icon, then the excluded
@@ -211,8 +206,9 @@ private fun GenreDialogHeader(matchCount: () -> String, onClear: () -> Unit, onD
       Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
         DialogTitle(
             stringResource(R.string.genre_picker_heading),
-            FilterIcon.Genres,
             Modifier.alignByBaseline(),
+            FilterIcon.Genres.drawable,
+            FilterIcon.Genres.hue,
         )
         Text(
             matchCount(),
@@ -227,14 +223,7 @@ private fun GenreDialogHeader(matchCount: () -> String, onClear: () -> Unit, onD
           color = colors.onSurfaceVariant,
       )
     }
-    FocusButton(onClear, ButtonKind.Outline.look()) {
-      Icon(
-          painterResource(R.drawable.ic_clear),
-          contentDescription = null,
-          Modifier.padding(end = Spacing.xs).size(ClearIconSize),
-      )
-      Text(stringResource(R.string.genre_picker_clear))
-    }
+    AppButton(stringResource(R.string.genre_picker_clear), onClear, icon = R.drawable.ic_clear)
     AppButton(stringResource(R.string.genre_picker_done), onClick = onDone, kind = ButtonKind.Main)
   }
 }

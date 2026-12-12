@@ -88,9 +88,9 @@ internal fun Controls(
                 R.string.trailer_subtitles_button,
                 state.subtitles?.name ?: stringResource(R.string.trailer_subtitles_off),
             ),
-            R.drawable.ic_subtitles,
             subtitlesPanel::open,
             Modifier.focusRequester(subtitlesPanel.returnFocus),
+            icon = R.drawable.ic_subtitles,
         )
       }
     }

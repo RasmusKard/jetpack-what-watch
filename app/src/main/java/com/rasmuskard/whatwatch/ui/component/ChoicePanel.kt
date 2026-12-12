@@ -57,7 +57,7 @@ internal fun <T> ChoicePanel(
           columnModifier = Modifier.width(ChoiceWidth),
           placement = DialogPlacement.EndPanel,
       )
-  AppDialog(onClose, { DialogTitle(title, icon) }, options = options) { chosenRow ->
+  AppDialog(onClose, { DialogTitle(title, icon = icon) }, options = options) { chosenRow ->
     ChoiceRows(choices, onChoose, chosenRowModifier = Modifier.focusRequester(chosenRow))
   }
 }
