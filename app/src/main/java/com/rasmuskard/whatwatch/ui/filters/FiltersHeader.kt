@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.rasmuskard.whatwatch.R
 import com.rasmuskard.whatwatch.ui.component.AppButton
+import com.rasmuskard.whatwatch.ui.component.IconOnlyButton
 import com.rasmuskard.whatwatch.ui.theme.AppTextStyles
 import com.rasmuskard.whatwatch.ui.theme.Spacing
 import com.rasmuskard.whatwatch.update.AvailableUpdate
@@ -74,7 +75,9 @@ internal fun FiltersHeader(
             Modifier.wrapContentHeight(unbounded = true).focusRequester(updateFocus),
         )
       }
-      SettingsButton(
+      IconOnlyButton(
+          R.drawable.ic_settings,
+          stringResource(R.string.settings),
           onClick = {
             settingsOpened = true
             onOpenSettings()
