@@ -8,13 +8,13 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class FilterPresetStoreTest {
   private val preferences = clearedPreferences("filter_presets_test")
-  private val store = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
+  private val store = FilterPresetStore(preferences, DataModule.json())
 
   @Test
   fun `a saved filter set reads back through a new store`() {
     store.add(sampleFilters)
 
-    val reopened = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
+    val reopened = FilterPresetStore(preferences, DataModule.json())
     assertEquals(listOf(FilterPreset(id = 1, filters = sampleFilters)), reopened.presets())
   }
 
@@ -38,7 +38,7 @@ class FilterPresetStoreTest {
 
     val left = store.delete(2)
 
-    val reopened = SharedPreferencesFilterPresetStore(preferences, DataModule.json())
+    val reopened = FilterPresetStore(preferences, DataModule.json())
     assertEquals(listOf(1 to 20_000, 3 to 40_000), left.map { it.id to it.filters.minVotes })
     assertEquals(left, reopened.presets())
   }

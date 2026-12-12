@@ -21,11 +21,11 @@ value class AuthToken(val value: String) {
 interface DeviceCredentialsStore {
   fun deviceId(): DeviceId
 
-  /** The current login token, or null before the first login or after it was cleared. */
+  /** The current login token, or null before the first login. */
   fun token(): AuthToken?
 
-  /** Stores [token] as this device's login token, or clears it when null. Never changes the id. */
-  fun setToken(token: AuthToken?)
+  /** Stores [token] as this device's login token. Never changes the id. */
+  fun setToken(token: AuthToken)
 }
 
 class SharedPreferencesDeviceCredentialsStore(
@@ -36,8 +36,8 @@ class SharedPreferencesDeviceCredentialsStore(
 
   override fun token(): AuthToken? = preferences.getString(TOKEN_KEY, null)?.let(::AuthToken)
 
-  override fun setToken(token: AuthToken?) {
-    preferences.edit { if (token == null) remove(TOKEN_KEY) else putString(TOKEN_KEY, token.value) }
+  override fun setToken(token: AuthToken) {
+    preferences.edit { putString(TOKEN_KEY, token.value) }
   }
 }
 

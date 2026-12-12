@@ -9,13 +9,15 @@ import com.rasmuskard.whatwatch.MainDispatcherRule
 import com.rasmuskard.whatwatch.data.ApiError
 import com.rasmuskard.whatwatch.data.ApiResult
 import com.rasmuskard.whatwatch.data.Bounds
+import com.rasmuskard.whatwatch.data.DataModule
 import com.rasmuskard.whatwatch.data.FakeReleaseRepository
 import com.rasmuskard.whatwatch.data.FakeTitleRepository
 import com.rasmuskard.whatwatch.data.FilterPreset
+import com.rasmuskard.whatwatch.data.FilterPresetStore
 import com.rasmuskard.whatwatch.data.Filters
-import com.rasmuskard.whatwatch.data.InMemoryFilterPresetStore
 import com.rasmuskard.whatwatch.data.InMemoryLastFiltersStore
 import com.rasmuskard.whatwatch.data.TitleKinds
+import com.rasmuskard.whatwatch.data.clearedPreferences
 import com.rasmuskard.whatwatch.data.fakeRelease
 import com.rasmuskard.whatwatch.update.AvailableUpdate
 import com.rasmuskard.whatwatch.update.testAppUpdater
@@ -39,7 +41,7 @@ class FiltersViewModelTest {
   private val dispatcher = StandardTestDispatcher()
   @get:Rule val mainDispatcherRule = MainDispatcherRule(dispatcher)
 
-  private val store = InMemoryFilterPresetStore()
+  private val store = FilterPresetStore(clearedPreferences("filter_presets_vm"), DataModule.json())
   private val repository = FakeTitleRepository()
   private val lastFilters = InMemoryLastFiltersStore()
   private lateinit var viewModel: FiltersViewModel

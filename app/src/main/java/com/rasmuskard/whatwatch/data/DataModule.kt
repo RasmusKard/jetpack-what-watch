@@ -56,7 +56,7 @@ object DataModule {
       @ApplicationContext context: Context,
       json: Json,
   ): FilterPresetStore =
-      SharedPreferencesFilterPresetStore(
+      FilterPresetStore(
           context.getSharedPreferences("filter_presets", Context.MODE_PRIVATE),
           json,
       )

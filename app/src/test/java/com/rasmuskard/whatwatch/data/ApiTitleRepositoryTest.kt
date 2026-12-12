@@ -669,8 +669,8 @@ private class FakeDeviceCredentials(
 
   override fun token(): AuthToken? = storedToken?.let(::AuthToken)
 
-  override fun setToken(token: AuthToken?) {
-    storedToken = token?.value
+  override fun setToken(token: AuthToken) {
+    storedToken = token.value
   }
 }
 
@@ -684,7 +684,7 @@ private class ReplacedTokenCredentials : DeviceCredentialsStore {
 
   override fun token(): AuthToken = AuthToken(if (reads++ == 0) "expired" else "replaced")
 
-  override fun setToken(token: AuthToken?) {
+  override fun setToken(token: AuthToken) {
     error("Must reuse the stored token")
   }
 }
