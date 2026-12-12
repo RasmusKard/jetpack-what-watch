@@ -90,7 +90,6 @@ fun AppDialog(
   AppDialog(onClose, { DialogTitle(title) }, modifier, options, content)
 }
 
-/** A dialog's [title], after [icon] in [tint] when there is one. */
 @Composable
 internal fun DialogTitle(
     title: String,

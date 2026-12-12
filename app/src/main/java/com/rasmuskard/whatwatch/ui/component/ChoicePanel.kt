@@ -36,7 +36,6 @@ private val PanelPadding =
     )
 private val ChoicePadding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md)
 
-/** The rows of a [ChoicePanel]: [all] in order, each named by [name], with [chosen] marked. */
 internal class Choices<T>(val all: List<T>, val chosen: T, val name: @Composable (T) -> String)
 
 /**
