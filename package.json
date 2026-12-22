@@ -2,6 +2,7 @@
   "name": "what-watch-scripts",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.11.2",
   "scripts": {
     "check": "tsc && node --test 'scripts/**/*.test.ts' '.claude/skills/*/scripts/*.test.ts'",
     "start": "node scripts/device/start.ts",

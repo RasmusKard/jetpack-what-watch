@@ -19,7 +19,7 @@ Show the plan and go on unless the user asked to review it first.
 
 ## 2. Build, test-only
 
-- Work on a branch named `explore-<part>` from `main`, such as `explore-result-buttons`, and commit the exploration there as you go. The branch is its home and is never merged, so `npm run screenshots` and branch switches need no stash. It renders with the harness its branch has: merge `main` in to pick up harness changes.
+- Work on a branch named `explore-<part>` from `main`, such as `explore-result-buttons`, and commit the exploration there as you go. The branch is its home and is never merged, so `pnpm run screenshots` and branch switches need no stash. It renders with the harness its branch has: merge `main` in to pick up harness changes.
 - Write each variant as a composable in `app/src/test/java/com/rasmuskard/whatwatch/ui/explore/<Part>Variants.kt`, built from the real components (`AppButton`, `Reel`, …) where they fit. Test sources never ship.
 - Render each variant in context, inside the real screen through a host in `ui/ExploreHosts.kt`: `TitlePageHost` puts the part in place of the result page's buttons, `SettingsHost` in place of the settings list, beside the real rail and details. Never copy a screen into the test sources: a copy stops compiling, or drifts from the screen it shows, as soon as `main` changes.
 - When no host reaches the part, add a layer to the screen on `main` first, in its own PR: a frame the real screen itself is built from, as `TitlePage` and `SettingsLayout` are, never a test-only parameter. Then add its host beside the others.
@@ -86,7 +86,7 @@ fun icons() =
     )
 ```
 
-Render with `npm run -s explore -- <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not. When the run fails, it prints one line per failure instead: the test, the variant and what went wrong, ending with the path of the PNG of the frame when a shot failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part and a 16 dp margin at full size, English left and Estonian right; from `exploreComponents`, one state at rest and focused, then in Estonian when the variant differs there. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
+Render with `pnpm -s run explore <Part>ExploreTest`. It clears `app/build/outputs/explore/`, runs the tests and builds `index.html` there: every variant's sheet on one page, embedded so the file can be sent on its own. It prints the page's path, then the path of each row that changed since the last run that passed, then how many rows did not. When the run fails, it prints one line per failure instead: the test, the variant and what went wrong, ending with the path of the PNG of the frame when a shot failed its check. A row, `<variant>/<nn>-<shot>.png`, is one shot of the part and a 16 dp margin at full size, English left and Estonian right; from `exploreComponents`, one state at rest and focused, then in Estonian when the variant differs there. Read every row it prints before showing the variants, and none it leaves out: their bytes match what you read before. The sheets with the whole screen are for the reviewer.
 
 ## 4. Review and hand over
 
