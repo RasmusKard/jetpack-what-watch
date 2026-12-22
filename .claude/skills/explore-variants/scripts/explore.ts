@@ -7,7 +7,7 @@ import { buildGallery, type Variant } from './gallery.ts';
 
 const usage = `Render every variant of an exploration and build its review page.
 
-Usage: node explore.ts TEST_CLASS   (from the repo root; also: npm run explore -- TEST_CLASS)
+Usage: node explore.ts TEST_CLASS   (from the repo root; also: pnpm run explore TEST_CLASS)
 
 Runs TEST_CLASS (a simple class name such as ResultButtonsExploreTest) on Robolectric, then builds the page, titled
 as its ExplorePage is.

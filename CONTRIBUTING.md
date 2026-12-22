@@ -9,7 +9,7 @@ The app reads its titles, a self-hosted copy of IMDb's title data, from `https:/
 Needs a JDK, the Android SDK and Node.js, at the version in [`.node-version`](.node-version).
 
 ```bash
-npm start
+pnpm start
 ```
 
 It lists the devices `adb` sees and the emulators (AVDs) not yet running. Pick one: an AVD boots read-only, so nothing on it is kept after you close it. The debug build is then installed on it and opened.
@@ -23,7 +23,7 @@ adb shell monkey -p com.rasmuskard.whatwatch -c android.intent.category.LEANBACK
 
 Debug builds include [specimen screens](docs/specimens.md) that show each part of the UI in every state.
 
-After a UI change, re-record the demo at the top of the [README](README.md) with `npm run demo`, which needs [ffmpeg](https://ffmpeg.org). It writes `build/demo.mp4`. Edit the README on GitHub and drag the file in to replace the video link.
+After a UI change, re-record the demo at the top of the [README](README.md) with `pnpm run demo`, which needs [ffmpeg](https://ffmpeg.org). It writes `build/demo.mp4`. Edit the README on GitHub and drag the file in to replace the video link.
 
 ## Run the checks
 
@@ -31,13 +31,13 @@ CI runs the same.
 
 ```bash
 ./gradlew spotlessCheck detekt lint test assembleRelease
-npm ci
-npm run check
+pnpm install
+pnpm run check
 ```
 
 - `spotlessCheck` fails on formatting; fix with `./gradlew spotlessApply`.
 - `assembleRelease` builds with R8 and resource shrinking.
-- `npm run check` type-checks the scripts in `scripts` and `.claude/skills` and runs their tests, none of which need an emulator.
+- `pnpm run check` type-checks the scripts in `scripts` and `.claude/skills` and runs their tests, none of which need an emulator.
 
 The instrumented test needs an emulator, borrowed from the pool:
 

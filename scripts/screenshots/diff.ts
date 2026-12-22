@@ -92,7 +92,7 @@ export function comment(shots: Shot[], removed: string[], base: string, head: st
   const lines = [
     MARKER,
     `### Screenshots: ${changed.length} changed, ${added.length} added, ${removed.length} removed, ${shots.length - changed.length - added.length} unchanged`,
-    `\`${base.slice(0, 7)}\` → \`${head.slice(0, 7)}\`, rendered by \`npm run screenshots\`.`,
+    `\`${base.slice(0, 7)}\` → \`${head.slice(0, 7)}\`, rendered by \`pnpm run screenshots\`.`,
     ...section('Changed', changed),
     ...section('Added', added),
     ...(removed.length === 0 ? [] : ['#### Removed', ...removed.map((name) => `- \`${name}\``)]),
